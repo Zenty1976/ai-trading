@@ -37,6 +37,9 @@ def main():
     print(f"📈 Portfolio: http://0.0.0.0:{PORT}/portfolio.html")
     print("Press Ctrl+C to stop the server\n")
     
+    # Allow port reuse to avoid "Address already in use" errors
+    socketserver.TCPServer.allow_reuse_address = True
+    
     with socketserver.TCPServer(("0.0.0.0", PORT), MyHTTPRequestHandler) as httpd:
         try:
             httpd.serve_forever()
