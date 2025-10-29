@@ -101,18 +101,21 @@ Edit `configs/default_config.json` to:
 
 ## Recent Changes
 
-### Latest Update: October 29, 2025
-- Initial Replit setup completed
-- Web dashboard server created and running on port 5000
-- Environment configuration system set up
-- All dependencies installed
-- Project documentation created
+### Latest Update: October 29, 2025 - 14:30
+- ✅ **MCP Services Running**: All 4 background services (Math-8000, Search-8001, Trade-8002, Price-8003) operational
+- ✅ **Dashboard Running**: Web interface serving on port 5000
+- ⚠️ **GPT-5 API Issue**: User's OpenAI account needs API credits/quota for GPT-5 access
+- 🔄 **Switched to GPT-4o**: Using `gpt-4o` as default model until GPT-5 access is configured
+- 📅 **Trading Period**: Updated to 2025-10-02 to 2025-10-22 (user preference)
 
 ## User Preferences
 
+- **Language**: Danish (responds in Danish)
 - **Development Approach**: Quick setup and deployment
 - **Focus**: Get both trading system and web interface running
 - **Stack**: Python 3.11, MCP toolchain, static web dashboard
+- **AI Model**: Wants GPT-5 (waiting for API access/credits)
+- **Trading Period**: October 2-22, 2025
 
 ## Project Architecture
 
@@ -173,10 +176,21 @@ Edit `configs/default_config.json` to:
 - Check if the workflow is running (should see "Dashboard: running")
 - Restart workflow: `python serve_dashboard.py`
 
+**MCP Services not working?**
+- Services must be running before AI agents can function
+- Check workflow: "MCP Services" should be running
+- Services run on ports 8000-8003 (Math, Search, Trade, Price)
+
 **AI agents not working?**
 - Ensure OPENAI_API_KEY is set in Replit Secrets
 - Run `python setup_env.py` to regenerate .env file
 - Check main.py for error messages
+
+**"Error code: 429 - exceeded quota"?**
+- Your OpenAI account needs API credits
+- Visit https://platform.openai.com/settings/organization/billing
+- Add payment method and purchase credits
+- For GPT-5: Verify model access on your account tier
 
 **No trading data showing?**
 - Pre-existing data is in `data/agent_data/`
