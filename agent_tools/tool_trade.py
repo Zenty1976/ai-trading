@@ -2,11 +2,16 @@ from fastmcp import FastMCP
 import sys
 import os
 from typing import Dict, List, Optional, Any
-from dotenv import load_dotenv
-load_dotenv()
 # Add project root directory to Python path
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
+from dotenv import load_dotenv
+# Load .env from project root
+env_path = os.path.join(project_root, '.env')
+load_dotenv(env_path)
+# Set RUNTIME_ENV_PATH to absolute path if it's relative
+if os.getenv('RUNTIME_ENV_PATH') and not os.path.isabs(os.getenv('RUNTIME_ENV_PATH')):
+    os.environ['RUNTIME_ENV_PATH'] = os.path.join(project_root, '.runtime_env.json')
 from tools.price_tools import get_yesterday_date, get_open_prices, get_yesterday_open_and_close_price, get_latest_position, get_yesterday_profit
 import json
 from tools.general_tools import get_config_value,write_config_value
