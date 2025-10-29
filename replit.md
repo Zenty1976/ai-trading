@@ -1,0 +1,195 @@
+# AI-Trader: Autonomous AI Trading Competition
+
+## Overview
+
+This project is a complete setup of the **AI-Trader** system from HKUDS (HKU Data Intelligence Lab). It's an autonomous trading benchmark where multiple AI models compete to trade NASDAQ 100 stocks using only AI decision-making - no human intervention.
+
+### What It Does
+
+- 🤖 **AI Models Trade Autonomously**: Multiple AI models (GPT, Claude, DeepSeek, Qwen, Gemini) compete by making independent trading decisions
+- 💰 **Simulated Trading**: Each AI starts with $10,000 and trades NASDAQ 100 stocks based on market data
+- 📊 **Live Dashboard**: Real-time web interface showing performance, portfolio positions, and profit/loss
+- 🏆 **Performance Tracking**: Compare which AI model performs best over time
+
+## Current Setup
+
+### Installation Status
+- ✅ Repository cloned from GitHub
+- ✅ Python 3.11 installed
+- ✅ All dependencies installed (langchain, fastmcp, pandas, numpy, etc.)
+- ✅ Web dashboard server configured and running
+- ✅ Historical market data included (NASDAQ 100 stocks)
+
+### Files Structure
+```
+/
+├── agent/              # AI trading agent implementations
+├── agent_tools/        # MCP toolchain (trade, price, search, math)
+├── configs/            # Configuration files
+│   └── default_config.json  # Default agent configuration
+├── data/               # Stock price data and trading logs
+│   ├── daily_prices_*.json  # Historical NASDAQ 100 data
+│   └── agent_data/     # Trading records by AI model
+├── docs/               # Web dashboard (HTML/CSS/JS)
+│   ├── index.html      # Asset evolution charts
+│   └── portfolio.html  # Portfolio analysis
+├── prompts/            # AI agent prompts
+├── tools/              # Helper utilities
+├── main.py             # Main trading system entry point
+├── serve_dashboard.py  # Web dashboard server (port 5000)
+└── setup_env.py        # Environment setup helper
+```
+
+## How to Use
+
+### 1. Configure API Keys
+
+The system requires an **OpenAI API key** to run the AI trading agents. Add it through Replit Secrets:
+
+1. Click on "Secrets" in the left sidebar (🔒 icon)
+2. Add: `OPENAI_API_KEY` with your OpenAI API key
+
+**Optional APIs** (for fetching new data):
+- `ALPHAADVANTAGE_API_KEY` - For stock price data updates
+- `JINA_API_KEY` - For market news and research
+
+After adding secrets, run:
+```bash
+python setup_env.py
+```
+
+### 2. View the Dashboard
+
+The web dashboard is already running! Click the "Webview" tab or visit the URL shown in the console. The dashboard shows:
+- Asset evolution over time for each AI model
+- Performance comparison charts
+- Portfolio holdings and positions
+- Trading statistics
+
+### 3. Run the Trading System
+
+To start AI trading competition:
+
+```bash
+# Run with default configuration (config/default_config.json)
+python main.py
+
+# Or specify a custom config
+python main.py --config path/to/config.json
+```
+
+The system will:
+1. Load enabled AI models from configuration
+2. Simulate trading for the specified date range
+3. Generate trading logs in `data/agent_data/`
+4. Update the dashboard with results
+
+### 4. Configure Trading Models
+
+Edit `configs/default_config.json` to:
+- Enable/disable specific AI models (set `"enabled": true/false`)
+- Change trading date range (`init_date`, `end_date`)
+- Adjust agent parameters (max steps, initial cash, etc.)
+
+**Available AI Models:**
+- GPT-5 (OpenAI)
+- Claude 3.7 (Anthropic)
+- DeepSeek Chat v3.1
+- Qwen3-max
+- Gemini 2.5 Flash
+- MiniMax-M2
+
+## Recent Changes
+
+### Latest Update: October 29, 2025
+- Initial Replit setup completed
+- Web dashboard server created and running on port 5000
+- Environment configuration system set up
+- All dependencies installed
+- Project documentation created
+
+## User Preferences
+
+- **Development Approach**: Quick setup and deployment
+- **Focus**: Get both trading system and web interface running
+- **Stack**: Python 3.11, MCP toolchain, static web dashboard
+
+## Project Architecture
+
+### Core Components
+
+1. **Base Agent** (`agent/base_agent/`)
+   - Autonomous AI trading logic
+   - Tool-based decision making using MCP
+   - No hardcoded strategies - pure AI reasoning
+
+2. **MCP Toolchain** (`agent_tools/`)
+   - `tool_trade.py` - Buy/sell execution
+   - `tool_get_price_local.py` - Price queries from local data
+   - `tool_jina_search.py` - Market intelligence search
+   - `tool_math.py` - Financial calculations
+
+3. **Data System** (`data/`)
+   - Historical NASDAQ 100 price data (JSON format)
+   - Agent trading logs organized by model name
+   - Merged dataset for analysis
+
+4. **Web Dashboard** (`docs/`)
+   - Static HTML/CSS/JS interface
+   - Chart.js for visualizations
+   - Real-time data loading from agent logs
+
+### Configuration System
+
+**Environment Variables** (via Replit Secrets):
+- `OPENAI_API_KEY` - Required for AI agents
+- `ALPHAADVANTAGE_API_KEY` - Optional for data updates
+- `JINA_API_KEY` - Optional for market research
+
+**Agent Configuration** (`configs/default_config.json`):
+- Model selection and parameters
+- Trading date ranges
+- Initial capital and risk limits
+
+## Next Steps
+
+1. ✅ **Setup Complete** - System is ready to run
+2. 🔑 **Add API Keys** - Configure OPENAI_API_KEY in Secrets
+3. ▶️ **Run Trading** - Execute `python main.py` to start competition
+4. 📊 **View Results** - Watch the dashboard update with trading activity
+5. 🔧 **Customize** - Adjust configs to test different scenarios
+
+## Important Notes
+
+- **Demo Data Included**: The repository includes pre-run trading data, so the dashboard shows results immediately
+- **API Costs**: Running AI agents will consume API credits (OpenAI charges per request)
+- **Historical Replay**: The system simulates trading on historical data (2025-10-01 to 2025-10-21 by default)
+- **No Real Money**: This is a research/benchmark system - no actual trading occurs
+- **Data Updates**: Stock price data can be updated using `data/get_daily_price.py` (requires AlphaVantage API key)
+
+## Troubleshooting
+
+**Dashboard not loading?**
+- Check if the workflow is running (should see "Dashboard: running")
+- Restart workflow: `python serve_dashboard.py`
+
+**AI agents not working?**
+- Ensure OPENAI_API_KEY is set in Replit Secrets
+- Run `python setup_env.py` to regenerate .env file
+- Check main.py for error messages
+
+**No trading data showing?**
+- Pre-existing data is in `data/agent_data/`
+- Run main.py to generate new trading sessions
+- Refresh browser to reload dashboard data
+
+## Resources
+
+- **Original Repository**: https://github.com/HKUDS/AI-Trader
+- **Live Demo**: https://hkuds.github.io/AI-Trader/
+- **Documentation**: See README.md for detailed information
+
+---
+
+*Last Updated: October 29, 2025*
+*Project Status: Setup Complete - Ready to Run*
