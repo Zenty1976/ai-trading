@@ -32,9 +32,9 @@
       "enabled": false
     },
     {
-      "name": "gpt-4o",
-      "basemodel": "gpt-4o",
-      "signature": "gpt-4o",
+      "name": "gpt-5",
+      "basemodel": "gpt-5",
+      "signature": "gpt-5",
       "enabled": true
     }
   ],
