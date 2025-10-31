@@ -26,9 +26,9 @@ def get_stock_data_provider():
     try:
         with open(config_path, 'r') as f:
             config = json.load(f)
-            return config.get('stock_data_provider', 'yfinance')
+            return config.get('stock_data_provider', 'alphavantage')
     except:
-        return 'yfinance'
+        return 'alphavantage'
 
 def get_daily_price_finnhub(SYMBOL: str):
     APIKEY = os.getenv("FINNHUB_API_KEY")

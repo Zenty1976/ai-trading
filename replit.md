@@ -55,10 +55,11 @@ The system requires an **OpenAI API key** to run the AI trading agents. Add it t
 - `JINA_API_KEY` - For market news and research
 
 **Stock Data Provider Configuration**:
-The system supports three stock data providers. Configure in `configs/default_config.json`:
-- `"stock_data_provider": "yfinance"` - **Default, recommended** (free, unlimited, no API key)
-- `"stock_data_provider": "alphavantage"` - Requires ALPHAADVANTAGE_API_KEY (500 calls/day free)
-- `"stock_data_provider": "finnhub"` - Requires FINNHUB_API_KEY (Note: free tier limited)
+The system supports multiple stock data providers. Configure in `configs/default_config.json`:
+- `"stock_data_provider": "alphavantage"` - **Default** (500 calls/day free, reliable)
+- `"stock_data_provider": "finnhub"` - Requires FINNHUB_API_KEY (Note: free tier doesn't support US stocks)
+
+**Note:** yfinance is not usable in Replit due to network restrictions with Yahoo Finance.
 
 After adding secrets, run:
 ```bash
@@ -110,9 +111,9 @@ Edit `configs/default_config.json` to:
 
 ### Latest Update: October 31, 2025
 - ✅ **Multi-Provider Stock Data Support**: Added configurable stock data providers
-  - **yfinance** (default): Free, unlimited, no API key required
-  - **AlphaVantage**: Classic provider, requires API key, 500 calls/day free tier
-  - **Finnhub**: Requires API key (Note: free tier doesn't support US stock candles)
+  - **AlphaVantage** (default): Reliable, 500 calls/day free tier, requires API key
+  - **Finnhub**: Alternative provider (Note: free tier doesn't support US stock candles)
+  - **yfinance**: Not supported (Yahoo Finance blocked in Replit environment)
 - ✅ **Provider Switching**: Change data source via `stock_data_provider` in `configs/default_config.json`
 - ✅ **Separate File Outputs**: Daily prices → `daily_prices_*.json`, Intraday → `intraday_prices_*.json`
 - ✅ **GPT-4o Trading Active**: Successfully completed trading simulations with live data
