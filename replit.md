@@ -55,11 +55,11 @@ The system requires an **OpenAI API key** to run the AI trading agents. Add it t
 - `JINA_API_KEY` - For market news and research
 
 **Stock Data Provider Configuration**:
-The system supports multiple stock data providers. Configure in `configs/default_config.json`:
-- `"stock_data_provider": "alphavantage"` - **Default** (500 calls/day free, reliable)
-- `"stock_data_provider": "finnhub"` - Requires FINNHUB_API_KEY (Note: free tier doesn't support US stocks)
+The system uses **AlphaVantage** for stock data (500 calls/day free, reliable).
 
-**Note:** yfinance is not usable in Replit due to network restrictions with Yahoo Finance.
+**Note:** Alternative providers (Finnhub, yfinance) have limitations:
+- Finnhub: Free tier blocks US stock historical data (403 error)
+- yfinance: Blocked by Yahoo Finance in Replit environment (429 error)
 
 After adding secrets, run:
 ```bash
