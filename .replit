@@ -49,7 +49,3 @@ outputType = "console"
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 42915
-externalPort = 3000

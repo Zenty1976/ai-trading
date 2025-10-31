@@ -3,6 +3,8 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 import json
+from datetime import datetime, timedelta
+import yfinance as yf
 
 
 all_nasdaq_100_symbols = [
@@ -19,17 +21,135 @@ all_nasdaq_100_symbols = [
     "ON", "BIIB", "LULU", "CDW", "GFS"
 ]
 
-def get_daily_price(SYMBOL: str):
+def get_stock_data_provider():
+    config_path = os.path.join(os.path.dirname(__file__), '..', 'configs', 'default_config.json')
+    try:
+        with open(config_path, 'r') as f:
+            config = json.load(f)
+            return config.get('stock_data_provider', 'yfinance')
+    except:
+        return 'yfinance'
+
+def get_daily_price_finnhub(SYMBOL: str):
+    APIKEY = os.getenv("FINNHUB_API_KEY")
+    
+    to_timestamp = int(datetime.now().timestamp())
+    from_timestamp = to_timestamp - (365 * 24 * 60 * 60)
+    
+    url = f'https://finnhub.io/api/v1/stock/candle'
+    params = {
+        'symbol': SYMBOL,
+        'resolution': 'D',
+        'from': from_timestamp,
+        'to': to_timestamp,
+        'token': APIKEY
+    }
+    
+    r = requests.get(url, params=params)
+    data = r.json()
+    
+    if data.get('error'):
+        print(f"Finnhub API error for {SYMBOL}: {data['error']}")
+        print(f"Note: Finnhub free tier may not support candle endpoint for US stocks")
+        return None
+    
+    if data.get('s') == 'no_data' or not data.get('t'):
+        print(f"No data available for {SYMBOL} from Finnhub")
+        return None
+    
+    time_series = {}
+    for i in range(len(data['t'])):
+        date = datetime.fromtimestamp(data['t'][i]).strftime('%Y-%m-%d')
+        time_series[date] = {
+            "1. open": str(data['o'][i]),
+            "2. high": str(data['h'][i]),
+            "3. low": str(data['l'][i]),
+            "4. close": str(data['c'][i]),
+            "5. volume": str(data['v'][i])
+        }
+    
+    formatted_data = {
+        "Meta Data": {
+            "1. Information": "Daily Prices (Finnhub)",
+            "2. Symbol": SYMBOL,
+            "3. Last Refreshed": datetime.now().strftime('%Y-%m-%d'),
+            "4. Output Size": "Compact",
+            "5. Time Zone": "US/Eastern"
+        },
+        "Time Series (Daily)": time_series
+    }
+    
+    return formatted_data
+
+def get_daily_price_alphavantage(SYMBOL: str):
     FUNCTION = "TIME_SERIES_DAILY"
     OUTPUTSIZE = 'compact'
     APIKEY = os.getenv("ALPHAADVANTAGE_API_KEY")
     url = f'https://www.alphavantage.co/query?function={FUNCTION}&symbol={SYMBOL}&outputsize={OUTPUTSIZE}&apikey={APIKEY}'
     r = requests.get(url)
     data = r.json()
-    print(data)
+    
     if data.get('Note') is not None or data.get('Information') is not None:
-        print(f"Error")
+        print(f"Error: {data}")
+        return None
+    
+    return data
+
+def get_daily_price_yfinance(SYMBOL: str):
+    try:
+        ticker = yf.Ticker(SYMBOL)
+        hist = ticker.history(period="1y", interval="1d")
+        
+        if hist.empty:
+            print(f"No data for {SYMBOL}")
+            return None
+        
+        time_series = {}
+        for date, row in hist.iterrows():
+            date_str = date.strftime('%Y-%m-%d')
+            time_series[date_str] = {
+                "1. open": str(row['Open']),
+                "2. high": str(row['High']),
+                "3. low": str(row['Low']),
+                "4. close": str(row['Close']),
+                "5. volume": str(int(row['Volume']))
+            }
+        
+        formatted_data = {
+            "Meta Data": {
+                "1. Information": "Daily Prices (yfinance)",
+                "2. Symbol": SYMBOL,
+                "3. Last Refreshed": datetime.now().strftime('%Y-%m-%d'),
+                "4. Output Size": "Compact",
+                "5. Time Zone": "US/Eastern"
+            },
+            "Time Series (Daily)": time_series
+        }
+        
+        return formatted_data
+    except Exception as e:
+        print(f"Error fetching yfinance data for {SYMBOL}: {e}")
+        return None
+
+def get_daily_price(SYMBOL: str):
+    provider = get_stock_data_provider()
+    
+    if provider == 'yfinance':
+        print(f"Fetching {SYMBOL} data from yfinance...")
+        data = get_daily_price_yfinance(SYMBOL)
+    elif provider == 'finnhub':
+        print(f"Fetching {SYMBOL} data from Finnhub...")
+        data = get_daily_price_finnhub(SYMBOL)
+    else:
+        print(f"Fetching {SYMBOL} data from AlphaVantage...")
+        data = get_daily_price_alphavantage(SYMBOL)
+    
+    if data is None:
+        print(f"Error fetching data for {SYMBOL}")
         return
+    
+    print(f"Successfully fetched {SYMBOL} data")
+    
     with open(f'./daily_prices_{SYMBOL}.json', 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
     if SYMBOL == "QQQ":
