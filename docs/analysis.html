@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis - AI Trader</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="figs/brand-logo.png?v=3" alt="AI-Trader Logo" class="logo">
+            <span class="brand-text">AI-Trader</span>
+        </div>
+        <div class="nav-links">
+            <a href="index.html">Overall Performance</a>
+            <a href="portfolio.html">Portfolio Analysis</a>
+            <a href="settings.html">Settings</a>
+            <a href="analysis.html" class="active">Analysis</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h2>Analysis & Data Management</h2>
+            <p class="subtitle">Update stock data and run trading analysis</p>
+        </header>
+
+        <section class="settings-container">
+            <div class="settings-card full-width">
+                <h3>📊 Stock Data Management</h3>
+                <p class="settings-description">Download latest stock prices from Alpaca Markets</p>
+                
+                <div class="stock-data-info">
+                    <div class="info-item">
+                        <span class="info-label">Last Updated:</span>
+                        <span id="lastUpdated" class="info-value">Loading...</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Data Provider:</span>
+                        <span id="dataProvider" class="info-value">Loading...</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Trading Period:</span>
+                        <span id="tradingPeriod" class="info-value">Loading...</span>
+                    </div>
+                </div>
+
+                <div class="action-area">
+                    <button id="updateStockDataBtn" class="btn btn-primary btn-large">
+                        <span id="updateBtnText">🔄 Update Stock Data</span>
+                        <span id="updateProgress" style="display: none;"></span>
+                    </button>
+                    <div id="updateStatus" class="status-message" style="display: none;"></div>
+                </div>
+            </div>
+
+            <div class="settings-card full-width">
+                <h3>🤖 Trading Analysis</h3>
+                <p class="settings-description">Run AI trading simulation with configured models</p>
+                
+                <div class="action-area">
+                    <button id="runAnalysisBtn" class="btn btn-primary btn-large">
+                        ▶️ Start Analysis
+                    </button>
+                    <button id="stopAnalysisBtn" class="btn btn-secondary" style="display: none;">
+                        ⏸️ Stop Analysis
+                    </button>
+                </div>
+
+                <div class="console-container">
+                    <div class="console-header">
+                        <span>📋 Console Output</span>
+                        <button id="clearConsoleBtn" class="btn-icon" title="Clear console">🗑️</button>
+                    </div>
+                    <div id="consoleOutput" class="console-output">
+                        <div class="console-placeholder">Console output will appear here when analysis is running...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="assets/js/analysis.js"></script>
+</body>
+</html>

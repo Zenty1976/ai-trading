@@ -1,0 +1,228 @@
+let updateIntervalId = null;
+let analysisIntervalId = null;
+let isUpdating = false;
+let isAnalyzing = false;
+
+// Load initial stock data info
+async function loadStockDataInfo() {
+    try {
+        const response = await fetch('/api/stock-data-info');
+        const data = await response.json();
+        
+        document.getElementById('lastUpdated').textContent = data.last_updated || 'Never';
+        document.getElementById('dataProvider').textContent = data.provider || 'Unknown';
+        document.getElementById('tradingPeriod').textContent = data.trading_period || 'Not configured';
+    } catch (error) {
+        console.error('Error loading stock data info:', error);
+        document.getElementById('lastUpdated').textContent = 'Error loading info';
+    }
+}
+
+// Update stock data
+async function updateStockData() {
+    if (isUpdating) return;
+    
+    isUpdating = true;
+    const btn = document.getElementById('updateStockDataBtn');
+    const btnText = document.getElementById('updateBtnText');
+    const progressText = document.getElementById('updateProgress');
+    const statusDiv = document.getElementById('updateStatus');
+    
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    progressText.style.display = 'block';
+    progressText.textContent = '🔄 Starting update... 0%';
+    
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'status-message info';
+    statusDiv.textContent = 'Initializing stock data update...';
+    
+    try {
+        // Start the update process
+        const response = await fetch('/api/update-stock-data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.error || 'Failed to start update');
+        }
+        
+        // Poll for progress
+        updateIntervalId = setInterval(async () => {
+            try {
+                const progressResponse = await fetch('/api/stock-data-progress');
+                const progressData = await progressResponse.json();
+                
+                if (progressData.status === 'running') {
+                    const percent = Math.round(progressData.progress);
+                    progressText.textContent = `🔄 Updating... ${percent}%`;
+                    statusDiv.textContent = progressData.message || `Processing ${progressData.current_symbol || '...'}`;
+                } else if (progressData.status === 'completed') {
+                    clearInterval(updateIntervalId);
+                    updateIntervalId = null;
+                    
+                    progressText.textContent = '✅ Update Complete!';
+                    statusDiv.className = 'status-message success';
+                    statusDiv.textContent = progressData.message || 'Stock data updated successfully!';
+                    
+                    // Reload stock data info
+                    setTimeout(() => {
+                        loadStockDataInfo();
+                        btnText.style.display = 'block';
+                        progressText.style.display = 'none';
+                        btn.disabled = false;
+                        isUpdating = false;
+                    }, 2000);
+                } else if (progressData.status === 'error') {
+                    clearInterval(updateIntervalId);
+                    updateIntervalId = null;
+                    
+                    progressText.textContent = '❌ Update Failed';
+                    statusDiv.className = 'status-message error';
+                    statusDiv.textContent = progressData.error || 'An error occurred during update';
+                    
+                    setTimeout(() => {
+                        btnText.style.display = 'block';
+                        progressText.style.display = 'none';
+                        btn.disabled = false;
+                        isUpdating = false;
+                    }, 3000);
+                }
+            } catch (error) {
+                console.error('Error checking progress:', error);
+            }
+        }, 1000);
+        
+    } catch (error) {
+        console.error('Error updating stock data:', error);
+        progressText.textContent = '❌ Update Failed';
+        statusDiv.className = 'status-message error';
+        statusDiv.textContent = error.message || 'Failed to update stock data';
+        
+        setTimeout(() => {
+            btnText.style.display = 'block';
+            progressText.style.display = 'none';
+            btn.disabled = false;
+            isUpdating = false;
+        }, 3000);
+    }
+}
+
+// Run analysis
+async function runAnalysis() {
+    if (isAnalyzing) return;
+    
+    isAnalyzing = true;
+    const startBtn = document.getElementById('runAnalysisBtn');
+    const stopBtn = document.getElementById('stopAnalysisBtn');
+    const consoleOutput = document.getElementById('consoleOutput');
+    
+    startBtn.disabled = true;
+    stopBtn.style.display = 'inline-block';
+    
+    // Clear console
+    consoleOutput.innerHTML = '';
+    addConsoleMessage('Starting trading analysis...', 'info');
+    
+    try {
+        // Start analysis
+        const response = await fetch('/api/run-analysis', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.error || 'Failed to start analysis');
+        }
+        
+        addConsoleMessage('Analysis process started successfully', 'success');
+        
+        // Poll for logs
+        analysisIntervalId = setInterval(async () => {
+            try {
+                const logsResponse = await fetch('/api/analysis-logs');
+                const logsData = await logsResponse.json();
+                
+                if (logsData.logs && logsData.logs.length > 0) {
+                    logsData.logs.forEach(log => {
+                        addConsoleMessage(log.message, log.type || 'info');
+                    });
+                }
+                
+                if (logsData.status === 'completed') {
+                    clearInterval(analysisIntervalId);
+                    analysisIntervalId = null;
+                    addConsoleMessage('✅ Analysis completed successfully!', 'success');
+                    stopAnalysis();
+                } else if (logsData.status === 'error') {
+                    clearInterval(analysisIntervalId);
+                    analysisIntervalId = null;
+                    addConsoleMessage('❌ Analysis failed: ' + (logsData.error || 'Unknown error'), 'error');
+                    stopAnalysis();
+                }
+            } catch (error) {
+                console.error('Error fetching logs:', error);
+            }
+        }, 2000);
+        
+    } catch (error) {
+        console.error('Error running analysis:', error);
+        addConsoleMessage('❌ Error: ' + error.message, 'error');
+        stopAnalysis();
+    }
+}
+
+// Stop analysis
+function stopAnalysis() {
+    if (analysisIntervalId) {
+        clearInterval(analysisIntervalId);
+        analysisIntervalId = null;
+    }
+    
+    isAnalyzing = false;
+    document.getElementById('runAnalysisBtn').disabled = false;
+    document.getElementById('stopAnalysisBtn').style.display = 'none';
+}
+
+// Add message to console
+function addConsoleMessage(message, type = 'info') {
+    const consoleOutput = document.getElementById('consoleOutput');
+    
+    // Remove placeholder if exists
+    const placeholder = consoleOutput.querySelector('.console-placeholder');
+    if (placeholder) {
+        placeholder.remove();
+    }
+    
+    const line = document.createElement('div');
+    line.className = `console-line ${type}`;
+    
+    // Add timestamp
+    const timestamp = new Date().toLocaleTimeString();
+    line.textContent = `[${timestamp}] ${message}`;
+    
+    consoleOutput.appendChild(line);
+    
+    // Auto-scroll to bottom
+    consoleOutput.scrollTop = consoleOutput.scrollHeight;
+}
+
+// Clear console
+function clearConsole() {
+    const consoleOutput = document.getElementById('consoleOutput');
+    consoleOutput.innerHTML = '<div class="console-placeholder">Console output will appear here when analysis is running...</div>';
+}
+
+// Event listeners
+document.getElementById('updateStockDataBtn').addEventListener('click', updateStockData);
+document.getElementById('runAnalysisBtn').addEventListener('click', runAnalysis);
+document.getElementById('stopAnalysisBtn').addEventListener('click', stopAnalysis);
+document.getElementById('clearConsoleBtn').addEventListener('click', clearConsole);
+
+// Load initial data
+loadStockDataInfo();
