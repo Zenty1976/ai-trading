@@ -64,11 +64,13 @@
                 
                 <div class="action-area">
                     <button id="runAnalysisBtn" class="btn btn-primary btn-large">
-                        ▶️ Start Training
+                        <span id="trainingBtnText">▶️ Start Training</span>
+                        <span id="trainingProgress" style="display: none;"></span>
                     </button>
                     <button id="stopAnalysisBtn" class="btn btn-secondary" style="display: none;">
                         ⏸️ Stop Training
                     </button>
+                    <div id="trainingStatus" class="status-message" style="display: none; margin-top: 1rem;"></div>
                 </div>
 
                 <div class="console-container">

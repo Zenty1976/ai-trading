@@ -32,7 +32,12 @@ analysis_state = {
     'status': 'idle',  # idle, running, completed, error
     'process': None,
     'logs': [],
-    'error': None
+    'error': None,
+    'progress': 0,
+    'total_steps': 0,
+    'current_step': 0,
+    'current_model': '',
+    'current_day': ''
 }
 
 class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -112,7 +117,12 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             response = {
                 'status': analysis_state['status'],
                 'logs': logs,
-                'error': analysis_state['error']
+                'error': analysis_state['error'],
+                'progress': analysis_state['progress'],
+                'total_steps': analysis_state['total_steps'],
+                'current_step': analysis_state['current_step'],
+                'current_model': analysis_state['current_model'],
+                'current_day': analysis_state['current_day']
             }
             self.wfile.write(json.dumps(response).encode())
         
@@ -210,14 +220,33 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 response = {"success": True, "message": "Analysis started"}
                 self.wfile.write(json.dumps(response).encode())
-                print(f"▶️  Trading analysis started")
+                print(f"▶️  Trading training started")
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 error_response = {"success": False, "error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
-                print(f"❌ Error starting analysis: {e}")
+                print(f"❌ Error starting training: {e}")
+        
+        elif self.path == '/api/stop-analysis':
+            try:
+                if analysis_state['process']:
+                    analysis_state['process'].terminate()
+                    print(f"⏸️  Training stopped by user")
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {"success": True, "message": "Analysis stopped"}
+                self.wfile.write(json.dumps(response).encode())
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"success": False, "error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error stopping training: {e}")
         
         else:
             self.send_response(404)
@@ -331,12 +360,15 @@ def run_analysis_task():
         analysis_state['status'] = 'running'
         analysis_state['logs'] = []
         analysis_state['error'] = None
+        analysis_state['progress'] = 0
+        analysis_state['total_steps'] = 0
+        analysis_state['current_step'] = 0
         
-        analysis_state['logs'].append({'message': 'Initializing trading analysis...', 'type': 'info'})
+        analysis_state['logs'].append({'message': 'Initializing trading training...', 'type': 'info'})
         
-        # Run main.py
+        # Run main.py with unbuffered output
         process = subprocess.Popen(
-            ['python', 'main.py'],
+            ['python', '-u', 'main.py'],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -345,34 +377,77 @@ def run_analysis_task():
         
         analysis_state['process'] = process
         
+        import re
+        
         for line in process.stdout:
             line = line.strip()
             if line:
                 print(line)
                 
+                # Parse progress from main.py output
+                # Format: "📊 PROGRESS: 7.7% (1/13) - Model 1/1, Day 1/13 (2024-10-01)"
+                if 'PROGRESS:' in line:
+                    try:
+                        # Extract progress percentage
+                        progress_match = re.search(r'PROGRESS:\s+([\d.]+)%', line)
+                        if progress_match:
+                            analysis_state['progress'] = float(progress_match.group(1))
+                        
+                        # Extract current/total steps
+                        steps_match = re.search(r'\((\d+)/(\d+)\)', line)
+                        if steps_match:
+                            analysis_state['current_step'] = int(steps_match.group(1))
+                            analysis_state['total_steps'] = int(steps_match.group(2))
+                        
+                        # Extract model and day info
+                        model_match = re.search(r'Model\s+\d+/\d+', line)
+                        day_match = re.search(r'Day\s+\d+/\d+', line)
+                        date_match = re.search(r'\((\d{4}-\d{2}-\d{2})\)', line)
+                        
+                        if model_match:
+                            analysis_state['current_model'] = model_match.group(0)
+                        if day_match:
+                            analysis_state['current_day'] = day_match.group(0)
+                        if date_match:
+                            analysis_state['current_day'] += f" ({date_match.group(1)})"
+                    except Exception as parse_error:
+                        print(f"Error parsing progress: {parse_error}")
+                
+                # Parse total training steps info
+                if 'Total training steps:' in line:
+                    try:
+                        steps_match = re.search(r'Total training steps:\s+(\d+)', line)
+                        if steps_match:
+                            analysis_state['total_steps'] = int(steps_match.group(1))
+                    except Exception as parse_error:
+                        print(f"Error parsing total steps: {parse_error}")
+                
                 # Determine log type based on content
                 log_type = 'info'
-                if 'error' in line.lower() or 'fail' in line.lower():
+                if 'error' in line.lower() or 'fail' in line.lower() or '❌' in line:
                     log_type = 'error'
-                elif 'success' in line.lower() or 'complete' in line.lower():
+                elif 'success' in line.lower() or 'complete' in line.lower() or '✅' in line:
                     log_type = 'success'
+                elif 'PROGRESS:' in line or '📊' in line:
+                    log_type = 'success'  # Progress lines in green
                 
                 analysis_state['logs'].append({'message': line, 'type': log_type})
         
         process.wait()
         
         if process.returncode != 0:
-            raise Exception(f"Analysis failed with exit code {process.returncode}")
+            raise Exception(f"Training failed with exit code {process.returncode}")
         
         analysis_state['status'] = 'completed'
-        analysis_state['logs'].append({'message': 'Analysis completed successfully!', 'type': 'success'})
-        print(f"✅ Trading analysis completed successfully")
+        analysis_state['progress'] = 100
+        analysis_state['logs'].append({'message': '✅ Training completed successfully!', 'type': 'success'})
+        print(f"✅ Trading training completed successfully")
         
     except Exception as e:
         analysis_state['status'] = 'error'
         analysis_state['error'] = str(e)
-        analysis_state['logs'].append({'message': f'Error: {str(e)}', 'type': 'error'})
-        print(f"❌ Trading analysis failed: {e}")
+        analysis_state['logs'].append({'message': f'❌ Error: {str(e)}', 'type': 'error'})
+        print(f"❌ Trading training failed: {e}")
     finally:
         analysis_state['process'] = None
 

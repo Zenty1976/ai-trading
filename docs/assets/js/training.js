@@ -120,12 +120,13 @@ async function runAnalysis() {
     const stopBtn = document.getElementById('stopAnalysisBtn');
     const consoleOutput = document.getElementById('consoleOutput');
     
-    startBtn.disabled = true;
+    // Hide Start button, show Stop button
+    startBtn.style.display = 'none';
     stopBtn.style.display = 'inline-block';
     
     // Clear console
     consoleOutput.innerHTML = '';
-    addConsoleMessage('Starting trading analysis...', 'info');
+    addConsoleMessage('Starting trading training...', 'info');
     
     try {
         // Start analysis
@@ -142,28 +143,73 @@ async function runAnalysis() {
         
         addConsoleMessage('Analysis process started successfully', 'success');
         
-        // Poll for logs
+        // Poll for logs and progress
+        const btnText = document.getElementById('trainingBtnText');
+        const progressText = document.getElementById('trainingProgress');
+        const statusDiv = document.getElementById('trainingStatus');
+        
         analysisIntervalId = setInterval(async () => {
             try {
                 const logsResponse = await fetch('/api/analysis-logs');
                 const logsData = await logsResponse.json();
                 
+                // Update progress display
+                if (logsData.status === 'running' && logsData.progress !== undefined) {
+                    const percent = Math.round(logsData.progress);
+                    btnText.style.display = 'none';
+                    progressText.style.display = 'block';
+                    progressText.textContent = `🏃 Training... ${percent}%`;
+                    
+                    statusDiv.style.display = 'block';
+                    statusDiv.className = 'status-message info';
+                    let statusMsg = `Progress: ${logsData.current_step || 0}/${logsData.total_steps || 0} steps`;
+                    if (logsData.current_model) {
+                        statusMsg += ` | ${logsData.current_model}`;
+                    }
+                    if (logsData.current_day) {
+                        statusMsg += ` | ${logsData.current_day}`;
+                    }
+                    statusDiv.textContent = statusMsg;
+                }
+                
+                // Add new logs to console
                 if (logsData.logs && logsData.logs.length > 0) {
                     logsData.logs.forEach(log => {
                         addConsoleMessage(log.message, log.type || 'info');
                     });
                 }
                 
+                // Handle completion
                 if (logsData.status === 'completed') {
                     clearInterval(analysisIntervalId);
                     analysisIntervalId = null;
-                    addConsoleMessage('✅ Analysis completed successfully!', 'success');
-                    stopAnalysis();
+                    
+                    progressText.textContent = '✅ Training Complete!';
+                    statusDiv.className = 'status-message success';
+                    statusDiv.textContent = 'Training completed successfully!';
+                    
+                    addConsoleMessage('✅ Training completed successfully!', 'success');
+                    
+                    setTimeout(() => {
+                        btnText.style.display = 'block';
+                        progressText.style.display = 'none';
+                        stopAnalysis();
+                    }, 3000);
                 } else if (logsData.status === 'error') {
                     clearInterval(analysisIntervalId);
                     analysisIntervalId = null;
-                    addConsoleMessage('❌ Analysis failed: ' + (logsData.error || 'Unknown error'), 'error');
-                    stopAnalysis();
+                    
+                    progressText.textContent = '❌ Training Failed';
+                    statusDiv.className = 'status-message error';
+                    statusDiv.textContent = logsData.error || 'An error occurred during training';
+                    
+                    addConsoleMessage('❌ Training failed: ' + (logsData.error || 'Unknown error'), 'error');
+                    
+                    setTimeout(() => {
+                        btnText.style.display = 'block';
+                        progressText.style.display = 'none';
+                        stopAnalysis();
+                    }, 3000);
                 }
             } catch (error) {
                 console.error('Error fetching logs:', error);
@@ -178,14 +224,25 @@ async function runAnalysis() {
 }
 
 // Stop analysis
-function stopAnalysis() {
+async function stopAnalysis() {
     if (analysisIntervalId) {
         clearInterval(analysisIntervalId);
         analysisIntervalId = null;
     }
     
+    // Try to stop the backend process
+    try {
+        await fetch('/api/stop-analysis', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        addConsoleMessage('Training stopped by user', 'info');
+    } catch (error) {
+        console.error('Error stopping analysis:', error);
+    }
+    
     isAnalyzing = false;
-    document.getElementById('runAnalysisBtn').disabled = false;
+    document.getElementById('runAnalysisBtn').style.display = 'inline-block';
     document.getElementById('stopAnalysisBtn').style.display = 'none';
 }
 

@@ -144,13 +144,20 @@ async def main(config_path=None):
     # Display enabled model information
     model_names = [m.get("name", m.get("signature")) for m in enabled_models]
     
+    # Calculate total steps for progress tracking
+    num_days = (END_DATE_obj - INIT_DATE_obj).days + 1
+    total_models = len(enabled_models)
+    total_steps = total_models * num_days
+    current_step = 0
+    
     print("🚀 Starting trading experiment")
     print(f"🤖 Agent type: {agent_type}")
-    print(f"📅 Date range: {INIT_DATE} to {END_DATE}")
+    print(f"📅 Date range: {INIT_DATE} to {END_DATE} ({num_days} days)")
     print(f"🤖 Model list: {model_names}")
+    print(f"📊 Total training steps: {total_steps} (models: {total_models} × days: {num_days})")
     print(f"⚙️  Agent config: max_steps={max_steps}, max_retries={max_retries}, base_delay={base_delay}, initial_cash={initial_cash}")
                     
-    for model_config in enabled_models:
+    for model_idx, model_config in enumerate(enabled_models, 1):
         # Read basemodel and signature directly from configuration file
         model_name = model_config.get("name", "unknown")
         basemodel = model_config.get("basemodel")
@@ -167,7 +174,7 @@ async def main(config_path=None):
             continue
         
         print("=" * 60)
-        print(f"🤖 Processing model: {model_name}")
+        print(f"🤖 Processing model {model_idx}/{total_models}: {model_name}")
         print(f"📝 Signature: {signature}")
         print(f"🔧 BaseModel: {basemodel}")
         
@@ -201,8 +208,20 @@ async def main(config_path=None):
             # Initialize MCP connection and AI model
             await agent.initialize()
             print("✅ Initialization successful")
-            # Run all trading days in date range
-            await agent.run_date_range(INIT_DATE, END_DATE)
+            
+            # Run all trading days in date range with progress tracking
+            print(f"🏃 Training {model_name} for {num_days} days...")
+            for day_offset in range(num_days):
+                current_date = INIT_DATE_obj + timedelta(days=day_offset)
+                current_date_str = current_date.strftime("%Y-%m-%d")
+                
+                # Run single day
+                await agent.run_single_day(current_date_str)
+                
+                # Update progress
+                current_step += 1
+                progress_pct = (current_step / total_steps) * 100
+                print(f"📊 PROGRESS: {progress_pct:.1f}% ({current_step}/{total_steps}) - Model {model_idx}/{total_models}, Day {day_offset+1}/{num_days} ({current_date_str})")
             
             # Display final position summary
             summary = agent.get_position_summary()
