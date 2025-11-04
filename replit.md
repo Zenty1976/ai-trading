@@ -142,15 +142,17 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 4, 2025
+- 🐛 **CRITICAL FIX**: Fixed hardcoded 2025 date bug causing $0.00 prices
+  - **Root cause**: `base_agent.py` had default `init_date="2025-10-13"` instead of 2024
+  - **Impact**: Agents looked for 2025 stock prices, but data was from 2024
+  - **Fixed**: Changed default to `"2024-10-01"` to match stock data period
 - ✅ **Alpaca Markets Integration**: Now using Alpaca Markets for stock data (IEX feed)
   - **Free tier**: 5 years historical data from IEX exchange
   - **Supports all 101 NASDAQ symbols**: Bulk requests work perfectly
-  - **Data period**: October 1-18, 2024 (15+ days old for free tier compliance)
-- ✅ **Multi-Provider Support**: Choose between Alpaca, AlphaVantage, or Finnhub
-- ✅ **Separate File Outputs**: Daily prices → `daily_prices_*.json`, Intraday → `intraday_prices_*.json`
-- ✅ **GPT-4o Ready**: Trading system configured for historical backtesting
-- ✅ **MCP Services Running**: All 4 background services operational
-- 📅 **Trading Period**: October 1-18, 2024 (13 trading days)
+  - **Data period**: October 1-18, 2024 (13 trading days)
+- ✅ **DeepSeek V3 Active**: Using `deepseek/deepseek-chat` model (685B params)
+- ✅ **Verified Pricing**: All trades now use correct stock prices from Alpaca
+- 📅 **Trading Period**: October 1-18, 2024
 
 ## User Preferences
 

@@ -15,9 +15,9 @@
       "openai_api_key": "Optional: YOUR_OPENAI_API_KEY,you can write them in .env file" 
     },
     {
-      "name": "deepseek-chat-v3.1",
-      "basemodel": "deepseek/deepseek-chat-v3.1",
-      "signature": "deepseek-chat-v3.1",
+      "name": "deepseek-chat",
+      "basemodel": "deepseek/deepseek-chat",
+      "signature": "deepseek-chat",
       "enabled": true
     },
     {
