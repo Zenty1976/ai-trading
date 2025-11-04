@@ -11,3 +11,4 @@ pandas
 python-dotenv
 requests
 yfinance
+alpaca-py
