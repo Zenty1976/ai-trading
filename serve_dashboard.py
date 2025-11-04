@@ -256,13 +256,15 @@ def update_stock_data_task():
         stock_update_state['current'] = 0
         stock_update_state['message'] = 'Starting stock data download...'
         
-        # Run get_daily_price.py and capture progress
+        # Run get_daily_price.py and capture progress (in data/ folder)
+        data_dir = Path('data').absolute()
         process = subprocess.Popen(
-            ['python', 'data/get_daily_price.py'],
+            ['python', 'get_daily_price.py'],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
-            bufsize=1
+            bufsize=1,
+            cwd=str(data_dir)
         )
         
         for line in process.stdout:
@@ -270,30 +272,38 @@ def update_stock_data_task():
             if line:
                 print(line)
                 
-                # Parse progress from output
-                if 'Fetching' in line or 'Successfully fetched' in line:
-                    # Extract symbol from line like "Fetching AAPL data..."
+                # Parse progress from output - only count "Successfully fetched" to avoid double counting
+                if 'Successfully fetched' in line:
+                    # Extract symbol from line like "Successfully fetched AAPL data"
                     parts = line.split()
-                    if len(parts) >= 2:
-                        symbol = parts[1]
+                    if len(parts) >= 3:
+                        symbol = parts[2]  # "Successfully" "fetched" "AAPL" "data"
                         stock_update_state['current_symbol'] = symbol
                         stock_update_state['current'] += 1
                         stock_update_state['progress'] = (stock_update_state['current'] / stock_update_state['total']) * 100
-                        stock_update_state['message'] = f'Downloading {symbol}... ({stock_update_state["current"]}/{stock_update_state["total"]})'
+                        stock_update_state['message'] = f'Downloaded {symbol} ({stock_update_state["current"]}/{stock_update_state["total"]})'
+                elif 'Fetching' in line:
+                    # Show which symbol we're currently fetching
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        symbol = parts[1]  # "Fetching" "AAPL" "data..."
+                        stock_update_state['current_symbol'] = symbol
+                        stock_update_state['message'] = f'Fetching {symbol}...'
         
         process.wait()
         
         if process.returncode != 0:
             raise Exception(f"Stock data download failed with exit code {process.returncode}")
         
-        # Run merge_jsonl.py
+        # Run merge_jsonl.py (in data/ folder)
         stock_update_state['message'] = 'Merging stock data files...'
         stock_update_state['progress'] = 95
         
         merge_process = subprocess.run(
-            ['python', 'data/merge_jsonl.py'],
+            ['python', 'merge_jsonl.py'],
             capture_output=True,
-            text=True
+            text=True,
+            cwd=str(data_dir)
         )
         
         if merge_process.returncode != 0:
