@@ -15,6 +15,7 @@ class DataLoader {
             // Since we can't directly list directories in the browser,
             // we'll try to load known agents based on common patterns
             const potentialAgents = [
+                'gpt-4o',
                 'gemini-2.5-flash',
                 'qwen3-max',
                 'MiniMax-M2',
@@ -350,6 +351,7 @@ class DataLoader {
     // Get nice display name for agent
     getAgentDisplayName(agentName) {
         const names = {
+            'gpt-4o': 'GPT-4o',
             'gemini-2.5-flash': 'Gemini-2.5-flash',
             'qwen3-max': 'Qwen3-max',
             'MiniMax-M2': 'MiniMax-M2',
@@ -364,6 +366,7 @@ class DataLoader {
     // Get icon for agent (SVG file path)
     getAgentIcon(agentName) {
         const icons = {
+            'gpt-4o': './figs/openai.svg',
             'gemini-2.5-flash': './figs/google.svg',
             'qwen3-max': './figs/qwen.svg',
             'MiniMax-M2': './figs/minimax.svg',
@@ -390,6 +393,7 @@ class DataLoader {
     // Get brand color for agent
     getAgentBrandColor(agentName) {
         const colors = {
+            'gpt-4o': '#10a37f',                  // OpenAI Green
             'gemini-2.5-flash': '#8A2BE2',      // Google purple
             'qwen3-max': '#0066ff',       // Qwen Blue
             'MiniMax-M2': '#ff0000',       // MiniMax Red
