@@ -74,20 +74,17 @@ class DataCleanup:
         return count
     
     def find_agent_data(self) -> int:
-        """Find agent træningsdata (valgfrit at slette)"""
-        agent_dir = self.workspace / "agent"
-        if not agent_dir.exists():
+        """Find agent træningsdata mapper (valgfrit at slette)"""
+        agent_data_dir = self.workspace / "data" / "agent_data"
+        if not agent_data_dir.exists():
             return 0
         
-        # Kun slette data filer, ikke base_agent.py koden
+        # Slet alle agent mapper (deepseek, gpt, claude, osv.)
         count = 0
-        for data_file in agent_dir.rglob("*.pkl"):
-            self.files_to_delete.append(data_file)
-            count += 1
-        
-        for data_file in agent_dir.rglob("*.json"):
-            self.files_to_delete.append(data_file)
-            count += 1
+        for agent_dir in agent_data_dir.iterdir():
+            if agent_dir.is_dir() and not agent_dir.name.startswith('.'):
+                self.dirs_to_delete.append(agent_dir)
+                count += 1
         
         return count
     
@@ -179,7 +176,7 @@ def main():
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Inkluder også agent træningsdata"
+        help="Slet ALLE agent mapper (inkl. deepseek osv.) - fuld reset"
     )
     
     args = parser.parse_args()

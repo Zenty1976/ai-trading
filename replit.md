@@ -75,16 +75,27 @@ python setup_env.py
 
 ### Data Cleanup (Fresh Start)
 
-For at rense alle tidligere træningsdata og starte på en frisk:
+**Rens stock data og logs (behold agent data):**
 ```bash
-# Preview hvad der slettes (anbefalet først)
-python cleanup_data.py
-
-# Udfør sletning
 python cleanup_data.py --confirm
+```
 
-# Slet også agent træningsdata
+**Fuld reset (slet ALT inkl. alle agent træningsdata):**
+```bash
 python cleanup_data.py --confirm --all
+```
+
+**Manuel sletning af enkelte agents:**
+```bash
+# Slet kun bestemte agents (f.eks. GPT-5, Claude)
+cd data/agent_data
+rm -rf gpt-5 claude-3.7-sonnet gemini-2.5-flash
+# Behold deepseek-chat-v3.1
+```
+
+Efter cleanup skal du evt. hente stock data igen:
+```bash
+cd data && python -c "from get_daily_price import all_nasdaq_100_symbols, get_daily_price; [get_daily_price(s) for s in all_nasdaq_100_symbols]"
 ```
 
 ### 2. View the Dashboard
