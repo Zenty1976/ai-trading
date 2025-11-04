@@ -68,7 +68,7 @@ class BaseAgent:
         openai_base_url: Optional[str] = None,
         openai_api_key: Optional[str] = None,
         initial_cash: float = 10000.0,
-        init_date: str = "2024-10-01"
+        init_date: str = None
     ):
         """
         Initialize BaseAgent
@@ -85,8 +85,11 @@ class BaseAgent:
             openai_base_url: OpenAI API base URL
             openai_api_key: OpenAI API key
             initial_cash: Initial cash amount
-            init_date: Initialization date
+            init_date: Initialization date (REQUIRED - must be provided from config)
         """
+        if init_date is None:
+            raise ValueError("init_date is required and must be provided from configuration file")
+        
         self.signature = signature
         self.basemodel = basemodel
         self.stock_symbols = stock_symbols or self.DEFAULT_STOCK_SYMBOLS

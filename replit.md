@@ -142,17 +142,24 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 4, 2025
+- 🔧 **CENTRALIZED DATE CONFIGURATION**: All hardcoded dates removed
+  - **All scripts now read from `configs/default_config.json`**:
+    - `data/get_daily_price.py` - Uses config date_range for Alpaca requests
+    - `data/get_interdaily_price.py` - Uses config date_range for intraday data
+    - `agent/base_agent/base_agent.py` - Requires init_date from config (no default)
+    - `main.py` - Reads dates from config and passes to agents
+  - **Single source of truth**: Change dates once in config, everything updates
+  - **Validation**: BaseAgent will error if init_date not provided from config
 - 🐛 **CRITICAL FIX**: Fixed hardcoded 2025 date bug causing $0.00 prices
-  - **Root cause**: `base_agent.py` had default `init_date="2025-10-13"` instead of 2024
+  - **Root cause**: Hardcoded dates in multiple files instead of using config
   - **Impact**: Agents looked for 2025 stock prices, but data was from 2024
-  - **Fixed**: Changed default to `"2024-10-01"` to match stock data period
+  - **Fixed**: All dates now centralized in `default_config.json`
 - ✅ **Alpaca Markets Integration**: Now using Alpaca Markets for stock data (IEX feed)
   - **Free tier**: 5 years historical data from IEX exchange
   - **Supports all 101 NASDAQ symbols**: Bulk requests work perfectly
-  - **Data period**: October 1-18, 2024 (13 trading days)
 - ✅ **DeepSeek V3 Active**: Using `deepseek/deepseek-chat` model (685B params)
 - ✅ **Verified Pricing**: All trades now use correct stock prices from Alpaca
-- 📅 **Trading Period**: October 1-18, 2024
+- 📅 **Trading Period**: October 1-18, 2024 (configured in `default_config.json`)
 
 ## User Preferences
 

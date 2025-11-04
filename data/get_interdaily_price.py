@@ -25,14 +25,24 @@ all_nasdaq_100_symbols = [
     "ON", "BIIB", "LULU", "CDW", "GFS"
 ]
 
-def get_stock_data_provider():
+def get_config():
     config_path = os.path.join(os.path.dirname(__file__), '..', 'configs', 'default_config.json')
     try:
         with open(config_path, 'r') as f:
-            config = json.load(f)
-            return config.get('stock_data_provider', 'alphavantage')
+            return json.load(f)
     except:
-        return 'alphavantage'
+        return {}
+
+def get_stock_data_provider():
+    config = get_config()
+    return config.get('stock_data_provider', 'alphavantage')
+
+def get_date_range():
+    config = get_config()
+    date_range = config.get('date_range', {})
+    init_date = date_range.get('init_date', '2024-10-01')
+    end_date = date_range.get('end_date', '2024-10-18')
+    return init_date, end_date
 
 def get_intraday_price_finnhub(SYMBOL: str):
     APIKEY = os.getenv("FINNHUB_API_KEY")
@@ -149,10 +159,10 @@ def get_intraday_price_alpaca(SYMBOL: str):
         
         client = StockHistoricalDataClient(api_key, secret_key)
         
-        # Alpaca free tier requires 15+ days old data
-        # Use October data from 2024
-        end_date = datetime(2024, 10, 18)
-        start_date = datetime(2024, 9, 20)
+        # Get date range from config and add buffer for intraday data
+        init_date_str, end_date_str = get_date_range()
+        end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
+        start_date = datetime.strptime(init_date_str, '%Y-%m-%d') - timedelta(days=30)
         
         request_params = StockBarsRequest(
             symbol_or_symbols=SYMBOL,
