@@ -5,6 +5,10 @@ load_dotenv()
 import json
 from datetime import datetime, timedelta
 import yfinance as yf
+import pandas as pd
+from alpaca.data.historical import StockHistoricalDataClient
+from alpaca.data.requests import StockBarsRequest
+from alpaca.data.timeframe import TimeFrame
 
 
 all_nasdaq_100_symbols = [
@@ -131,6 +135,64 @@ def get_daily_price_yfinance(SYMBOL: str):
         print(f"Error fetching yfinance data for {SYMBOL}: {e}")
         return None
 
+def get_daily_price_alpaca(SYMBOL: str):
+    try:
+        api_key = os.getenv("ALPACA_API_KEY")
+        secret_key = os.getenv("ALPACA_SECRET_KEY")
+        
+        if not api_key or not secret_key:
+            print(f"Error: Alpaca API credentials not set")
+            return None
+        
+        client = StockHistoricalDataClient(api_key, secret_key)
+        
+        end_date = datetime.now()
+        start_date = end_date - timedelta(days=365)
+        
+        request_params = StockBarsRequest(
+            symbol_or_symbols=SYMBOL,
+            timeframe=TimeFrame.Day,
+            start=start_date,
+            end=end_date
+        )
+        
+        bars = client.get_stock_bars(request_params)
+        
+        if bars.df.empty:
+            print(f"No data for {SYMBOL}")
+            return None
+        
+        df = bars.df
+        if isinstance(df.index, pd.MultiIndex):
+            df = df.xs(SYMBOL, level='symbol')
+        
+        time_series = {}
+        for timestamp, row in df.iterrows():
+            date_str = timestamp.strftime('%Y-%m-%d')
+            time_series[date_str] = {
+                "1. open": str(row['open']),
+                "2. high": str(row['high']),
+                "3. low": str(row['low']),
+                "4. close": str(row['close']),
+                "5. volume": str(int(row['volume']))
+            }
+        
+        formatted_data = {
+            "Meta Data": {
+                "1. Information": "Daily Prices (Alpaca Markets)",
+                "2. Symbol": SYMBOL,
+                "3. Last Refreshed": datetime.now().strftime('%Y-%m-%d'),
+                "4. Output Size": "Compact",
+                "5. Time Zone": "US/Eastern"
+            },
+            "Time Series (Daily)": time_series
+        }
+        
+        return formatted_data
+    except Exception as e:
+        print(f"Error fetching Alpaca data for {SYMBOL}: {e}")
+        return None
+
 def get_daily_price(SYMBOL: str):
     provider = get_stock_data_provider()
     
@@ -140,6 +202,9 @@ def get_daily_price(SYMBOL: str):
     elif provider == 'finnhub':
         print(f"Fetching {SYMBOL} data from Finnhub...")
         data = get_daily_price_finnhub(SYMBOL)
+    elif provider == 'alpaca':
+        print(f"Fetching {SYMBOL} data from Alpaca Markets...")
+        data = get_daily_price_alpaca(SYMBOL)
     else:
         print(f"Fetching {SYMBOL} data from AlphaVantage...")
         data = get_daily_price_alphavantage(SYMBOL)

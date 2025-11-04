@@ -20,8 +20,12 @@ def setup_environment():
     # Data Source Configuration (optional)
     alpha_key = os.getenv('ALPHAADVANTAGE_API_KEY', '')
     jina_key = os.getenv('JINA_API_KEY', '')
+    alpaca_api_key = os.getenv('ALPACA_API_KEY', '')
+    alpaca_secret_key = os.getenv('ALPACA_SECRET_KEY', '')
     env_content.append(f'ALPHAADVANTAGE_API_KEY={alpha_key}')
     env_content.append(f'JINA_API_KEY={jina_key}')
+    env_content.append(f'ALPACA_API_KEY={alpaca_api_key}')
+    env_content.append(f'ALPACA_SECRET_KEY={alpaca_secret_key}')
     env_content.append('')
     
     # Service Port Configuration
@@ -45,6 +49,7 @@ def setup_environment():
     print("✅ Environment configuration created")
     print(f"   - OpenAI API Key: {'Set' if openai_key else 'NOT SET'}")
     print(f"   - AlphaVantage API Key: {'Set' if alpha_key else 'NOT SET (optional)'}")
+    print(f"   - Alpaca API Key: {'Set' if alpaca_api_key else 'NOT SET (optional)'}")
     print(f"   - Jina API Key: {'Set' if jina_key else 'NOT SET (optional)'}")
     
     if not openai_key:
