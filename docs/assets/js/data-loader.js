@@ -16,10 +16,10 @@ class DataLoader {
             // we'll try to load known agents based on common patterns
             const potentialAgents = [
                 'gpt-4o',
+                'deepseek-chat',
                 'gemini-2.5-flash',
                 'qwen3-max',
                 'MiniMax-M2',
-                'deepseek-chat-v3.1',
                 'gpt-5',
                 'claude-3.7-sonnet',
             ];
@@ -352,11 +352,11 @@ class DataLoader {
     getAgentDisplayName(agentName) {
         const names = {
             'gpt-4o': 'GPT-4o',
+            'deepseek-chat': 'DeepSeek-Chat',
             'gemini-2.5-flash': 'Gemini-2.5-flash',
             'qwen3-max': 'Qwen3-max',
             'MiniMax-M2': 'MiniMax-M2',
             'gpt-5': 'GPT-5',
-            'deepseek-chat-v3.1': 'DeepSeek-v3.1',
             'claude-3.7-sonnet': 'Claude 3.7 Sonnet',
             'QQQ': 'QQQ invesco'
         };
@@ -367,12 +367,12 @@ class DataLoader {
     getAgentIcon(agentName) {
         const icons = {
             'gpt-4o': './figs/openai.svg',
+            'deepseek-chat': './figs/deepseek.svg',
             'gemini-2.5-flash': './figs/google.svg',
             'qwen3-max': './figs/qwen.svg',
             'MiniMax-M2': './figs/minimax.svg',
             'gpt-5': './figs/openai.svg',
             'claude-3.7-sonnet': './figs/claude-color.svg',
-            'deepseek-chat-v3.1': './figs/deepseek.svg',
             'QQQ': './figs/stock.svg'  // 使用默认图标
         };
         return icons[agentName] || './figs/stock.svg';
@@ -394,11 +394,11 @@ class DataLoader {
     getAgentBrandColor(agentName) {
         const colors = {
             'gpt-4o': '#10a37f',                  // OpenAI Green
+            'deepseek-chat': '#4a90e2',  // DeepSeek Blue
             'gemini-2.5-flash': '#8A2BE2',      // Google purple
             'qwen3-max': '#0066ff',       // Qwen Blue
             'MiniMax-M2': '#ff0000',       // MiniMax Red
             'gpt-5': '#10a37f',                  // OpenAI Green
-            'deepseek-chat-v3.1': '#4a90e2',  // DeepSeek Blue
             'claude-3.7-sonnet': '#cc785c', // Anthropic Orange
             'QQQ': '#ff6b00'                       // QQQ Orange
         };

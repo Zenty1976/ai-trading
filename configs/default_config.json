@@ -16,10 +16,10 @@
     },
     {
       "name": "deepseek-chat",
-      "basemodel": "deepseek/deepseek-chat",
+      "basemodel": "deepseek-chat",
       "signature": "deepseek-chat",
       "enabled": false,
-      "openai_base_url": "https://openrouter.ai/api/v1"
+      "openai_base_url": "https://api.deepseek.com"
     },
     {
       "name": "qwen3-max",
