@@ -8,7 +8,7 @@ async function loadConfig() {
         populateForm(config);
     } catch (error) {
         console.error('Error loading config:', error);
-        showMessage('Fejl ved indlæsning af konfiguration', 'error');
+        showMessage('Error loading configuration', 'error');
     }
 }
 
@@ -52,7 +52,7 @@ function populateModels(models) {
         
         const statusSpan = document.createElement('span');
         statusSpan.className = `model-status ${model.enabled ? 'enabled' : 'disabled'}`;
-        statusSpan.textContent = model.enabled ? 'Aktiv' : 'Inaktiv';
+        statusSpan.textContent = model.enabled ? 'Active' : 'Inactive';
         
         label.appendChild(checkbox);
         label.appendChild(nameSpan);
@@ -74,35 +74,35 @@ function validateForm() {
     const logPath = document.getElementById('logPath').value.trim();
     
     if (!initDate || !endDate) {
-        return 'Datoer må ikke være tomme';
+        return 'Dates cannot be empty';
     }
     
     if (new Date(initDate) >= new Date(endDate)) {
-        return 'Start dato skal være før slut dato';
+        return 'Start date must be before end date';
     }
     
     if (!agentType) {
-        return 'Agent type må ikke være tom';
+        return 'Agent type cannot be empty';
     }
     
     if (!logPath) {
-        return 'Log path må ikke være tom';
+        return 'Log path cannot be empty';
     }
     
     if (isNaN(initialCash) || initialCash < 0) {
-        return 'Initial cash skal være et positivt tal';
+        return 'Initial cash must be a positive number';
     }
     
     if (isNaN(maxSteps) || maxSteps < 1 || maxSteps > 100) {
-        return 'Max steps skal være mellem 1 og 100';
+        return 'Max steps must be between 1 and 100';
     }
     
     if (isNaN(maxRetries) || maxRetries < 0 || maxRetries > 10) {
-        return 'Max retries skal være mellem 0 og 10';
+        return 'Max retries must be between 0 and 10';
     }
     
     if (isNaN(baseDelay) || baseDelay < 0) {
-        return 'Base delay skal være et positivt tal';
+        return 'Base delay must be a positive number';
     }
     
     return null;
@@ -153,14 +153,14 @@ async function saveConfig() {
         const result = await response.json();
         
         if (result.success) {
-            showMessage('✅ Indstillinger gemt med succes!', 'success');
+            showMessage('✅ Settings saved successfully!', 'success');
             currentConfig = newConfig;
         } else {
-            showMessage('❌ Fejl ved lagring: ' + result.error, 'error');
+            showMessage('❌ Save error: ' + result.error, 'error');
         }
     } catch (error) {
         console.error('Error saving config:', error);
-        showMessage('❌ Fejl ved lagring af konfiguration', 'error');
+        showMessage('❌ Error saving configuration', 'error');
     }
 }
 
@@ -178,9 +178,9 @@ function showMessage(message, type) {
 document.getElementById('saveBtn').addEventListener('click', saveConfig);
 
 document.getElementById('resetBtn').addEventListener('click', () => {
-    if (confirm('Er du sikker på at du vil nulstille alle ændringer?')) {
+    if (confirm('Are you sure you want to reset all changes?')) {
         loadConfig();
-        showMessage('Indstillinger nulstillet', 'info');
+        showMessage('Settings reset', 'info');
     }
 });
 

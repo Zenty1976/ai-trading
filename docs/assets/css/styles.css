@@ -1279,13 +1279,15 @@ body {
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    background: var(--card-bg);
     color: var(--text-primary);
+    border: 1px solid var(--accent-cyan);
 }
 
 .btn-primary:hover {
+    background: rgba(26, 34, 56, 0.8);
+    border-color: var(--accent-blue);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-glow);
 }
 
 .btn-secondary {
