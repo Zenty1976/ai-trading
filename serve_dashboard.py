@@ -5,11 +5,13 @@ Simple HTTP server to serve the AI-Trader web dashboard
 import http.server
 import socketserver
 import os
+import json
 from pathlib import Path
 
 # Configuration
 PORT = 5000
 DIRECTORY = "docs"
+CONFIG_PATH = "configs/default_config.json"
 
 class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -22,6 +24,50 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Pragma', 'no-cache')
         self.send_header('Expires', '0')
         super().end_headers()
+    
+    def do_GET(self):
+        if self.path == '/api/config':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            
+            try:
+                with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+                    config = json.load(f)
+                self.wfile.write(json.dumps(config).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        else:
+            super().do_GET()
+    
+    def do_POST(self):
+        if self.path == '/api/save-config':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            
+            try:
+                new_config = json.loads(post_data.decode('utf-8'))
+                
+                with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
+                    json.dump(new_config, f, indent=2, ensure_ascii=False)
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {"success": True, "message": "Configuration saved successfully"}
+                self.wfile.write(json.dumps(response).encode())
+                print(f"✅ Configuration updated successfully")
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"success": False, "error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error saving configuration: {e}")
+        else:
+            self.send_response(404)
+            self.end_headers()
 
 def main():
     # Change to the docs directory

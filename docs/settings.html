@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - AI-Trader</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <img src="figs/brand-logo.png?v=3" alt="AI Trader" class="brand-icon">
+                <h1>AI-Trader</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">Overall Performance</a></li>
+                <li><a href="portfolio.html" class="nav-link">Portfolio Analysis</a></li>
+                <li><a href="settings.html" class="nav-link active">Settings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h2>Configuration Settings</h2>
+            <p class="subtitle">Rediger trading parametre og agent indstillinger</p>
+        </header>
+
+        <div id="saveMessage" class="save-message" style="display: none;"></div>
+
+        <section class="settings-container">
+            <div class="settings-card">
+                <h3>📅 Trading Periode</h3>
+                <div class="form-group">
+                    <label for="initDate">Start Dato</label>
+                    <input type="date" id="initDate" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label for="endDate">Slut Dato</label>
+                    <input type="date" id="endDate" class="form-input">
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3>💰 Agent Konfiguration</h3>
+                <div class="form-group">
+                    <label for="initialCash">Initial Cash (USD)</label>
+                    <input type="number" id="initialCash" class="form-input" step="100" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="maxSteps">Max Steps</label>
+                    <input type="number" id="maxSteps" class="form-input" min="1" max="100">
+                </div>
+                <div class="form-group">
+                    <label for="maxRetries">Max Retries</label>
+                    <input type="number" id="maxRetries" class="form-input" min="0" max="10">
+                </div>
+                <div class="form-group">
+                    <label for="baseDelay">Base Delay (sekunder)</label>
+                    <input type="number" id="baseDelay" class="form-input" step="0.1" min="0">
+                </div>
+            </div>
+
+            <div class="settings-card full-width">
+                <h3>🤖 AI Modeller</h3>
+                <p class="settings-description">Aktivér eller deaktivér AI agents</p>
+                <div id="modelsContainer" class="models-grid">
+                </div>
+            </div>
+
+            <div class="settings-actions">
+                <button id="resetBtn" class="btn btn-secondary">Nulstil</button>
+                <button id="saveBtn" class="btn btn-primary">💾 Gem Indstillinger</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="assets/js/settings.js"></script>
+</body>
+</html>
