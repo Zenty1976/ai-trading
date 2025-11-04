@@ -142,6 +142,11 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 4, 2025
+- ✅ **SYSTEM FULLY OPERATIONAL**: GPT-4o trading successfully with correct dates
+  - **Active model**: GPT-4o (OpenAI credits working)
+  - **Trading period**: October 1-18, 2024 (13 trading days)
+  - **First trades executed**: NVDA, AAPL, TSLA positions opened
+  - **Performance tracking**: Dashboard updating in real-time
 - 🔧 **CENTRALIZED DATE CONFIGURATION**: All hardcoded dates removed
   - **All scripts now read from `configs/default_config.json`**:
     - `data/get_daily_price.py` - Uses config date_range for Alpaca requests
@@ -157,7 +162,8 @@ Edit `configs/default_config.json` to:
 - ✅ **Alpaca Markets Integration**: Now using Alpaca Markets for stock data (IEX feed)
   - **Free tier**: 5 years historical data from IEX exchange
   - **Supports all 101 NASDAQ symbols**: Bulk requests work perfectly
-- ✅ **DeepSeek V3 Active**: Using `deepseek/deepseek-chat` model (685B params)
+- ⚠️ **OpenRouter Models**: DeepSeek/Qwen require OpenRouter API key (not configured)
+  - Use GPT-4o instead (works with existing OpenAI credits)
 - ✅ **Verified Pricing**: All trades now use correct stock prices from Alpaca
 - 📅 **Trading Period**: October 1-18, 2024 (configured in `default_config.json`)
 
