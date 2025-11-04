@@ -73,6 +73,20 @@ After adding secrets, run:
 python setup_env.py
 ```
 
+### Data Cleanup (Fresh Start)
+
+For at rense alle tidligere træningsdata og starte på en frisk:
+```bash
+# Preview hvad der slettes (anbefalet først)
+python cleanup_data.py
+
+# Udfør sletning
+python cleanup_data.py --confirm
+
+# Slet også agent træningsdata
+python cleanup_data.py --confirm --all
+```
+
 ### 2. View the Dashboard
 
 The web dashboard is already running! Click the "Webview" tab or visit the URL shown in the console. The dashboard shows:
