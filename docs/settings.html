@@ -34,11 +34,30 @@
                 <h3>📅 Trading Periode</h3>
                 <div class="form-group">
                     <label for="initDate">Start Dato</label>
-                    <input type="date" id="initDate" class="form-input">
+                    <input type="date" id="initDate" class="form-input" required>
                 </div>
                 <div class="form-group">
                     <label for="endDate">Slut Dato</label>
-                    <input type="date" id="endDate" class="form-input">
+                    <input type="date" id="endDate" class="form-input" required>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3>⚙️ System Konfiguration</h3>
+                <div class="form-group">
+                    <label for="agentType">Agent Type</label>
+                    <input type="text" id="agentType" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="stockDataProvider">Stock Data Provider</label>
+                    <select id="stockDataProvider" class="form-input" required>
+                        <option value="alpaca">Alpaca</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="logPath">Log Path</label>
+                    <input type="text" id="logPath" class="form-input" required>
                 </div>
             </div>
 
@@ -46,19 +65,19 @@
                 <h3>💰 Agent Konfiguration</h3>
                 <div class="form-group">
                     <label for="initialCash">Initial Cash (USD)</label>
-                    <input type="number" id="initialCash" class="form-input" step="100" min="0">
+                    <input type="number" id="initialCash" class="form-input" step="100" min="0" required>
                 </div>
                 <div class="form-group">
                     <label for="maxSteps">Max Steps</label>
-                    <input type="number" id="maxSteps" class="form-input" min="1" max="100">
+                    <input type="number" id="maxSteps" class="form-input" min="1" max="100" required>
                 </div>
                 <div class="form-group">
                     <label for="maxRetries">Max Retries</label>
-                    <input type="number" id="maxRetries" class="form-input" min="0" max="10">
+                    <input type="number" id="maxRetries" class="form-input" min="0" max="10" required>
                 </div>
                 <div class="form-group">
                     <label for="baseDelay">Base Delay (sekunder)</label>
-                    <input type="number" id="baseDelay" class="form-input" step="0.1" min="0">
+                    <input type="number" id="baseDelay" class="form-input" step="0.1" min="0" required>
                 </div>
             </div>
 
