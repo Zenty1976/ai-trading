@@ -257,9 +257,10 @@ def update_stock_data_task():
         stock_update_state['message'] = 'Starting stock data download...'
         
         # Run get_daily_price.py and capture progress (in data/ folder)
+        # Use unbuffered Python output for real-time progress
         data_dir = Path('data').absolute()
         process = subprocess.Popen(
-            ['python', 'get_daily_price.py'],
+            ['python', '-u', 'get_daily_price.py'],  # -u for unbuffered output
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

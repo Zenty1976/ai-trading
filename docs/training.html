@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analysis</title>
+    <title>Training</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
@@ -17,7 +17,7 @@
             <ul class="nav-menu">
                 <li><a href="index.html" class="nav-link">Overall Performance</a></li>
                 <li><a href="portfolio.html" class="nav-link">Agent Portfolio</a></li>
-                <li><a href="analysis.html" class="nav-link active">Analysis</a></li>
+                <li><a href="training.html" class="nav-link active">Training</a></li>
                 <li><a href="settings.html" class="nav-link">Settings</a></li>
             </ul>
         </div>
@@ -25,8 +25,8 @@
 
     <main class="container">
         <header class="page-header">
-            <h2>Analysis & Data Management</h2>
-            <p class="subtitle">Update stock data and run trading analysis</p>
+            <h2>Training & Data Management</h2>
+            <p class="subtitle">Update stock data and run trading simulations</p>
         </header>
 
         <section class="settings-container">
@@ -59,15 +59,15 @@
             </div>
 
             <div class="settings-card full-width">
-                <h3>🤖 Trading Analysis</h3>
+                <h3>🤖 AI Trading Training</h3>
                 <p class="settings-description">Run AI trading simulation with configured models</p>
                 
                 <div class="action-area">
                     <button id="runAnalysisBtn" class="btn btn-primary btn-large">
-                        ▶️ Start Analysis
+                        ▶️ Start Training
                     </button>
                     <button id="stopAnalysisBtn" class="btn btn-secondary" style="display: none;">
-                        ⏸️ Stop Analysis
+                        ⏸️ Stop Training
                     </button>
                 </div>
 
@@ -77,13 +77,13 @@
                         <button id="clearConsoleBtn" class="btn-icon" title="Clear console">🗑️</button>
                     </div>
                     <div id="consoleOutput" class="console-output">
-                        <div class="console-placeholder">Console output will appear here when analysis is running...</div>
+                        <div class="console-placeholder">Console output will appear here when training is running...</div>
                     </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <script src="assets/js/analysis.js"></script>
+    <script src="assets/js/training.js"></script>
 </body>
 </html>
