@@ -80,8 +80,11 @@ body {
 }
 
 .brand-icon {
-    font-size: 2rem;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
     animation: pulse 2s infinite;
+    filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.4));
 }
 
 @keyframes pulse {
