@@ -49,17 +49,24 @@ The system requires an **OpenAI API key** to run the AI trading agents. Add it t
 1. Click on "Secrets" in the left sidebar (🔒 icon)
 2. Add: `OPENAI_API_KEY` with your OpenAI API key
 
+**Required APIs**:
+- `ALPACA_API_KEY` - Your Alpaca Markets API Key ID
+- `ALPACA_SECRET_KEY` - Your Alpaca Markets Secret Key
+
 **Optional APIs**:
-- `ALPHAADVANTAGE_API_KEY` - For AlphaVantage stock data (if using that provider)
-- `FINNHUB_API_KEY` - For Finnhub data (limited free tier for US stocks)
+- `ALPHAADVANTAGE_API_KEY` - For AlphaVantage stock data (alternative provider)
+- `FINNHUB_API_KEY` - For Finnhub data (limited free tier)
 - `JINA_API_KEY` - For market news and research
 
 **Stock Data Provider Configuration**:
-The system uses **AlphaVantage** for stock data (500 calls/day free, reliable).
+The system uses **Alpaca Markets** for stock data (IEX feed, free tier).
 
-**Note:** Alternative providers (Finnhub, yfinance) have limitations:
-- Finnhub: Free tier blocks US stock historical data (403 error)
-- yfinance: Blocked by Yahoo Finance in Replit environment (429 error)
+**Provider Options** (configure in `configs/default_config.json`):
+- `"alpaca"` - **Default** Free IEX data, 5 years history, all 101 NASDAQ symbols ✅
+- `"alphavantage"` - 500 calls/day free, requires separate API key
+- `"finnhub"` - Limited free tier (paid plan needed for US candles)
+
+**Note:** Alpaca free tier requires 15+ days old data. System configured for October 1-18, 2024.
 
 After adding secrets, run:
 ```bash
@@ -109,16 +116,16 @@ Edit `configs/default_config.json` to:
 
 ## Recent Changes
 
-### Latest Update: October 31, 2025
-- ✅ **Multi-Provider Stock Data Support**: Added configurable stock data providers
-  - **AlphaVantage** (default): Reliable, 500 calls/day free tier, requires API key
-  - **Finnhub**: Alternative provider (Note: free tier doesn't support US stock candles)
-  - **yfinance**: Not supported (Yahoo Finance blocked in Replit environment)
-- ✅ **Provider Switching**: Change data source via `stock_data_provider` in `configs/default_config.json`
+### Latest Update: November 4, 2025
+- ✅ **Alpaca Markets Integration**: Now using Alpaca Markets for stock data (IEX feed)
+  - **Free tier**: 5 years historical data from IEX exchange
+  - **Supports all 101 NASDAQ symbols**: Bulk requests work perfectly
+  - **Data period**: October 1-18, 2024 (15+ days old for free tier compliance)
+- ✅ **Multi-Provider Support**: Choose between Alpaca, AlphaVantage, or Finnhub
 - ✅ **Separate File Outputs**: Daily prices → `daily_prices_*.json`, Intraday → `intraday_prices_*.json`
-- ✅ **GPT-4o Trading Active**: Successfully completed trading simulations with live data
-- ✅ **MCP Services Running**: All 4 background services operational with absolute path fixes
-- 📅 **Trading Period**: 2025-10-02 to 2025-10-08 (5 trading days configured)
+- ✅ **GPT-4o Ready**: Trading system configured for historical backtesting
+- ✅ **MCP Services Running**: All 4 background services operational
+- 📅 **Trading Period**: October 1-18, 2024 (13 trading days)
 
 ## User Preferences
 

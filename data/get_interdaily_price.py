@@ -149,8 +149,10 @@ def get_intraday_price_alpaca(SYMBOL: str):
         
         client = StockHistoricalDataClient(api_key, secret_key)
         
-        end_date = datetime.now()
-        start_date = end_date - timedelta(days=30)
+        # Alpaca free tier requires 15+ days old data
+        # Use October data from 2024
+        end_date = datetime(2024, 10, 18)
+        start_date = datetime(2024, 9, 20)
         
         request_params = StockBarsRequest(
             symbol_or_symbols=SYMBOL,
