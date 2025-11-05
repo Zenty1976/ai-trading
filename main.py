@@ -144,17 +144,27 @@ async def main(config_path=None):
     # Display enabled model information
     model_names = [m.get("name", m.get("signature")) for m in enabled_models]
     
+    # Generate list of trading dates (weekdays only, no weekends)
+    trading_dates = []
+    current_date = INIT_DATE_obj
+    while current_date <= END_DATE_obj:
+        if current_date.weekday() < 5:  # 0=Monday, 4=Friday (weekdays only)
+            trading_dates.append(current_date.strftime("%Y-%m-%d"))
+        current_date += timedelta(days=1)
+    
     # Calculate total steps for progress tracking
-    num_days = (END_DATE_obj - INIT_DATE_obj).days + 1
+    num_days = len(trading_dates)  # Only count actual trading days
     total_models = len(enabled_models)
     total_steps = total_models * num_days
     current_step = 0
     
     print("🚀 Starting trading experiment")
     print(f"🤖 Agent type: {agent_type}")
-    print(f"📅 Date range: {INIT_DATE} to {END_DATE} ({num_days} days)")
+    print(f"📅 Date range: {INIT_DATE} to {END_DATE}")
+    print(f"📊 Trading days (weekdays only): {num_days} days")
+    print(f"   → Trading dates: {', '.join(trading_dates)}")
     print(f"🤖 Model list: {model_names}")
-    print(f"📊 Total training steps: {total_steps} (models: {total_models} × days: {num_days})")
+    print(f"📊 Total training steps: {total_steps} (models: {total_models} × trading days: {num_days})")
     print(f"⚙️  Agent config: max_steps={max_steps}, max_retries={max_retries}, base_delay={base_delay}, initial_cash={initial_cash}")
                     
     for model_idx, model_config in enumerate(enabled_models, 1):
@@ -210,18 +220,15 @@ async def main(config_path=None):
             print("✅ Initialization successful")
             
             # Run all trading days in date range with progress tracking
-            print(f"🏃 Training {model_name} for {num_days} days...")
-            for day_offset in range(num_days):
-                current_date = INIT_DATE_obj + timedelta(days=day_offset)
-                current_date_str = current_date.strftime("%Y-%m-%d")
-                
+            print(f"🏃 Training {model_name} for {num_days} trading days...")
+            for day_idx, current_date_str in enumerate(trading_dates, 1):
                 # Run single trading session for this day
                 await agent.run_trading_session(current_date_str)
                 
                 # Update progress
                 current_step += 1
                 progress_pct = (current_step / total_steps) * 100
-                print(f"📊 PROGRESS: {progress_pct:.1f}% ({current_step}/{total_steps}) - Model {model_idx}/{total_models}, Day {day_offset+1}/{num_days} ({current_date_str})")
+                print(f"📊 PROGRESS: {progress_pct:.1f}% ({current_step}/{total_steps}) - Model {model_idx}/{total_models}, Day {day_idx}/{num_days} ({current_date_str})")
             
             # Display final position summary
             summary = agent.get_position_summary()
