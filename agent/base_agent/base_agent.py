@@ -192,10 +192,13 @@ class BaseAgent:
         """Agent invocation with retry"""
         for attempt in range(1, self.max_retries + 1):
             try:
-                return await self.agent.ainvoke(
+                print(f"🤖 Sending request to {self.basemodel} (this may take 10-30 seconds)...")
+                response = await self.agent.ainvoke(
                     {"messages": message}, 
                     {"recursion_limit": 100}
                 )
+                print(f"✅ Received response from {self.basemodel}")
+                return response
             except Exception as e:
                 if attempt == self.max_retries:
                     raise e
@@ -233,7 +236,8 @@ class BaseAgent:
         current_step = 0
         while current_step < self.max_steps:
             current_step += 1
-            print(f"🔄 Step {current_step}/{self.max_steps}")
+            step_start_time = datetime.now()
+            print(f"🔄 Step {current_step}/{self.max_steps} - Started at {step_start_time.strftime('%H:%M:%S')}")
             
             try:
                 # Call agent
@@ -241,6 +245,11 @@ class BaseAgent:
                 
                 # Extract agent response
                 agent_response = extract_conversation(response, "final")
+                
+                # Show agent's reasoning (first 200 chars)
+                if agent_response and len(agent_response) > 0:
+                    reasoning_preview = agent_response[:200].replace('\n', ' ')
+                    print(f"💭 Agent reasoning: {reasoning_preview}...")
                 
                 # Check stop signal
                 if STOP_SIGNAL in agent_response:
@@ -251,7 +260,22 @@ class BaseAgent:
                 
                 # Extract tool messages
                 tool_msgs = extract_tool_messages(response)
+                
+                # Log which tools are being called
+                if tool_msgs and len(tool_msgs) > 0:
+                    print(f"🛠️  Executing {len(tool_msgs)} tool(s)...")
+                    for i, tool_msg in enumerate(tool_msgs, 1):
+                        # Try to extract tool name from message
+                        tool_name = getattr(tool_msg, 'name', 'unknown')
+                        print(f"   └─ Tool {i}: {tool_name}")
+                else:
+                    print("⚠️  No tools called in this step")
+                
                 tool_response = '\n'.join([msg.content for msg in tool_msgs])
+                
+                # Show tool execution completion
+                if tool_msgs and len(tool_msgs) > 0:
+                    print(f"✅ Tool execution completed")
                 
                 # Prepare new messages
                 new_messages = [
@@ -265,6 +289,12 @@ class BaseAgent:
                 # Log messages
                 self._log_message(log_file, new_messages[0])
                 self._log_message(log_file, new_messages[1])
+                
+                # Show step completion time
+                step_end_time = datetime.now()
+                step_duration = (step_end_time - step_start_time).total_seconds()
+                print(f"⏱️  Step {current_step} completed in {step_duration:.1f} seconds")
+                print("-" * 60)
                 
             except Exception as e:
                 print(f"❌ Trading session error: {str(e)}")
