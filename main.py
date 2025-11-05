@@ -215,8 +215,8 @@ async def main(config_path=None):
                 current_date = INIT_DATE_obj + timedelta(days=day_offset)
                 current_date_str = current_date.strftime("%Y-%m-%d")
                 
-                # Run single day
-                await agent.run_single_day(current_date_str)
+                # Run single trading session for this day
+                await agent.run_trading_session(current_date_str)
                 
                 # Update progress
                 current_step += 1
