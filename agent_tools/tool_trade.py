@@ -103,6 +103,10 @@ def buy(symbol: str, amount: int) -> Dict[str, Any]:
         # Use append mode ("a") to write new transaction record
         # Each operation ID increments by 1, ensuring uniqueness of operation sequence
         position_file_path = os.path.join(project_root, "data", "agent_data", signature, "position", "position.jsonl")
+        
+        # Ensure the directory exists before opening the file
+        os.makedirs(os.path.dirname(position_file_path), exist_ok=True)
+        
         with open(position_file_path, "a") as f:
             # Write JSON format transaction record, containing date, operation ID, transaction details and updated position
             print(f"Writing to position.jsonl: {json.dumps({'date': today_date, 'id': current_action_id + 1, 'this_action':{'action':'buy','symbol':symbol,'amount':amount},'positions': new_position})}")
@@ -188,6 +192,10 @@ def sell(symbol: str, amount: int) -> Dict[str, Any]:
     # Use append mode ("a") to write new transaction record
     # Each operation ID increments by 1, ensuring uniqueness of operation sequence
     position_file_path = os.path.join(project_root, "data", "agent_data", signature, "position", "position.jsonl")
+    
+    # Ensure the directory exists before opening the file
+    os.makedirs(os.path.dirname(position_file_path), exist_ok=True)
+    
     with open(position_file_path, "a") as f:
         # Write JSON format transaction record, containing date, operation ID and updated position
         print(f"Writing to position.jsonl: {json.dumps({'date': today_date, 'id': current_action_id + 1, 'this_action':{'action':'sell','symbol':symbol,'amount':amount},'positions': new_position})}")
