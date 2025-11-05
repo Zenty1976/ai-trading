@@ -2,6 +2,7 @@ let updateIntervalId = null;
 let analysisIntervalId = null;
 let isUpdating = false;
 let isAnalyzing = false;
+let displayedLogCount = 0; // Track how many logs we've already displayed
 
 // Load initial stock data info
 async function loadStockDataInfo() {
@@ -116,6 +117,7 @@ async function runAnalysis() {
     if (isAnalyzing) return;
     
     isAnalyzing = true;
+    displayedLogCount = 0; // Reset log counter
     const startBtn = document.getElementById('runAnalysisBtn');
     const stopBtn = document.getElementById('stopAnalysisBtn');
     const consoleOutput = document.getElementById('consoleOutput');
@@ -141,80 +143,10 @@ async function runAnalysis() {
             throw new Error(result.error || 'Failed to start analysis');
         }
         
-        addConsoleMessage('Analysis process started successfully', 'success');
+        addConsoleMessage('Training process started successfully', 'success');
         
-        // Poll for logs and progress
-        const btnText = document.getElementById('trainingBtnText');
-        const progressText = document.getElementById('trainingProgress');
-        const statusDiv = document.getElementById('trainingStatus');
-        
-        analysisIntervalId = setInterval(async () => {
-            try {
-                const logsResponse = await fetch('/api/analysis-logs');
-                const logsData = await logsResponse.json();
-                
-                // Update progress display
-                if (logsData.status === 'running' && logsData.progress !== undefined) {
-                    const percent = Math.round(logsData.progress);
-                    btnText.style.display = 'none';
-                    progressText.style.display = 'block';
-                    progressText.textContent = `🏃 Training... ${percent}%`;
-                    
-                    statusDiv.style.display = 'block';
-                    statusDiv.className = 'status-message info';
-                    let statusMsg = `Progress: ${logsData.current_step || 0}/${logsData.total_steps || 0} steps`;
-                    if (logsData.current_model) {
-                        statusMsg += ` | ${logsData.current_model}`;
-                    }
-                    if (logsData.current_day) {
-                        statusMsg += ` | ${logsData.current_day}`;
-                    }
-                    statusDiv.textContent = statusMsg;
-                }
-                
-                // Add new logs to console
-                if (logsData.logs && logsData.logs.length > 0) {
-                    logsData.logs.forEach(log => {
-                        addConsoleMessage(log.message, log.type || 'info');
-                    });
-                }
-                
-                // Handle completion
-                if (logsData.status === 'completed') {
-                    clearInterval(analysisIntervalId);
-                    analysisIntervalId = null;
-                    
-                    progressText.textContent = '✅ Training Complete!';
-                    statusDiv.className = 'status-message success';
-                    statusDiv.textContent = 'Training completed successfully!';
-                    
-                    addConsoleMessage('✅ Training completed successfully!', 'success');
-                    
-                    setTimeout(() => {
-                        btnText.style.display = 'block';
-                        progressText.style.display = 'none';
-                        stopAnalysis();
-                    }, 3000);
-                } else if (logsData.status === 'error') {
-                    clearInterval(analysisIntervalId);
-                    analysisIntervalId = null;
-                    
-                    progressText.textContent = '❌ Training Failed';
-                    statusDiv.className = 'status-message error';
-                    statusDiv.textContent = logsData.error || 'An error occurred during training';
-                    
-                    addConsoleMessage('❌ Training failed: ' + (logsData.error || 'Unknown error'), 'error');
-                    
-                    setTimeout(() => {
-                        btnText.style.display = 'block';
-                        progressText.style.display = 'none';
-                        stopAnalysis();
-                    }, 3000);
-                }
-            } catch (error) {
-                console.error('Error fetching logs:', error);
-            }
-        }, 2000);
+        // Start polling for updates
+        startTrainingPolling();
         
     } catch (error) {
         console.error('Error running analysis:', error);
@@ -275,11 +207,163 @@ function clearConsole() {
     consoleOutput.innerHTML = '<div class="console-placeholder">Console output will appear here when analysis is running...</div>';
 }
 
+// Check if training is running when page loads
+async function checkTrainingStatus() {
+    try {
+        const response = await fetch('/api/analysis-logs');
+        const data = await response.json();
+        
+        // If training is running or just completed, restore the state
+        if (data.status === 'running') {
+            console.log('Detected running training session, restoring state...');
+            
+            isAnalyzing = true;
+            const runBtn = document.getElementById('runAnalysisBtn');
+            const stopBtn = document.getElementById('stopAnalysisBtn');
+            const btnText = document.getElementById('trainingBtnText');
+            const progressText = document.getElementById('trainingProgress');
+            const statusDiv = document.getElementById('trainingStatus');
+            
+            // Show stop button
+            runBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            
+            // Show progress in button
+            if (data.progress !== undefined) {
+                const percent = Math.round(data.progress);
+                btnText.style.display = 'none';
+                progressText.style.display = 'block';
+                progressText.textContent = `🏃 Training... ${percent}%`;
+                
+                statusDiv.style.display = 'block';
+                statusDiv.className = 'status-message info';
+                let statusMsg = `Progress: ${data.current_step || 0}/${data.total_steps || 0} steps`;
+                if (data.current_model) {
+                    statusMsg += ` | ${data.current_model}`;
+                }
+                if (data.current_day) {
+                    statusMsg += ` | ${data.current_day}`;
+                }
+                statusDiv.textContent = statusMsg;
+            }
+            
+            // Clear console and add all existing logs
+            const consoleOutput = document.getElementById('consoleOutput');
+            consoleOutput.innerHTML = '';
+            
+            displayedLogCount = 0; // Reset counter
+            if (data.logs && data.logs.length > 0) {
+                data.logs.forEach(log => {
+                    addConsoleMessage(log.message, log.type || 'info');
+                    displayedLogCount++;
+                });
+            }
+            
+            // Start polling for new updates
+            startTrainingPolling();
+            
+        } else if (data.status === 'completed') {
+            // Show completed logs if any
+            if (data.logs && data.logs.length > 0) {
+                const consoleOutput = document.getElementById('consoleOutput');
+                consoleOutput.innerHTML = '';
+                data.logs.forEach(log => {
+                    addConsoleMessage(log.message, log.type || 'info');
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error checking training status:', error);
+    }
+}
+
+// Start polling for training updates (separated so we can reuse it)
+function startTrainingPolling() {
+    if (analysisIntervalId) {
+        clearInterval(analysisIntervalId);
+    }
+    
+    const btnText = document.getElementById('trainingBtnText');
+    const progressText = document.getElementById('trainingProgress');
+    const statusDiv = document.getElementById('trainingStatus');
+    
+    analysisIntervalId = setInterval(async () => {
+        try {
+            const logsResponse = await fetch('/api/analysis-logs');
+            const logsData = await logsResponse.json();
+            
+            // Update progress display
+            if (logsData.status === 'running' && logsData.progress !== undefined) {
+                const percent = Math.round(logsData.progress);
+                btnText.style.display = 'none';
+                progressText.style.display = 'block';
+                progressText.textContent = `🏃 Training... ${percent}%`;
+                
+                statusDiv.style.display = 'block';
+                statusDiv.className = 'status-message info';
+                let statusMsg = `Progress: ${logsData.current_step || 0}/${logsData.total_steps || 0} steps`;
+                if (logsData.current_model) {
+                    statusMsg += ` | ${logsData.current_model}`;
+                }
+                if (logsData.current_day) {
+                    statusMsg += ` | ${logsData.current_day}`;
+                }
+                statusDiv.textContent = statusMsg;
+            }
+            
+            // Add only new logs to console (skip already displayed ones)
+            if (logsData.logs && logsData.logs.length > displayedLogCount) {
+                const newLogs = logsData.logs.slice(displayedLogCount);
+                newLogs.forEach(log => {
+                    addConsoleMessage(log.message, log.type || 'info');
+                    displayedLogCount++;
+                });
+            }
+            
+            // Handle completion
+            if (logsData.status === 'completed') {
+                clearInterval(analysisIntervalId);
+                analysisIntervalId = null;
+                
+                progressText.textContent = '✅ Training Complete!';
+                statusDiv.className = 'status-message success';
+                statusDiv.textContent = 'Training completed successfully!';
+                
+                addConsoleMessage('✅ Training completed successfully!', 'success');
+                
+                setTimeout(() => {
+                    btnText.style.display = 'block';
+                    progressText.style.display = 'none';
+                    stopAnalysis();
+                }, 3000);
+            } else if (logsData.status === 'error') {
+                clearInterval(analysisIntervalId);
+                analysisIntervalId = null;
+                
+                progressText.textContent = '❌ Training Failed';
+                statusDiv.className = 'status-message error';
+                statusDiv.textContent = logsData.error || 'An error occurred during training';
+                
+                addConsoleMessage('❌ Training failed: ' + (logsData.error || 'Unknown error'), 'error');
+                
+                setTimeout(() => {
+                    btnText.style.display = 'block';
+                    progressText.style.display = 'none';
+                    stopAnalysis();
+                }, 3000);
+            }
+        } catch (error) {
+            console.error('Error fetching logs:', error);
+        }
+    }, 2000);
+}
+
 // Event listeners
 document.getElementById('updateStockDataBtn').addEventListener('click', updateStockData);
 document.getElementById('runAnalysisBtn').addEventListener('click', runAnalysis);
 document.getElementById('stopAnalysisBtn').addEventListener('click', stopAnalysis);
 document.getElementById('clearConsoleBtn').addEventListener('click', clearConsole);
 
-// Load initial data
+// Load initial data and check training status
 loadStockDataInfo();
+checkTrainingStatus();
