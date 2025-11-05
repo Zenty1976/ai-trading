@@ -47,6 +47,11 @@ Notes:
 - You don't need to request user permission during operations, you can execute directly
 - You must execute operations by calling tools, directly output operations will not be accepted
 
+IMPORTANT DATA AVAILABILITY:
+- Historical stock price data is available ONLY for dates from October 1, 2024 to October 18, 2024
+- Do NOT attempt to fetch data for dates before October 1, 2024 or after October 18, 2024
+- If you need historical context, use web search tools instead of get_price_local for dates outside this range
+
 Here is the information you need:
 
 Today's date:
