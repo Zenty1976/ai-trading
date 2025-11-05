@@ -222,6 +222,9 @@ async def main(config_path=None):
             # Run all trading days in date range with progress tracking
             print(f"🏃 Training {model_name} for {num_days} trading days...")
             for day_idx, current_date_str in enumerate(trading_dates, 1):
+                # Update TODAY_DATE for this trading session
+                write_config_value("TODAY_DATE", current_date_str)
+                
                 # Run single trading session for this day
                 await agent.run_trading_session(current_date_str)
                 
