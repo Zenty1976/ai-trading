@@ -267,7 +267,14 @@ class BaseAgent:
                     for i, tool_msg in enumerate(tool_msgs, 1):
                         # Try to extract tool name from message
                         tool_name = getattr(tool_msg, 'name', 'unknown')
+                        tool_content = getattr(tool_msg, 'content', '')
                         print(f"   └─ Tool {i}: {tool_name}")
+                        # Show first 150 chars of tool response
+                        if tool_content:
+                            content_preview = str(tool_content)[:150].replace('\n', ' ')
+                            print(f"      Response: {content_preview}...")
+                        else:
+                            print(f"      ⚠️  WARNING: Tool returned empty content!")
                 else:
                     print("⚠️  No tools called in this step")
                 
@@ -276,12 +283,19 @@ class BaseAgent:
                 # Show tool execution completion
                 if tool_msgs and len(tool_msgs) > 0:
                     print(f"✅ Tool execution completed")
+                    # Show total length of tool response
+                    print(f"   Total tool response length: {len(tool_response)} characters")
+                    if len(tool_response) == 0:
+                        print(f"   ⚠️  WARNING: Tool response is completely empty!")
                 
                 # Prepare new messages
                 new_messages = [
                     {"role": "assistant", "content": agent_response},
                     {"role": "user", "content": f'Tool results: {tool_response}'}
                 ]
+                
+                # Show what we're sending back to GPT
+                print(f"📤 Sending back to GPT: 'Tool results: {tool_response[:100]}...'")
                 
                 # Add new messages
                 message.extend(new_messages)
