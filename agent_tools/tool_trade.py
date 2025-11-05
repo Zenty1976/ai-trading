@@ -79,7 +79,9 @@ def buy(symbol: str, amount: int) -> Dict[str, Any]:
     try:
         cash_left = current_position["CASH"] - this_symbol_price * amount
     except Exception as e:
-        print(current_position, "CASH", this_symbol_price, amount)
+        print(f"Error calculating cash_left: {e}")
+        print(f"current_position: {current_position}, this_symbol_price: {this_symbol_price}, amount: {amount}")
+        return {"error": f"Error calculating purchase cost: {str(e)}", "symbol": symbol, "date": today_date}
 
     # Check if cash balance is sufficient for purchase
     if cash_left < 0:
