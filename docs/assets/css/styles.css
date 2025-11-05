@@ -122,6 +122,23 @@ body {
     background: rgba(0, 212, 255, 0.1);
 }
 
+/* Training status spinner in navbar */
+.training-status-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent-cyan);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
 .nav-link.active {
     color: var(--accent-blue);
     background: rgba(0, 212, 255, 0.15);
