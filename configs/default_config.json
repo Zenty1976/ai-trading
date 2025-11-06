@@ -3,7 +3,7 @@
   "stock_data_provider": "alpaca",
   "date_range": {
     "init_date": "2024-10-01",
-    "end_date": "2024-10-18"
+    "end_date": "2024-10-10"
   },
   "models": [
     {
