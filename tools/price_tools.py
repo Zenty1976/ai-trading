@@ -335,7 +335,15 @@ def add_no_trade_record(today_date: str, modelname: str):
     """
     save_item = {}
     current_position, current_action_id = get_latest_position(today_date, modelname)
-    print(current_position, current_action_id)
+    
+    # If this is the first record (empty position), initialize with default cash and stocks
+    if not current_position and current_action_id == -1:
+        print(f"⚠️  First record detected, initializing position with $10000 cash")
+        current_position = {symbol: 0 for symbol in all_nasdaq_100_symbols}
+        current_position['CASH'] = 10000.0
+        current_action_id = -1  # Will become 0 after +1
+    
+    print(f"Current position: CASH={current_position.get('CASH', 0)}, Stocks={len([k for k in current_position if k != 'CASH'])}, ID={current_action_id}")
     save_item["date"] = today_date
     save_item["id"] = current_action_id+1
     save_item["this_action"] = {"action":"no_trade","symbol":"","amount":0}
