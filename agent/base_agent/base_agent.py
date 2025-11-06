@@ -193,11 +193,31 @@ class BaseAgent:
         for attempt in range(1, self.max_retries + 1):
             try:
                 print(f"🤖 Sending request to {self.basemodel} (this may take 10-30 seconds)...")
+                
+                # VERBOSE: Print all messages being sent to GPT
+                print("=" * 80)
+                print("📤 COMPLETE MESSAGE HISTORY SENT TO GPT-4o:")
+                print("=" * 80)
+                for i, msg in enumerate(message, 1):
+                    print(f"\n--- Message {i} ({msg.get('role', 'unknown')}) ---")
+                    content = msg.get('content', '')
+                    # Print full content (don't truncate)
+                    print(content)
+                print("=" * 80)
+                
                 response = await self.agent.ainvoke(
                     {"messages": message}, 
                     {"recursion_limit": 100}
                 )
                 print(f"✅ Received response from {self.basemodel}")
+                
+                # VERBOSE: Print full response from GPT
+                print("=" * 80)
+                print("📥 COMPLETE RESPONSE FROM GPT-4o:")
+                print("=" * 80)
+                print(response)
+                print("=" * 80)
+                
                 return response
             except Exception as e:
                 if attempt == self.max_retries:
@@ -219,15 +239,29 @@ class BaseAgent:
         log_file = self._setup_logging(today_date)
         
         # Update system prompt
+        system_prompt = get_agent_system_prompt(today_date, self.signature)
+        
+        # VERBOSE: Print complete system prompt
+        print("=" * 80)
+        print("📋 SYSTEM PROMPT SENT TO GPT-4o:")
+        print("=" * 80)
+        print(system_prompt)
+        print("=" * 80)
+        
         self.agent = create_agent(
             self.model,
             tools=self.tools,
-            system_prompt=get_agent_system_prompt(today_date, self.signature),
+            system_prompt=system_prompt,
         )
         
         # Initial user query
         user_query = [{"role": "user", "content": f"Please analyze and update today's ({today_date}) positions."}]
         message = user_query.copy()
+        
+        # VERBOSE: Print initial user query
+        print("📤 INITIAL USER QUERY:")
+        print(f"   {user_query[0]['content']}")
+        print("-" * 80)
         
         # Log initial message
         self._log_message(log_file, user_query)
@@ -246,47 +280,43 @@ class BaseAgent:
                 # Extract agent response
                 agent_response = extract_conversation(response, "final")
                 
-                # Show agent's reasoning (first 200 chars)
-                if agent_response and len(agent_response) > 0:
-                    reasoning_preview = agent_response[:200].replace('\n', ' ')
-                    print(f"💭 Agent reasoning: {reasoning_preview}...")
+                # VERBOSE: Show complete agent response
+                print("=" * 80)
+                print("🤖 COMPLETE AGENT RESPONSE:")
+                print("=" * 80)
+                print(agent_response)
+                print("=" * 80)
                 
                 # Check stop signal
                 if STOP_SIGNAL in agent_response:
                     print("✅ Received stop signal, trading session ended")
-                    print(agent_response)
                     self._log_message(log_file, [{"role": "assistant", "content": agent_response}])
                     break
                 
                 # Extract tool messages
                 tool_msgs = extract_tool_messages(response)
                 
-                # Log which tools are being called
+                # VERBOSE: Log which tools are being called
                 if tool_msgs and len(tool_msgs) > 0:
                     print(f"🛠️  Executing {len(tool_msgs)} tool(s)...")
                     for i, tool_msg in enumerate(tool_msgs, 1):
                         # Try to extract tool name from message
                         tool_name = getattr(tool_msg, 'name', 'unknown')
                         tool_content = getattr(tool_msg, 'content', '')
-                        print(f"   └─ Tool {i}: {tool_name}")
-                        # Show first 150 chars of tool response
+                        print("=" * 80)
+                        print(f"🔧 TOOL {i}: {tool_name}")
+                        print("=" * 80)
+                        # Show FULL tool response
                         if tool_content:
-                            content_preview = str(tool_content)[:150].replace('\n', ' ')
-                            print(f"      Response: {content_preview}...")
+                            print("COMPLETE TOOL RESPONSE:")
+                            print(tool_content)
                         else:
-                            print(f"      ⚠️  WARNING: Tool returned empty content!")
+                            print("⚠️  WARNING: Tool returned empty content!")
+                        print("=" * 80)
                 else:
                     print("⚠️  No tools called in this step")
                 
                 tool_response = '\n'.join([msg.content for msg in tool_msgs])
-                
-                # Show tool execution completion
-                if tool_msgs and len(tool_msgs) > 0:
-                    print(f"✅ Tool execution completed")
-                    # Show total length of tool response
-                    print(f"   Total tool response length: {len(tool_response)} characters")
-                    if len(tool_response) == 0:
-                        print(f"   ⚠️  WARNING: Tool response is completely empty!")
                 
                 # Prepare new messages
                 new_messages = [
@@ -294,8 +324,12 @@ class BaseAgent:
                     {"role": "user", "content": f'Tool results: {tool_response}'}
                 ]
                 
-                # Show what we're sending back to GPT
-                print(f"📤 Sending back to GPT: 'Tool results: {tool_response[:100]}...'")
+                # VERBOSE: Show what we're sending back to GPT
+                print("=" * 80)
+                print("📤 NEXT MESSAGE TO SEND BACK TO GPT-4o:")
+                print("=" * 80)
+                print(f"Tool results: {tool_response}")
+                print("=" * 80)
                 
                 # Add new messages
                 message.extend(new_messages)
