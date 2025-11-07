@@ -10,6 +10,7 @@ import subprocess
 import threading
 import glob
 import sys
+import shutil
 from pathlib import Path
 from datetime import datetime
 
@@ -252,6 +253,86 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"success": False, "error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error stopping training: {e}")
+        
+        elif self.path == '/api/clear-all-data':
+            try:
+                print(f"🗑️  Starting data cleanup...")
+                
+                # Load config to get initial cash value
+                with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+                    config = json.load(f)
+                initial_cash = config.get('initial_cash', 10000)
+                
+                data_dir = Path('data')
+                agent_data_dir = data_dir / 'agent_data'
+                
+                deleted_items = {
+                    'agent_folders': 0,
+                    'stock_files': 0,
+                    'summary_files': 0
+                }
+                
+                # 1. Clear all agent data folders (positions, trades, reasoning)
+                if agent_data_dir.exists():
+                    for agent_folder in agent_data_dir.iterdir():
+                        if agent_folder.is_dir():
+                            agent_name = agent_folder.name
+                            print(f"  🧹 Clearing data for {agent_name}...")
+                            
+                            # Remove entire folder contents
+                            shutil.rmtree(agent_folder)
+                            
+                            # Recreate folder with initial position.jsonl
+                            agent_folder.mkdir(parents=True, exist_ok=True)
+                            position_file = agent_folder / 'position.jsonl'
+                            
+                            # Create initial position with cash only
+                            initial_position = {
+                                'cash': initial_cash,
+                                'date': config.get('date_range', {}).get('init_date', '2024-10-01')
+                            }
+                            
+                            with open(position_file, 'w', encoding='utf-8') as f:
+                                f.write(json.dumps(initial_position) + '\n')
+                            
+                            deleted_items['agent_folders'] += 1
+                            print(f"    ✅ Reset {agent_name} with ${initial_cash} initial cash")
+                
+                # 2. Delete all stock price files
+                stock_patterns = ['daily_prices_*.json', 'Adaily_prices_*.json']
+                for pattern in stock_patterns:
+                    for stock_file in data_dir.glob(pattern):
+                        stock_file.unlink()
+                        deleted_items['stock_files'] += 1
+                
+                # 3. Delete merged data
+                merged_file = data_dir / 'merged.jsonl'
+                if merged_file.exists():
+                    merged_file.unlink()
+                    deleted_items['summary_files'] += 1
+                
+                print(f"✅ Data cleanup completed:")
+                print(f"  - Agent folders reset: {deleted_items['agent_folders']}")
+                print(f"  - Stock files deleted: {deleted_items['stock_files']}")
+                print(f"  - Summary files deleted: {deleted_items['summary_files']}")
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {
+                    "success": True,
+                    "message": "All data cleared successfully",
+                    "deleted": deleted_items
+                }
+                self.wfile.write(json.dumps(response).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"success": False, "error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error clearing data: {e}")
         
         elif self.path.startswith('/api/agent-reasoning/'):
             try:
