@@ -141,7 +141,25 @@ Edit `configs/default_config.json` to:
 
 ## Recent Changes
 
-### Latest Update: November 4, 2025
+### Latest Update: November 7, 2025
+- 🧠 **GPT-4o MEMORY SYSTEM**: AI can now learn from previous trading days!
+  - **PostgreSQL database integration**: All GPT-4o reasoning, observations, and decisions stored permanently
+  - **Persistent learning**: GPT-4o receives last 15 days of its own reasoning in system prompt for context
+  - **Dashboard visualization**: Complete reasoning history visible in "Agent Portfolio" tab with:
+    - Trading decision summary for each day
+    - Key observations extracted from GPT-4o's analysis
+    - Full reasoning text (collapsible) showing complete thought process
+  - **Security**: XSS-safe rendering using textContent (all GPT output treated as plain text)
+  - **Incremental training**: System automatically continues from last processed date without retraining
+  - **Files affected**:
+    - `tools/reasoning_storage.py` - Database utilities for storing/retrieving reasoning
+    - `agent/base_agent/base_agent.py` - Extracts and saves reasoning after each trading day
+    - `prompts/agent_prompt.py` - Includes reasoning history in system prompt
+    - `serve_dashboard.py` - API endpoint `/api/agent-reasoning/{agent_name}`
+    - `docs/portfolio.html`, `docs/assets/js/portfolio.js`, `docs/assets/css/styles.css` - Dashboard UI
+  - **Why it matters**: GPT-4o can now identify patterns, remember market trends, and build on previous learnings instead of starting fresh each day!
+
+### Previous Update: November 4, 2025
 - ✅ **SYSTEM FULLY OPERATIONAL**: GPT-4o trading successfully with correct dates
   - **Active model**: GPT-4o (OpenAI credits working)
   - **Trading period**: October 1-18, 2024 (13 trading days)
@@ -184,6 +202,7 @@ Edit `configs/default_config.json` to:
    - Autonomous AI trading logic
    - Tool-based decision making using MCP
    - No hardcoded strategies - pure AI reasoning
+   - Reasoning extraction and storage to database
 
 2. **MCP Toolchain** (`agent_tools/`)
    - `tool_trade.py` - Buy/sell execution
@@ -191,15 +210,23 @@ Edit `configs/default_config.json` to:
    - `tool_jina_search.py` - Market intelligence search
    - `tool_math.py` - Financial calculations
 
-3. **Data System** (`data/`)
+3. **Data System** (`data/` + PostgreSQL)
    - Historical NASDAQ 100 price data (JSON format)
    - Agent trading logs organized by model name
+   - PostgreSQL database for GPT-4o reasoning history
    - Merged dataset for analysis
 
-4. **Web Dashboard** (`docs/`)
+4. **Memory System** (`tools/reasoning_storage.py`)
+   - Stores GPT-4o's reasoning, observations, and decisions
+   - Provides context to GPT-4o from previous trading days
+   - Enables learning and pattern recognition across sessions
+   - Secure, XSS-safe text storage
+
+5. **Web Dashboard** (`docs/`)
    - Static HTML/CSS/JS interface
    - Chart.js for visualizations
    - Real-time data loading from agent logs
+   - Reasoning history timeline in Agent Portfolio tab
 
 ### Configuration System
 
