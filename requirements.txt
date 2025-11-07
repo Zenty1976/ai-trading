@@ -12,4 +12,3 @@ python-dotenv
 requests
 yfinance
 alpaca-py
-psycopg2-binary

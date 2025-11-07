@@ -82,9 +82,19 @@ def get_agent_system_prompt(today_date: str, signature: str) -> str:
     today_init_position = get_today_init_position(today_date, signature)
     yesterday_profit = get_yesterday_profit(today_date, yesterday_buy_prices, yesterday_sell_prices, today_init_position)
     
-    # Get reasoning history from database (last 15 days)
+    # Get reasoning history from JSONL file (last 15 days)
     try:
         reasoning_history = get_reasoning_for_prompt(signature, limit=15)
+        
+        # VERBOSE: Show reasoning history being sent to GPT-4o
+        if reasoning_history and reasoning_history != "No previous trading history available.":
+            print("=" * 80)
+            print("🧠 SENDING REASONING HISTORY TO GPT-4o:")
+            print("=" * 80)
+            print(reasoning_history)
+            print("=" * 80)
+        else:
+            print("📝 No previous reasoning history available - this is the first trading day")
     except Exception as e:
         print(f"⚠️  Warning: Could not fetch reasoning history: {e}")
         reasoning_history = ""

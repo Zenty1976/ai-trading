@@ -1,12 +1,33 @@
 import os
-import psycopg2
-from psycopg2.extras import Json
-from typing import Dict, List, Optional
+import json
+import re
+import tempfile
+from typing import Dict, List
+from pathlib import Path
 from datetime import datetime
 
-def get_db_connection():
-    """Get PostgreSQL database connection"""
-    return psycopg2.connect(os.environ['DATABASE_URL'])
+def _sanitize_agent_name(agent_name: str) -> str:
+    """
+    Sanitize agent name to prevent directory traversal attacks
+    
+    Args:
+        agent_name: Raw agent name from user input
+        
+    Returns:
+        Sanitized agent name safe for file paths
+    """
+    if not agent_name or not isinstance(agent_name, str):
+        raise ValueError("Invalid agent name")
+    
+    sanitized = re.sub(r'[^\w\-.]', '', agent_name)
+    
+    if '.' in sanitized or sanitized.startswith('-'):
+        raise ValueError("Invalid agent name format")
+    
+    if sanitized != agent_name:
+        raise ValueError(f"Agent name contains invalid characters: {agent_name}")
+    
+    return sanitized
 
 def save_agent_reasoning(
     agent_name: str,
@@ -16,7 +37,7 @@ def save_agent_reasoning(
     final_decision: str
 ) -> None:
     """
-    Save GPT-4o's reasoning for a trading day
+    Save GPT-4o's reasoning for a trading day to JSONL file
     
     Args:
         agent_name: Name of the agent (e.g., 'gpt-4o')
@@ -25,34 +46,66 @@ def save_agent_reasoning(
         key_observations: List of key insights/observations
         final_decision: Final trading decision summary
     """
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    agent_name = _sanitize_agent_name(agent_name)
+    
+    base_dir = Path(__file__).resolve().parents[1]
+    reasoning_dir = base_dir / "data" / "agent_data" / agent_name / "reasoning"
+    reasoning_file = reasoning_dir / "reasoning.jsonl"
+    
+    reasoning_dir.mkdir(parents=True, exist_ok=True)
+    
+    reasoning_record = {
+        "date": trade_date,
+        "reasoning_summary": reasoning_summary,
+        "key_observations": key_observations,
+        "final_decision": final_decision,
+        "created_at": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    }
     
     try:
-        cursor.execute("""
-            INSERT INTO agent_reasoning 
-            (agent_name, trade_date, reasoning_summary, key_observations, final_decision)
-            VALUES (%s, %s, %s, %s, %s)
-            ON CONFLICT (agent_name, trade_date) 
-            DO UPDATE SET 
-                reasoning_summary = EXCLUDED.reasoning_summary,
-                key_observations = EXCLUDED.key_observations,
-                final_decision = EXCLUDED.final_decision,
-                created_at = CURRENT_TIMESTAMP
-        """, (agent_name, trade_date, reasoning_summary, Json(key_observations), final_decision))
+        existing_records = []
+        if reasoning_file.exists():
+            with open(reasoning_file, "r", encoding="utf-8") as f:
+                for line_num, line in enumerate(f, 1):
+                    if not line.strip():
+                        continue
+                    try:
+                        record = json.loads(line)
+                        if record.get("date") != trade_date:
+                            existing_records.append(record)
+                    except json.JSONDecodeError as e:
+                        print(f"⚠️  Skipping malformed line {line_num}: {e}")
+                        continue
         
-        conn.commit()
-        print(f"✅ Saved reasoning for {agent_name} on {trade_date}")
+        existing_records.append(reasoning_record)
+        
+        existing_records.sort(key=lambda x: x.get("date", ""))
+        
+        with tempfile.NamedTemporaryFile(
+            mode='w',
+            encoding='utf-8',
+            dir=reasoning_dir,
+            delete=False,
+            suffix='.tmp'
+        ) as temp_file:
+            for record in existing_records:
+                temp_file.write(json.dumps(record) + "\n")
+            temp_path = temp_file.name
+        
+        os.replace(temp_path, reasoning_file)
+        
+        print(f"✅ Saved reasoning for {agent_name} on {trade_date} to {reasoning_file}")
     except Exception as e:
         print(f"❌ Error saving reasoning: {e}")
-        conn.rollback()
-    finally:
-        cursor.close()
-        conn.close()
+        if 'temp_path' in locals() and os.path.exists(temp_path):
+            try:
+                os.unlink(temp_path)
+            except:
+                pass
 
 def get_recent_reasoning(agent_name: str, limit: int = 10) -> List[Dict]:
     """
-    Get recent reasoning history for an agent
+    Get recent reasoning history for an agent from JSONL file
     
     Args:
         agent_name: Name of the agent
@@ -61,36 +114,42 @@ def get_recent_reasoning(agent_name: str, limit: int = 10) -> List[Dict]:
     Returns:
         List of reasoning records, sorted by date descending
     """
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    try:
+        agent_name = _sanitize_agent_name(agent_name)
+    except ValueError as e:
+        print(f"❌ Invalid agent name: {e}")
+        return []
+    
+    base_dir = Path(__file__).resolve().parents[1]
+    reasoning_file = base_dir / "data" / "agent_data" / agent_name / "reasoning" / "reasoning.jsonl"
+    
+    if not reasoning_file.exists():
+        return []
     
     try:
-        cursor.execute("""
-            SELECT trade_date, reasoning_summary, key_observations, final_decision
-            FROM agent_reasoning
-            WHERE agent_name = %s
-            ORDER BY trade_date DESC
-            LIMIT %s
-        """, (agent_name, limit))
+        records = []
+        with open(reasoning_file, "r", encoding="utf-8") as f:
+            for line_num, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                    records.append({
+                        'date': record.get('date', ''),
+                        'reasoning': record.get('reasoning_summary', ''),
+                        'observations': record.get('key_observations', []),
+                        'decision': record.get('final_decision', '')
+                    })
+                except json.JSONDecodeError as e:
+                    print(f"⚠️  Skipping malformed line {line_num} in {reasoning_file.name}: {e}")
+                    continue
         
-        rows = cursor.fetchall()
+        records.sort(key=lambda x: x['date'], reverse=True)
         
-        results = []
-        for row in rows:
-            results.append({
-                'date': row[0].strftime('%Y-%m-%d') if isinstance(row[0], datetime) else str(row[0]),
-                'reasoning': row[1],
-                'observations': row[2] if row[2] else [],
-                'decision': row[3]
-            })
-        
-        return results
+        return records[:limit]
     except Exception as e:
         print(f"❌ Error fetching reasoning: {e}")
         return []
-    finally:
-        cursor.close()
-        conn.close()
 
 def get_reasoning_for_prompt(agent_name: str, limit: int = 10) -> str:
     """
@@ -125,7 +184,7 @@ def get_reasoning_for_prompt(agent_name: str, limit: int = 10) -> str:
 
 def get_all_reasoning_for_agent(agent_name: str) -> List[Dict]:
     """
-    Get ALL reasoning history for an agent (for dashboard display)
+    Get ALL reasoning history for an agent from JSONL file (for dashboard display)
     
     Args:
         agent_name: Name of the agent
@@ -133,33 +192,40 @@ def get_all_reasoning_for_agent(agent_name: str) -> List[Dict]:
     Returns:
         List of all reasoning records, sorted by date descending
     """
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    try:
+        agent_name = _sanitize_agent_name(agent_name)
+    except ValueError as e:
+        print(f"❌ Invalid agent name: {e}")
+        return []
+    
+    base_dir = Path(__file__).resolve().parents[1]
+    reasoning_file = base_dir / "data" / "agent_data" / agent_name / "reasoning" / "reasoning.jsonl"
+    
+    if not reasoning_file.exists():
+        return []
     
     try:
-        cursor.execute("""
-            SELECT trade_date, reasoning_summary, key_observations, final_decision, created_at
-            FROM agent_reasoning
-            WHERE agent_name = %s
-            ORDER BY trade_date DESC
-        """, (agent_name,))
+        records = []
+        with open(reasoning_file, "r", encoding="utf-8") as f:
+            for line_num, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                    records.append({
+                        'date': record.get('date', ''),
+                        'reasoning': record.get('reasoning_summary', ''),
+                        'observations': record.get('key_observations', []),
+                        'decision': record.get('final_decision', ''),
+                        'created_at': record.get('created_at', '')
+                    })
+                except json.JSONDecodeError as e:
+                    print(f"⚠️  Skipping malformed line {line_num} in {reasoning_file.name}: {e}")
+                    continue
         
-        rows = cursor.fetchall()
+        records.sort(key=lambda x: x['date'], reverse=True)
         
-        results = []
-        for row in rows:
-            results.append({
-                'date': row[0].strftime('%Y-%m-%d') if isinstance(row[0], datetime) else str(row[0]),
-                'reasoning': row[1],
-                'observations': row[2] if row[2] else [],
-                'decision': row[3],
-                'created_at': row[4].strftime('%Y-%m-%d %H:%M:%S') if row[4] else None
-            })
-        
-        return results
+        return records
     except Exception as e:
         print(f"❌ Error fetching all reasoning: {e}")
         return []
-    finally:
-        cursor.close()
-        conn.close()
