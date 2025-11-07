@@ -94,6 +94,55 @@
                 <button id="saveBtn" class="btn btn-primary">💾 Save Settings</button>
             </div>
         </section>
+
+        <section class="danger-zone">
+            <div class="danger-zone-card">
+                <div class="danger-zone-header">
+                    <h3>⚠️ Danger Zone</h3>
+                    <p class="danger-zone-description">Irreversible actions that will permanently delete data</p>
+                </div>
+                <div class="danger-zone-content">
+                    <div class="danger-action">
+                        <div class="danger-action-info">
+                            <h4>Clear All Data</h4>
+                            <p>Permanently delete all trading data, agent logs, positions, reasoning history, and stock prices. This action cannot be undone.</p>
+                            <ul class="danger-list">
+                                <li>🗑️ All agent trading logs and positions</li>
+                                <li>🗑️ All reasoning history (GPT-4o memory)</li>
+                                <li>🗑️ All stock price data</li>
+                                <li>🗑️ All summary and merged data</li>
+                                <li>✅ Agent folders will be reset with initial cash only</li>
+                            </ul>
+                        </div>
+                        <button id="clearAllDataBtn" class="btn btn-danger">🗑️ Clear All Data</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="confirmDialog" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>⚠️ Confirm Data Deletion</h3>
+                </div>
+                <div class="modal-body">
+                    <p><strong>You are about to permanently delete ALL trading data!</strong></p>
+                    <p>This will remove:</p>
+                    <ul>
+                        <li>All agent trading logs and positions</li>
+                        <li>All reasoning history (GPT-4o memory will be lost)</li>
+                        <li>All stock price data</li>
+                        <li>All summary and merged data</li>
+                    </ul>
+                    <p class="warning-text">⚠️ This action cannot be undone. Type <strong>DELETE</strong> to confirm:</p>
+                    <input type="text" id="confirmInput" class="form-input" placeholder="Type DELETE to confirm" autocomplete="off">
+                </div>
+                <div class="modal-footer">
+                    <button id="cancelBtn" class="btn btn-secondary">Cancel</button>
+                    <button id="confirmDeleteBtn" class="btn btn-danger" disabled>Delete Everything</button>
+                </div>
+            </div>
+        </div>
     </main>
 
     <script src="assets/js/settings.js"></script>
