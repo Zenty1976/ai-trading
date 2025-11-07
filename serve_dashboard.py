@@ -256,12 +256,39 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         
         elif self.path == '/api/clear-all-data':
             try:
+                # Check if analysis or stock update is running
+                if analysis_state['status'] == 'running':
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {
+                        "success": False,
+                        "error": "Cannot clear data while training is running. Please stop training first."
+                    }
+                    self.wfile.write(json.dumps(error_response).encode())
+                    print(f"❌ Data clear blocked: training is running")
+                    return
+                
+                if stock_update_state['status'] == 'running':
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {
+                        "success": False,
+                        "error": "Cannot clear data while stock update is running. Please wait for it to complete."
+                    }
+                    self.wfile.write(json.dumps(error_response).encode())
+                    print(f"❌ Data clear blocked: stock update is running")
+                    return
+                
                 print(f"🗑️  Starting data cleanup...")
                 
-                # Load config to get initial cash value
+                # Load config to get initial cash value and all configured agents
                 with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
                     config = json.load(f)
-                initial_cash = config.get('initial_cash', 10000)
+                initial_cash = config.get('agent_config', {}).get('initial_cash', 10000)
+                init_date = config.get('date_range', {}).get('init_date', '2024-10-01')
+                configured_models = config.get('models', [])
                 
                 data_dir = Path('data')
                 agent_data_dir = data_dir / 'agent_data'
@@ -272,31 +299,41 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     'summary_files': 0
                 }
                 
-                # 1. Clear all agent data folders (positions, trades, reasoning)
+                # 1. Clear all existing agent data folders
                 if agent_data_dir.exists():
                     for agent_folder in agent_data_dir.iterdir():
                         if agent_folder.is_dir():
                             agent_name = agent_folder.name
                             print(f"  🧹 Clearing data for {agent_name}...")
-                            
-                            # Remove entire folder contents
                             shutil.rmtree(agent_folder)
-                            
-                            # Recreate folder with initial position.jsonl
-                            agent_folder.mkdir(parents=True, exist_ok=True)
-                            position_file = agent_folder / 'position.jsonl'
-                            
-                            # Create initial position with cash only
-                            initial_position = {
-                                'cash': initial_cash,
-                                'date': config.get('date_range', {}).get('init_date', '2024-10-01')
-                            }
-                            
-                            with open(position_file, 'w', encoding='utf-8') as f:
-                                f.write(json.dumps(initial_position) + '\n')
-                            
                             deleted_items['agent_folders'] += 1
-                            print(f"    ✅ Reset {agent_name} with ${initial_cash} initial cash")
+                
+                # 2. Recreate fresh folders for ALL configured agents in config
+                agent_data_dir.mkdir(parents=True, exist_ok=True)
+                for model in configured_models:
+                    agent_name = model.get('name', '').lower().replace(' ', '-')
+                    if not agent_name:
+                        continue
+                    
+                    print(f"  📁 Creating fresh folder for {agent_name}...")
+                    agent_folder = agent_data_dir / agent_name
+                    agent_folder.mkdir(parents=True, exist_ok=True)
+                    
+                    # Create position subfolder and initial position.jsonl
+                    position_dir = agent_folder / 'position'
+                    position_dir.mkdir(exist_ok=True)
+                    position_file = position_dir / 'position.jsonl'
+                    
+                    # Create initial position with cash only
+                    initial_position = {
+                        'cash': initial_cash,
+                        'date': init_date
+                    }
+                    
+                    with open(position_file, 'w', encoding='utf-8') as f:
+                        f.write(json.dumps(initial_position) + '\n')
+                    
+                    print(f"    ✅ Created {agent_name} with ${initial_cash} initial cash")
                 
                 # 2. Delete all stock price files
                 stock_patterns = ['daily_prices_*.json', 'Adaily_prices_*.json']
