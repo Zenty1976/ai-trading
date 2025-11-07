@@ -143,21 +143,27 @@ Edit `configs/default_config.json` to:
 
 ### Latest Update: November 7, 2025
 - 🧠 **GPT-4o MEMORY SYSTEM**: AI can now learn from previous trading days!
-  - **PostgreSQL database integration**: All GPT-4o reasoning, observations, and decisions stored permanently
+  - **JSONL file-based storage**: All GPT-4o reasoning, observations, and decisions stored in `data/agent_data/{agent}/reasoning/reasoning.jsonl`
   - **Persistent learning**: GPT-4o receives last 15 days of its own reasoning in system prompt for context
   - **Dashboard visualization**: Complete reasoning history visible in "Agent Portfolio" tab with:
     - Trading decision summary for each day
     - Key observations extracted from GPT-4o's analysis
     - Full reasoning text (collapsible) showing complete thought process
-  - **Security**: XSS-safe rendering using textContent (all GPT output treated as plain text)
+  - **Security hardening**:
+    - Agent name sanitization prevents directory traversal attacks
+    - Atomic file writes prevent data corruption (uses tempfile)
+    - Robust error handling skips malformed JSONL lines
+    - XSS-safe rendering using textContent (all GPT output treated as plain text)
+  - **Verbose logging**: System prints reasoning history sent to GPT-4o for debugging
   - **Incremental training**: System automatically continues from last processed date without retraining
   - **Files affected**:
-    - `tools/reasoning_storage.py` - Database utilities for storing/retrieving reasoning
+    - `tools/reasoning_storage.py` - JSONL file utilities for storing/retrieving reasoning (with security hardening)
     - `agent/base_agent/base_agent.py` - Extracts and saves reasoning after each trading day
-    - `prompts/agent_prompt.py` - Includes reasoning history in system prompt
-    - `serve_dashboard.py` - API endpoint `/api/agent-reasoning/{agent_name}`
+    - `prompts/agent_prompt.py` - Includes reasoning history in system prompt (with verbose logging)
+    - `serve_dashboard.py` - API endpoint `/api/agent-reasoning/{agent_name}` (reads from JSONL files)
     - `docs/portfolio.html`, `docs/assets/js/portfolio.js`, `docs/assets/css/styles.css` - Dashboard UI
   - **Why it matters**: GPT-4o can now identify patterns, remember market trends, and build on previous learnings instead of starting fresh each day!
+  - **Design choice**: JSONL format for consistency with existing system (position.jsonl, trade_history.jsonl)
 
 ### Previous Update: November 4, 2025
 - ✅ **SYSTEM FULLY OPERATIONAL**: GPT-4o trading successfully with correct dates
@@ -210,17 +216,22 @@ Edit `configs/default_config.json` to:
    - `tool_jina_search.py` - Market intelligence search
    - `tool_math.py` - Financial calculations
 
-3. **Data System** (`data/` + PostgreSQL)
+3. **Data System** (`data/`)
    - Historical NASDAQ 100 price data (JSON format)
-   - Agent trading logs organized by model name
-   - PostgreSQL database for GPT-4o reasoning history
+   - Agent trading logs organized by model name (JSONL format)
+   - All data stored in files for consistency and easy inspection
    - Merged dataset for analysis
 
 4. **Memory System** (`tools/reasoning_storage.py`)
-   - Stores GPT-4o's reasoning, observations, and decisions
+   - Stores GPT-4o's reasoning, observations, and decisions in JSONL files
+   - File location: `data/agent_data/{agent}/reasoning/reasoning.jsonl`
    - Provides context to GPT-4o from previous trading days
    - Enables learning and pattern recognition across sessions
-   - Secure, XSS-safe text storage
+   - Secure implementation:
+     - Agent name sanitization (alphanumeric + hyphens only)
+     - Atomic file writes prevent corruption
+     - Robust error handling for malformed data
+     - XSS-safe dashboard rendering
 
 5. **Web Dashboard** (`docs/`)
    - Static HTML/CSS/JS interface
