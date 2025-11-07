@@ -206,44 +206,16 @@ class DataLoader {
             const assetHistory = [];
             const dates = Object.keys(timeSeries).sort();
             
-            // Calculate QQQ performance starting from first agent's initial value
-            const agentNames = Object.keys(this.agentData);
-            let initialValue = 10000; // Default initial value
+            // Always use $10,000 as initial value for consistent comparison
+            const initialValue = 10000;
             
-            if (agentNames.length > 0) {
-                const firstAgent = this.agentData[agentNames[0]];
-                if (firstAgent && firstAgent.assetHistory.length > 0) {
-                    initialValue = firstAgent.assetHistory[0].value;
-                }
-            }
-            
-            // Find the earliest start date and latest end date across all agents
-            let startDate = null;
-            let endDate = null;
-            if (agentNames.length > 0) {
-                agentNames.forEach(agentName => {
-                    const agent = this.agentData[agentName];
-                    if (agent && agent.assetHistory.length > 0) {
-                        const agentStartDate = agent.assetHistory[0].date;
-                        const agentEndDate = agent.assetHistory[agent.assetHistory.length - 1].date;
-                        
-                        if (!startDate || agentStartDate < startDate) {
-                            startDate = agentStartDate;
-                        }
-                        if (!endDate || agentEndDate > endDate) {
-                            endDate = agentEndDate;
-                        }
-                    }
-                });
-            }
+            // QQQ should show ALL available dates from stock data
+            // Do NOT filter based on agents' dates - QQQ is independent benchmark
             
             let qqqStartPrice = null;
             let currentValue = initialValue;
             
             for (const date of dates) {
-                if (startDate && date < startDate) continue;
-                if (endDate && date > endDate) continue;
-                
                 const price = parseFloat(timeSeries[date]['4. close']);
                 if (!qqqStartPrice) {
                     qqqStartPrice = price;
