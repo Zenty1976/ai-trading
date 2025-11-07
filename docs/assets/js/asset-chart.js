@@ -82,23 +82,28 @@ async function init() {
 
 // Update statistics cards
 function updateStats() {
-    const agentNames = Object.keys(allAgentsData);
-    const agentCount = agentNames.length;
+    // Filter to only agents with training data (exclude QQQ from count)
+    const agentsWithTrainingData = Object.keys(allAgentsData).filter(agentName => {
+        const data = allAgentsData[agentName];
+        return data.assetHistory.length > 1 && agentName !== 'QQQ';
+    });
     
-    // If no agents, show default values
+    const agentCount = agentsWithTrainingData.length;
+    
+    // If no agents with training data, show default values
     if (agentCount === 0) {
         document.getElementById('agent-count').textContent = '0';
         document.getElementById('trading-period').textContent = 'No data';
-        document.getElementById('best-performer').textContent = 'No agents';
+        document.getElementById('best-performer').textContent = 'Run training to see results';
         document.getElementById('avg-return').textContent = '0.00%';
         return;
     }
 
-    // Calculate date range
+    // Calculate date range from agents with training data
     let minDate = null;
     let maxDate = null;
 
-    agentNames.forEach(name => {
+    agentsWithTrainingData.forEach(name => {
         const history = allAgentsData[name].assetHistory;
         if (history && history.length > 0) {
             const firstDate = history[0].date;
@@ -109,11 +114,11 @@ function updateStats() {
         }
     });
 
-    // Find best performer
+    // Find best performer (only from agents with training data)
     let bestAgent = null;
     let bestReturn = -Infinity;
 
-    agentNames.forEach(name => {
+    agentsWithTrainingData.forEach(name => {
         const returnValue = allAgentsData[name].return;
         if (returnValue > bestReturn) {
             bestReturn = returnValue;
@@ -135,14 +140,31 @@ function updateStats() {
 function createChart() {
     const ctx = document.getElementById('assetChart').getContext('2d');
 
+    // Filter out agents that only have initial cash (no trading data)
+    const agentsWithTrainingData = Object.keys(allAgentsData).filter(agentName => {
+        const data = allAgentsData[agentName];
+        // Include if: has more than 1 position (initial + trades), OR is QQQ benchmark
+        return data.assetHistory.length > 1 || agentName === 'QQQ';
+    });
+
+    // If no agents with training data, show empty state
+    if (agentsWithTrainingData.length === 0) {
+        document.getElementById('assetChart').parentElement.innerHTML = 
+            '<div style="text-align: center; padding: 60px; color: #6c757d;">' +
+            '<p style="font-size: 18px; margin-bottom: 10px;">📊 No trading data yet</p>' +
+            '<p>Start training to see performance charts</p>' +
+            '</div>';
+        return;
+    }
+
     // Collect all unique dates and sort them
     const allDates = new Set();
-    Object.keys(allAgentsData).forEach(agentName => {
+    agentsWithTrainingData.forEach(agentName => {
         allAgentsData[agentName].assetHistory.forEach(h => allDates.add(h.date));
     });
     const sortedDates = Array.from(allDates).sort();
 
-    const datasets = Object.keys(allAgentsData).map((agentName, index) => {
+    const datasets = agentsWithTrainingData.map((agentName, index) => {
         const data = allAgentsData[agentName];
         let color, borderWidth, borderDash;
         
@@ -336,7 +358,13 @@ function createLegend() {
     const legendContainer = document.getElementById('agentLegend');
     legendContainer.innerHTML = '';
 
-    Object.keys(allAgentsData).forEach((agentName, index) => {
+    // Filter to only show agents with training data
+    const agentsWithTrainingData = Object.keys(allAgentsData).filter(agentName => {
+        const data = allAgentsData[agentName];
+        return data.assetHistory.length > 1 || agentName === 'QQQ';
+    });
+
+    agentsWithTrainingData.forEach((agentName, index) => {
         const data = allAgentsData[agentName];
         let color, borderStyle;
         
@@ -387,15 +415,25 @@ function toggleScale() {
 
 // Export chart data as CSV
 function exportData() {
+    // Filter to only export agents with training data
+    const agentsWithTrainingData = Object.keys(allAgentsData).filter(agentName => {
+        const data = allAgentsData[agentName];
+        return data.assetHistory.length > 1 || agentName === 'QQQ';
+    });
+
+    if (agentsWithTrainingData.length === 0) {
+        alert('No trading data to export. Start training first.');
+        return;
+    }
+
     let csv = 'Date,';
 
     // Header row with agent names
-    const agentNames = Object.keys(allAgentsData);
-    csv += agentNames.map(name => dataLoader.getAgentDisplayName(name)).join(',') + '\n';
+    csv += agentsWithTrainingData.map(name => dataLoader.getAgentDisplayName(name)).join(',') + '\n';
 
     // Collect all unique dates
     const allDates = new Set();
-    agentNames.forEach(name => {
+    agentsWithTrainingData.forEach(name => {
         allAgentsData[name].assetHistory.forEach(h => allDates.add(h.date));
     });
 
@@ -405,7 +443,7 @@ function exportData() {
     // Data rows
     sortedDates.forEach(date => {
         const row = [date];
-        agentNames.forEach(name => {
+        agentsWithTrainingData.forEach(name => {
             const history = allAgentsData[name].assetHistory;
             const entry = history.find(h => h.date === date);
             row.push(entry ? entry.value.toFixed(2) : '');
