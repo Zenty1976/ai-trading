@@ -316,6 +316,9 @@ class BaseAgent:
                         print("=" * 80)
                 else:
                     print("⚠️  No tools called in this step")
+                    print("⚠️  Agent response without tool calls - ending session to prevent infinite loop")
+                    self._log_message(log_file, [{"role": "assistant", "content": agent_response}])
+                    break
                 
                 tool_response = '\n'.join([msg.content for msg in tool_msgs])
                 
