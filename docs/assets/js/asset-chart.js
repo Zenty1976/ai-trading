@@ -84,6 +84,15 @@ async function init() {
 function updateStats() {
     const agentNames = Object.keys(allAgentsData);
     const agentCount = agentNames.length;
+    
+    // If no agents, show default values
+    if (agentCount === 0) {
+        document.getElementById('agent-count').textContent = '0';
+        document.getElementById('trading-period').textContent = 'No data';
+        document.getElementById('best-performer').textContent = 'No agents';
+        document.getElementById('avg-return').textContent = '0.00%';
+        return;
+    }
 
     // Calculate date range
     let minDate = null;
@@ -91,7 +100,7 @@ function updateStats() {
 
     agentNames.forEach(name => {
         const history = allAgentsData[name].assetHistory;
-        if (history.length > 0) {
+        if (history && history.length > 0) {
             const firstDate = history[0].date;
             const lastDate = history[history.length - 1].date;
 
@@ -115,11 +124,11 @@ function updateStats() {
     // Update DOM
     document.getElementById('agent-count').textContent = agentCount;
     document.getElementById('trading-period').textContent = minDate && maxDate ?
-        `${minDate} to ${maxDate}` : 'N/A';
+        `${minDate} to ${maxDate}` : 'No trading data yet';
     document.getElementById('best-performer').textContent = bestAgent ?
-        dataLoader.getAgentDisplayName(bestAgent) : 'N/A';
+        dataLoader.getAgentDisplayName(bestAgent) : 'Run training to see results';
     document.getElementById('avg-return').textContent = bestAgent ?
-        dataLoader.formatPercent(bestReturn) : 'N/A';
+        dataLoader.formatPercent(bestReturn) : '0.00%';
 }
 
 // Create the main chart

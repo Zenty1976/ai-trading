@@ -102,6 +102,12 @@ class DataLoader {
 
     // Calculate total asset value for a position on a given date
     async calculateAssetValue(position, date) {
+        // Safely handle positions object
+        if (!position || !position.positions) {
+            console.warn('Invalid position object:', position);
+            return 0;
+        }
+        
         let totalValue = position.positions.CASH || 0;
 
         // Get all stock symbols (exclude CASH)
@@ -113,6 +119,8 @@ class DataLoader {
                 const price = await this.getClosingPrice(symbol, date);
                 if (price) {
                     totalValue += shares * price;
+                } else {
+                    console.log(`Price not available for ${symbol} on ${date} (this is normal after data reset)`);
                 }
             }
         }
@@ -298,11 +306,15 @@ class DataLoader {
         console.log('Final allData:', Object.keys(allData));
         this.agentData = allData;
         
-        // Load QQQ invesco data
-        const qqqData = await this.loadQQQData();
-        if (qqqData) {
-            allData['QQQ'] = qqqData;
-            console.log('Successfully added QQQ invesco to allData');
+        // Load QQQ invesco data (optional - may not exist after data reset)
+        try {
+            const qqqData = await this.loadQQQData();
+            if (qqqData) {
+                allData['QQQ'] = qqqData;
+                console.log('Successfully added QQQ invesco to allData');
+            }
+        } catch (error) {
+            console.log('QQQ data not available (this is normal after data reset)');
         }
         
         return allData;

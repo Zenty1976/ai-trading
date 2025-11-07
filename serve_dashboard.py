@@ -324,10 +324,18 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     position_dir.mkdir(exist_ok=True)
                     position_file = position_dir / 'position.jsonl'
                     
-                    # Create initial position with cash only
+                    # Create initial position with correct format matching existing structure
                     initial_position = {
-                        'cash': initial_cash,
-                        'date': init_date
+                        'date': init_date,
+                        'id': 0,
+                        'this_action': {
+                            'action': 'no_trade',
+                            'symbol': '',
+                            'amount': 0
+                        },
+                        'positions': {
+                            'CASH': initial_cash
+                        }
                     }
                     
                     with open(position_file, 'w', encoding='utf-8') as f:
