@@ -58,6 +58,58 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Expires', '0')
         super().end_headers()
     
+    def validate_config(self, config):
+        """Validate configuration structure and values"""
+        try:
+            # Check required top-level keys
+            required_keys = ['stock_data_provider', 'date_range', 'models']
+            for key in required_keys:
+                if key not in config:
+                    return f"Missing required field: {key}"
+            
+            # Validate stock_data_provider
+            valid_providers = ['alpaca', 'yfinance', 'finnhub', 'alphavantage']
+            if config['stock_data_provider'] not in valid_providers:
+                return f"Invalid stock_data_provider. Must be one of: {', '.join(valid_providers)}"
+            
+            # Validate date_range
+            date_range = config.get('date_range', {})
+            if not isinstance(date_range, dict):
+                return "date_range must be an object"
+            
+            if 'init_date' not in date_range or 'end_date' not in date_range:
+                return "date_range must contain init_date and end_date"
+            
+            # Validate date format (YYYY-MM-DD)
+            import re
+            date_pattern = r'^\d{4}-\d{2}-\d{2}$'
+            if not re.match(date_pattern, date_range['init_date']):
+                return "init_date must be in YYYY-MM-DD format"
+            if not re.match(date_pattern, date_range['end_date']):
+                return "end_date must be in YYYY-MM-DD format"
+            
+            # Validate models array
+            if not isinstance(config.get('models'), list):
+                return "models must be an array"
+            
+            if len(config['models']) == 0:
+                return "models array cannot be empty"
+            
+            # Validate each model object
+            for idx, model in enumerate(config['models']):
+                if not isinstance(model, dict):
+                    return f"Model at index {idx} must be an object"
+                if 'name' not in model:
+                    return f"Model at index {idx} is missing 'name' field"
+                if 'enabled' not in model:
+                    return f"Model at index {idx} is missing 'enabled' field"
+                if not isinstance(model['enabled'], bool):
+                    return f"Model at index {idx} 'enabled' must be true or false"
+            
+            return None  # No errors
+        except Exception as e:
+            return f"Validation error: {str(e)}"
+    
     def do_GET(self):
         if self.path == '/api/config':
             self.send_response(200)
