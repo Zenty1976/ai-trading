@@ -184,4 +184,92 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     }
 });
 
+// Clear all data functionality
+const clearAllDataBtn = document.getElementById('clearAllDataBtn');
+const confirmDialog = document.getElementById('confirmDialog');
+const confirmInput = document.getElementById('confirmInput');
+const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+
+// Show confirmation dialog
+clearAllDataBtn.addEventListener('click', () => {
+    confirmDialog.style.display = 'flex';
+    confirmInput.value = '';
+    confirmDeleteBtn.disabled = true;
+    confirmInput.focus();
+});
+
+// Enable delete button when user types "DELETE"
+confirmInput.addEventListener('input', (e) => {
+    const value = e.target.value.trim();
+    confirmDeleteBtn.disabled = value !== 'DELETE';
+});
+
+// Cancel button
+cancelBtn.addEventListener('click', () => {
+    confirmDialog.style.display = 'none';
+    confirmInput.value = '';
+});
+
+// Close modal on background click
+confirmDialog.addEventListener('click', (e) => {
+    if (e.target === confirmDialog) {
+        confirmDialog.style.display = 'none';
+        confirmInput.value = '';
+    }
+});
+
+// Confirm delete button
+confirmDeleteBtn.addEventListener('click', async () => {
+    if (confirmInput.value.trim() !== 'DELETE') {
+        return;
+    }
+    
+    try {
+        // Disable button and show loading state
+        confirmDeleteBtn.disabled = true;
+        confirmDeleteBtn.textContent = 'Deleting...';
+        
+        const response = await fetch('/api/clear-all-data', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            confirmDialog.style.display = 'none';
+            showMessage(`✅ All data cleared successfully! 
+                Agent folders reset: ${result.deleted.agent_folders}, 
+                Stock files deleted: ${result.deleted.stock_files}, 
+                Summary files deleted: ${result.deleted.summary_files}`, 'success');
+            
+            // Refresh the page after 2 seconds to show clean state
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000);
+        } else {
+            confirmDialog.style.display = 'none';
+            showMessage('❌ Error: ' + result.error, 'error');
+        }
+    } catch (error) {
+        console.error('Error clearing data:', error);
+        confirmDialog.style.display = 'none';
+        showMessage('❌ Error clearing data: ' + error.message, 'error');
+    } finally {
+        confirmDeleteBtn.disabled = false;
+        confirmDeleteBtn.textContent = 'Delete Everything';
+    }
+});
+
+// Keyboard shortcut: ESC to close modal
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && confirmDialog.style.display === 'flex') {
+        confirmDialog.style.display = 'none';
+        confirmInput.value = '';
+    }
+});
+
 loadConfig();
