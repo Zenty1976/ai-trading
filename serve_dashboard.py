@@ -11,6 +11,9 @@ import threading
 import glob
 from pathlib import Path
 from datetime import datetime
+import sys
+sys.path.insert(0, os.getcwd())
+from tools.reasoning_storage import get_all_reasoning_for_agent
 
 # Configuration
 PORT = 5000
@@ -247,6 +250,28 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"success": False, "error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error stopping training: {e}")
+        
+        elif self.path.startswith('/api/agent-reasoning/'):
+            try:
+                agent_name = self.path.split('/')[-1]
+                reasoning_data = get_all_reasoning_for_agent(agent_name)
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {
+                    "success": True,
+                    "agent": agent_name,
+                    "reasoning": reasoning_data
+                }
+                self.wfile.write(json.dumps(response).encode())
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"success": False, "error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error fetching reasoning for {agent_name}: {e}")
         
         else:
             self.send_response(404)

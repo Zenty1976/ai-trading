@@ -71,6 +71,9 @@ async function loadAgentPortfolio(agentName) {
         // Update trade history
         updateTradeHistory(agentName);
 
+        // Update reasoning history
+        await updateReasoningHistory(agentName);
+
     } catch (error) {
         console.error('Error loading portfolio:', error);
     } finally {
@@ -291,6 +294,94 @@ function updateTradeHistory(agentName) {
 
         timeline.appendChild(tradeItem);
     });
+}
+
+// Update reasoning history timeline
+async function updateReasoningHistory(agentName) {
+    const timeline = document.getElementById('reasoningTimeline');
+    timeline.innerHTML = '<p style="color: var(--text-muted);">Loading reasoning history...</p>';
+
+    try {
+        const response = await fetch(`/api/agent-reasoning/${agentName}`);
+        const data = await response.json();
+
+        timeline.innerHTML = '';
+
+        if (!data.success || !data.reasoning || data.reasoning.length === 0) {
+            timeline.innerHTML = '<p style="color: var(--text-muted);">No reasoning history available yet. Start training to see GPT-4o\'s thought process!</p>';
+            return;
+        }
+
+        data.reasoning.forEach(record => {
+            const reasoningItem = document.createElement('div');
+            reasoningItem.className = 'reasoning-item';
+
+            const reasoningHeader = document.createElement('div');
+            reasoningHeader.className = 'reasoning-header';
+            
+            const dateDiv = document.createElement('div');
+            dateDiv.className = 'reasoning-date';
+            dateDiv.textContent = `📅 ${record.date}`;
+            reasoningHeader.appendChild(dateDiv);
+            
+            if (record.created_at) {
+                const timestampDiv = document.createElement('div');
+                timestampDiv.className = 'reasoning-timestamp';
+                timestampDiv.textContent = record.created_at;
+                reasoningHeader.appendChild(timestampDiv);
+            }
+            
+            reasoningItem.appendChild(reasoningHeader);
+
+            const decisionDiv = document.createElement('div');
+            decisionDiv.className = 'reasoning-decision';
+            const decisionStrong = document.createElement('strong');
+            decisionStrong.textContent = 'Decision: ';
+            decisionDiv.appendChild(decisionStrong);
+            const decisionText = document.createTextNode(record.decision || 'No explicit decision');
+            decisionDiv.appendChild(decisionText);
+            reasoningItem.appendChild(decisionDiv);
+
+            if (record.observations && record.observations.length > 0) {
+                const obsDiv = document.createElement('div');
+                obsDiv.className = 'reasoning-observations';
+                const obsStrong = document.createElement('strong');
+                obsStrong.textContent = 'Key Observations:';
+                obsDiv.appendChild(obsStrong);
+                
+                const obsList = document.createElement('ul');
+                record.observations.forEach(obs => {
+                    const li = document.createElement('li');
+                    li.textContent = obs;
+                    obsList.appendChild(li);
+                });
+                obsDiv.appendChild(obsList);
+                reasoningItem.appendChild(obsDiv);
+            }
+
+            if (record.reasoning) {
+                const details = document.createElement('details');
+                details.className = 'reasoning-details';
+                
+                const summary = document.createElement('summary');
+                summary.textContent = 'View Full Reasoning';
+                details.appendChild(summary);
+                
+                const reasoningFull = document.createElement('div');
+                reasoningFull.className = 'reasoning-full';
+                reasoningFull.textContent = record.reasoning;
+                reasoningFull.style.whiteSpace = 'pre-wrap';
+                details.appendChild(reasoningFull);
+                
+                reasoningItem.appendChild(details);
+            }
+
+            timeline.appendChild(reasoningItem);
+        });
+    } catch (error) {
+        console.error('Error loading reasoning history:', error);
+        timeline.innerHTML = '<p style="color: var(--error-color);">Failed to load reasoning history. Please try again.</p>';
+    }
 }
 
 // Set up event listeners
