@@ -22,6 +22,7 @@ sys.path.insert(0, project_root)
 
 from tools.general_tools import extract_conversation, extract_tool_messages, get_config_value, write_config_value
 from tools.price_tools import add_no_trade_record
+from tools.reasoning_storage import save_agent_reasoning
 from prompts.agent_prompt import get_agent_system_prompt, STOP_SIGNAL
 
 # Load environment variables
@@ -349,12 +350,60 @@ class BaseAgent:
                 print(f"Error details: {e}")
                 raise
         
-        # Handle trading results
-        await self._handle_trading_result(today_date)
+        # Handle trading results and save reasoning
+        await self._handle_trading_result(today_date, message)
     
-    async def _handle_trading_result(self, today_date: str) -> None:
-        """Handle trading results"""
+    def _extract_reasoning(self, messages: List[Dict]) -> tuple:
+        """
+        Extract reasoning, observations, and decision from conversation messages
+        
+        Args:
+            messages: List of conversation messages
+            
+        Returns:
+            (reasoning_summary, key_observations, final_decision)
+        """
+        reasoning_parts = []
+        key_observations = []
+        final_decision = ""
+        
+        for msg in messages:
+            if msg.get('role') == 'assistant':
+                content = msg.get('content', '')
+                if content and content != STOP_SIGNAL:
+                    reasoning_parts.append(content)
+                    
+                    if 'buy' in content.lower() or 'sell' in content.lower() or 'hold' in content.lower():
+                        key_observations.append(content[:200])
+                    
+                    if any(keyword in content.lower() for keyword in ['decision', 'conclude', 'final', 'therefore']):
+                        final_decision = content[:500]
+        
+        reasoning_summary = '\n\n'.join(reasoning_parts)
+        
+        if not final_decision and reasoning_parts:
+            final_decision = reasoning_parts[-1][:500] if reasoning_parts else "No explicit decision"
+        
+        return reasoning_summary, key_observations[:5], final_decision
+    
+    async def _handle_trading_result(self, today_date: str, messages: Optional[List[Dict]] = None) -> None:
+        """Handle trading results and save reasoning"""
         if_trade = get_config_value("IF_TRADE")
+        
+        if messages:
+            try:
+                reasoning_summary, key_observations, final_decision = self._extract_reasoning(messages)
+                save_agent_reasoning(
+                    agent_name=self.signature,
+                    trade_date=today_date,
+                    reasoning_summary=reasoning_summary,
+                    key_observations=key_observations,
+                    final_decision=final_decision
+                )
+                print(f"🧠 Saved GPT-4o reasoning for {today_date}")
+            except Exception as e:
+                print(f"⚠️  Warning: Failed to save reasoning: {e}")
+        
         if if_trade:
             write_config_value("IF_TRADE", False)
             print("✅ Trading completed")

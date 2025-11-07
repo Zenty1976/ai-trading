@@ -12,6 +12,7 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 from tools.price_tools import get_yesterday_date, get_open_prices, get_yesterday_open_and_close_price, get_today_init_position, get_yesterday_profit
 from tools.general_tools import get_config_value
+from tools.reasoning_storage import get_reasoning_for_prompt
 
 all_nasdaq_100_symbols = [
     "NVDA", "MSFT", "AAPL", "GOOG", "GOOGL", "AMZN", "META", "AVGO", "TSLA",
@@ -52,6 +53,8 @@ IMPORTANT DATA AVAILABILITY:
 - Do NOT attempt to fetch data for dates before October 1, 2024 or after October 18, 2024
 - If you need historical context, use web search tools instead of get_price_local for dates outside this range
 
+{reasoning_history}
+
 Here is the information you need:
 
 Today's date:
@@ -78,13 +81,22 @@ def get_agent_system_prompt(today_date: str, signature: str) -> str:
     today_buy_price = get_open_prices(today_date, all_nasdaq_100_symbols)
     today_init_position = get_today_init_position(today_date, signature)
     yesterday_profit = get_yesterday_profit(today_date, yesterday_buy_prices, yesterday_sell_prices, today_init_position)
+    
+    # Get reasoning history from database (last 15 days)
+    try:
+        reasoning_history = get_reasoning_for_prompt(signature, limit=15)
+    except Exception as e:
+        print(f"⚠️  Warning: Could not fetch reasoning history: {e}")
+        reasoning_history = ""
+    
     return agent_system_prompt.format(
         date=today_date, 
         positions=today_init_position, 
         STOP_SIGNAL=STOP_SIGNAL,
         yesterday_close_price=yesterday_sell_prices,
         today_buy_price=today_buy_price,
-        yesterday_profit=yesterday_profit
+        yesterday_profit=yesterday_profit,
+        reasoning_history=reasoning_history
     )
 
 
