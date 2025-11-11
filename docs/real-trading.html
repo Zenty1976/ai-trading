@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Trading - AI Trader</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <img src="figs/brand-logo.png?v=3" alt="AI Trader" class="brand-icon">
+                <h1>AI-Trader</h1>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-section">
+                    <span class="nav-section-label">Training</span>
+                    <ul class="nav-section-links">
+                        <li><a href="index.html" class="nav-link">Overall Performance</a></li>
+                        <li><a href="portfolio.html" class="nav-link">Agent Portfolio</a></li>
+                        <li><a href="training.html" class="nav-link">Training<span id="trainingStatusSpinner" class="training-status-spinner" style="display: none;"></span></a></li>
+                        <li><a href="settings.html" class="nav-link">Settings</a></li>
+                    </ul>
+                </li>
+                <li class="nav-divider"></li>
+                <li class="nav-section">
+                    <span class="nav-section-label">Real Trading</span>
+                    <ul class="nav-section-links">
+                        <li><a href="real-trading.html" class="nav-link active">Dashboard</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h2>Real Trading Dashboard</h2>
+            <p class="subtitle">Live trading with real market data</p>
+        </header>
+
+        <section class="coming-soon-section" style="text-align: center; padding: 4rem 2rem;">
+            <div class="coming-soon-icon" style="font-size: 4rem; margin-bottom: 1rem;">🚀</div>
+            <h3 style="font-size: 2rem; margin-bottom: 1rem; color: var(--accent-cyan);">Coming Soon</h3>
+            <p style="font-size: 1.2rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto;">
+                Real Trading funktionalitet er under udvikling. Her vil du snart kunne se dine rigtige aktiehandler og live markedsdata.
+            </p>
+            <div style="margin-top: 2rem; padding: 2rem; background: var(--card-bg); border-radius: 12px; max-width: 800px; margin-left: auto; margin-right: auto;">
+                <h4 style="color: var(--accent-blue); margin-bottom: 1rem;">Planlagte Features:</h4>
+                <ul style="list-style: none; padding: 0; text-align: left; color: var(--text-secondary);">
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">📊 Live porteføljeoversigt</li>
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">💹 Realtids aktiekurser</li>
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">📈 Trading historik</li>
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">🤖 AI-assisteret trading</li>
+                    <li style="padding: 0.5rem 0;">⚡ Automatiserede handler</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>AI Trading Agent - Real Trading Mode</p>
+    </footer>
+
+    <script src="assets/js/training-status.js"></script>
+</body>
+</html>
