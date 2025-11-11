@@ -536,7 +536,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 openai_client = openai.OpenAI()
                 
                 reasoning_context = "\n".join([
-                    f"Day {r['day']} ({r['date']}): {r['reasoning']}"
+                    f"Date {r['date']}: {r.get('reasoning_summary', r.get('final_decision', 'No reasoning available'))}"
                     for r in reasoning_data[-10:]
                 ]) if reasoning_data else "No previous reasoning available."
                 
