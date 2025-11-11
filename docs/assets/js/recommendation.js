@@ -12,7 +12,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     const debugSection = document.getElementById('debugSection');
     const debugPrompt = document.getElementById('debugPrompt');
     
-    dateSelect.valueAsDate = new Date();
+    // Set default date to first day of training period (October 1, 2024)
+    dateSelect.value = '2024-10-01';
     
     debugToggle.addEventListener('click', function() {
         const isVisible = debugSection.style.display !== 'none';
