@@ -17,6 +17,8 @@ from datetime import datetime
 # Add project root to path for imports
 sys.path.insert(0, os.getcwd())
 from tools.reasoning_storage import get_all_reasoning_for_agent
+from tools.price_tools import get_open_prices
+from data.merge_jsonl import all_nasdaq_100_symbols
 
 # Configuration
 PORT = 5000
@@ -183,6 +185,42 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 'current_day': analysis_state['current_day']
             }
             self.wfile.write(json.dumps(response).encode())
+        
+        elif self.path == '/api/agents':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            
+            try:
+                with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
+                    config = json.load(f)
+                
+                agents = [model['name'] for model in config.get('models', []) if model.get('enabled', False)]
+                self.wfile.write(json.dumps(agents).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        
+        elif self.path == '/api/trade-history':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            
+            try:
+                trade_history_file = Path('data/real_trading/trade_history.jsonl')
+                trades = []
+                
+                if trade_history_file.exists():
+                    with open(trade_history_file, 'r', encoding='utf-8') as f:
+                        for line in f:
+                            if line.strip():
+                                trades.append(json.loads(line))
+                
+                trades.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
+                self.wfile.write(json.dumps(trades).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
         
         else:
             super().do_GET()
@@ -452,6 +490,120 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"success": False, "error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error fetching reasoning for {agent_name}: {e}")
+        
+        elif self.path == '/api/recommendation':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            
+            try:
+                request_data = json.loads(post_data.decode('utf-8'))
+                agent = request_data.get('agent')
+                date = request_data.get('date')
+                
+                if not agent or not date:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": "Missing agent or date"}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                print(f"🤖 Getting recommendation for {agent} on {date}...")
+                
+                prices = get_open_prices(date, all_nasdaq_100_symbols)
+                if not prices:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": f"No price data available for {date}. Please ensure stock data is downloaded."}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                agent_dir = Path('data/agent_data') / agent.lower().replace(' ', '-')
+                position_file = agent_dir / 'position' / 'position.jsonl'
+                
+                current_positions = {'CASH': 10000}
+                if position_file.exists():
+                    with open(position_file, 'r', encoding='utf-8') as f:
+                        lines = f.readlines()
+                        if lines:
+                            last_position = json.loads(lines[-1])
+                            current_positions = last_position.get('positions', {'CASH': 10000})
+                
+                reasoning_data = get_all_reasoning_for_agent(agent.lower().replace(' ', '-'))
+                
+                import openai
+                openai_client = openai.OpenAI()
+                
+                reasoning_context = "\n".join([
+                    f"Day {r['day']} ({r['date']}): {r['reasoning']}"
+                    for r in reasoning_data[-10:]
+                ]) if reasoning_data else "No previous reasoning available."
+                
+                stock_info = "\n".join([
+                    f"{symbol.replace('_price', '')}: ${price:.2f}"
+                    for symbol, price in list(prices.items())[:20]
+                    if price is not None
+                ])
+                
+                position_info = "\n".join([
+                    f"{symbol}: {amount}" if symbol != 'CASH' else f"Cash: ${amount:.2f}"
+                    for symbol, amount in current_positions.items()
+                ])
+                
+                prompt = f"""You are a trading advisor AI. Based on the following information, provide a trading recommendation for {date}.
+
+**Your Previous Reasoning (from training):**
+{reasoning_context}
+
+**Current Market Prices (Top 20 stocks):**
+{stock_info}
+
+**Current Portfolio:**
+{position_info}
+
+Please analyze the market conditions and your current portfolio to provide:
+1. Your analysis of the current market situation
+2. Specific trading recommendation (buy, sell, or hold)
+3. Reasoning for your recommendation
+
+Be concise but thorough."""
+
+                response_text = openai_client.chat.completions.create(
+                    model=agent,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0.7
+                )
+                
+                recommendation = response_text.choices[0].message.content
+                
+                print(f"✅ Generated recommendation for {agent}")
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {
+                    "success": True,
+                    "recommendation": recommendation,
+                    "agent": agent,
+                    "date": date
+                }
+                self.wfile.write(json.dumps(response).encode())
+                
+            except json.JSONDecodeError as e:
+                self.send_response(400)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": f"Invalid JSON: {str(e)}"}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Invalid JSON: {e}")
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error generating recommendation: {e}")
         
         else:
             self.send_response(404)
