@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let activeSection = 'training'; // Default
     
     // Check if we're on a real-trading page
-    if (currentPage === 'real-trading.html') {
+    if (currentPage === 'real-trading.html' || currentPage === 'trade-history.html' || currentPage === 'recommendation.html') {
         activeSection = 'real-trading';
     }
     

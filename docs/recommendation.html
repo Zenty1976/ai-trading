@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Recommendation - AI Trader</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-top">
+                <div class="nav-brand">
+                    <img src="figs/brand-logo.png?v=3" alt="AI Trader" class="brand-icon">
+                    <h1>AI-Trader</h1>
+                </div>
+                <div class="nav-section-buttons">
+                    <span class="nav-section-label" data-section="training">Training</span>
+                    <span class="nav-section-label" data-section="real-trading">Real Trading</span>
+                </div>
+            </div>
+            <div class="nav-bottom">
+                <ul class="nav-section-links" data-section="training">
+                    <li><a href="index.html" class="nav-link">Overall Performance</a></li>
+                    <li><a href="portfolio.html" class="nav-link">Agent Portfolio</a></li>
+                    <li><a href="training.html" class="nav-link">Training<span id="trainingStatusSpinner" class="training-status-spinner" style="display: none;"></span></a></li>
+                    <li><a href="settings.html" class="nav-link">Settings</a></li>
+                </ul>
+                <ul class="nav-section-links" data-section="real-trading">
+                    <li><a href="real-trading.html" class="nav-link">Dashboard</a></li>
+                    <li><a href="trade-history.html" class="nav-link">Trade History</a></li>
+                    <li><a href="recommendation.html" class="nav-link active">AI Recommendation</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h2>AI Recommendation</h2>
+            <p class="subtitle">Få AI-baserede anbefalinger baseret på markedsdata og træningsviden</p>
+        </header>
+
+        <section id="recommendationSection">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Konfiguration</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="agentSelect" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600;">Vælg Agent</label>
+                        <select id="agentSelect" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+                            <option value="">Henter agenter...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="dateSelect" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600;">Vælg Dato</label>
+                        <input type="date" id="dateSelect" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+                    </div>
+                    
+                    <button id="getRecommendationBtn" class="btn-primary" style="width: 100%; padding: 1rem; background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan)); border: none; border-radius: 8px; color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s;">
+                        🤖 Hent Anbefaling
+                    </button>
+                    
+                    <div id="recommendationStatus" style="margin-top: 1rem; padding: 1rem; background: rgba(0, 212, 255, 0.1); border-radius: 8px; display: none;">
+                        <p style="margin: 0; color: var(--accent-cyan);"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 2rem;">
+                <div class="card-header">
+                    <h3>AI Anbefaling</h3>
+                </div>
+                <div class="card-body">
+                    <div id="recommendationEmpty" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                        <p>🤖 Ingen anbefaling endnu</p>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem;">Vælg en agent og dato, og tryk på "Hent Anbefaling"</p>
+                    </div>
+                    <div id="recommendationResult" style="display: none;">
+                        <div style="background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+                                <div>
+                                    <span style="color: var(--text-secondary);">Agent:</span>
+                                    <strong id="resultAgent" style="color: var(--accent-cyan); margin-left: 0.5rem;"></strong>
+                                </div>
+                                <div>
+                                    <span style="color: var(--text-secondary);">Dato:</span>
+                                    <strong id="resultDate" style="color: var(--accent-cyan); margin-left: 0.5rem;"></strong>
+                                </div>
+                            </div>
+                            <div style="margin-top: 1rem;">
+                                <h4 style="color: var(--accent-blue); margin-bottom: 1rem;">Anbefaling:</h4>
+                                <div id="recommendationText" style="white-space: pre-wrap; line-height: 1.6; color: var(--text-primary); background: rgba(0, 0, 0, 0.2); padding: 1.5rem; border-radius: 8px; font-family: 'Courier New', monospace; max-height: 500px; overflow-y: auto;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>AI Trading Agent - Real Trading Mode</p>
+    </footer>
+
+    <script src="assets/js/navigation.js"></script>
+    <script src="assets/js/training-status.js"></script>
+    <script src="assets/js/recommendation.js"></script>
+</body>
+</html>
