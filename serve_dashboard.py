@@ -585,6 +585,7 @@ Be concise but thorough."""
                 response = {
                     "success": True,
                     "recommendation": recommendation,
+                    "prompt": prompt,
                     "agent": agent,
                     "date": date
                 }

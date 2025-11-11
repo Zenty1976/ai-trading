@@ -8,8 +8,17 @@ document.addEventListener('DOMContentLoaded', async function() {
     const recommendationText = document.getElementById('recommendationText');
     const resultAgent = document.getElementById('resultAgent');
     const resultDate = document.getElementById('resultDate');
+    const debugToggle = document.getElementById('debugToggle');
+    const debugSection = document.getElementById('debugSection');
+    const debugPrompt = document.getElementById('debugPrompt');
     
     dateSelect.valueAsDate = new Date();
+    
+    debugToggle.addEventListener('click', function() {
+        const isVisible = debugSection.style.display !== 'none';
+        debugSection.style.display = isVisible ? 'none' : 'block';
+        debugToggle.querySelector('span').textContent = isVisible ? '▶' : '▼';
+    });
     
     try {
         const response = await fetch('/api/agents');
@@ -28,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     } catch (error) {
         console.error('Error loading agents:', error);
-        agentSelect.innerHTML = '<option value="">Fejl ved hentning af agenter</option>';
+        agentSelect.innerHTML = '<option value="">Error loading agents</option>';
     }
     
     getRecommendationBtn.addEventListener('click', async function() {
@@ -36,13 +45,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         const date = dateSelect.value;
         
         if (!agent || !date) {
-            showStatus('Vælg venligst både agent og dato', 'error');
+            showStatus('Please select both agent and date', 'error');
             return;
         }
         
         getRecommendationBtn.disabled = true;
-        getRecommendationBtn.textContent = '⏳ Henter anbefaling...';
-        showStatus('Henter aktiekurser og genererer anbefaling...', 'info');
+        getRecommendationBtn.textContent = 'Loading...';
+        showStatus('Fetching stock prices and generating recommendation...', 'info');
         
         try {
             const response = await fetch('/api/recommendation', {
@@ -63,19 +72,20 @@ document.addEventListener('DOMContentLoaded', async function() {
             recommendationEmpty.style.display = 'none';
             recommendationResult.style.display = 'block';
             resultAgent.textContent = agent;
-            resultDate.textContent = new Date(date).toLocaleDateString('da-DK');
+            resultDate.textContent = new Date(date).toLocaleDateString('en-US');
             recommendationText.textContent = data.recommendation;
+            debugPrompt.textContent = data.prompt || 'Prompt not available';
             
-            showStatus('Anbefaling hentet succesfuldt!', 'success');
+            showStatus('Recommendation generated successfully!', 'success');
             setTimeout(() => {
                 recommendationStatus.style.display = 'none';
             }, 3000);
         } catch (error) {
             console.error('Error getting recommendation:', error);
-            showStatus(`Fejl: ${error.message}`, 'error');
+            showStatus(`Error: ${error.message}`, 'error');
         } finally {
             getRecommendationBtn.disabled = false;
-            getRecommendationBtn.textContent = '🤖 Hent Anbefaling';
+            getRecommendationBtn.textContent = 'Get Recommendation';
         }
     });
     
