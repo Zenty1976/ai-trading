@@ -104,8 +104,9 @@ body {
 .nav-menu {
     display: flex;
     list-style: none;
-    gap: 2rem;
-    align-items: center;
+    gap: 0;
+    align-items: flex-start;
+    flex-wrap: wrap;
 }
 
 .nav-section {
@@ -115,6 +116,12 @@ body {
     position: relative;
 }
 
+.nav-section-buttons {
+    display: flex;
+    gap: 0;
+    list-style: none;
+}
+
 .nav-section-label {
     font-size: 0.85rem;
     font-weight: 700;
@@ -122,21 +129,28 @@ body {
     letter-spacing: 1px;
     color: var(--text-secondary);
     padding: 0.6rem 1.2rem;
-    border-radius: 8px;
     cursor: pointer;
     transition: all var(--transition-normal);
     user-select: none;
     background: rgba(0, 212, 255, 0.05);
-    border: 1px solid transparent;
+    border: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     gap: 0.5rem;
 }
 
+.nav-section-label:first-child {
+    border-radius: 8px 0 0 8px;
+    border-right: none;
+}
+
+.nav-section-label:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
 .nav-section-label:hover {
     color: var(--accent-cyan);
     background: rgba(0, 212, 255, 0.1);
-    border-color: rgba(0, 212, 255, 0.2);
 }
 
 .nav-section-label.active {
@@ -144,18 +158,7 @@ body {
     background: rgba(0, 212, 255, 0.15);
     border-color: var(--accent-blue);
     box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
-}
-
-.nav-section-label::after {
-    content: '▼';
-    font-size: 0.7rem;
-    transition: transform var(--transition-normal);
-    opacity: 0.5;
-}
-
-.nav-section-label.active::after {
-    transform: rotate(180deg);
-    opacity: 1;
+    z-index: 1;
 }
 
 .nav-section-links {
@@ -163,7 +166,8 @@ body {
     list-style: none;
     gap: 0.75rem;
     padding-left: 0.5rem;
-    margin-top: 0.25rem;
+    margin-top: 0.5rem;
+    width: 100%;
 }
 
 .nav-section-links.active {
@@ -171,11 +175,7 @@ body {
 }
 
 .nav-divider {
-    width: 1px;
-    height: 40px;
-    background: linear-gradient(to bottom, transparent, var(--border-color), transparent);
-    margin: 0 0.5rem;
-    align-self: flex-start;
+    display: none;
 }
 
 .nav-link {
