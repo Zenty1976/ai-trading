@@ -470,8 +470,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 print(f"❌ Error clearing data: {e}")
         
         elif self.path.startswith('/api/agent-reasoning/'):
+            agent_name = self.path.split('/')[-1]
             try:
-                agent_name = self.path.split('/')[-1]
                 reasoning_data = get_all_reasoning_for_agent(agent_name)
                 
                 self.send_response(200)
@@ -654,28 +654,29 @@ def update_stock_data_task():
             cwd=str(data_dir)
         )
         
-        for line in process.stdout:
-            line = line.strip()
-            if line:
-                print(line)
-                
-                # Parse progress from output - only count "Successfully fetched" to avoid double counting
-                if 'Successfully fetched' in line:
-                    # Extract symbol from line like "Successfully fetched AAPL data"
-                    parts = line.split()
-                    if len(parts) >= 3:
-                        symbol = parts[2]  # "Successfully" "fetched" "AAPL" "data"
-                        stock_update_state['current_symbol'] = symbol
-                        stock_update_state['current'] += 1
-                        stock_update_state['progress'] = (stock_update_state['current'] / stock_update_state['total']) * 100
-                        stock_update_state['message'] = f'Downloaded {symbol} ({stock_update_state["current"]}/{stock_update_state["total"]})'
-                elif 'Fetching' in line:
-                    # Show which symbol we're currently fetching
-                    parts = line.split()
-                    if len(parts) >= 2:
-                        symbol = parts[1]  # "Fetching" "AAPL" "data..."
-                        stock_update_state['current_symbol'] = symbol
-                        stock_update_state['message'] = f'Fetching {symbol}...'
+        if process.stdout:
+            for line in process.stdout:
+                line = line.strip()
+                if line:
+                    print(line)
+                    
+                    # Parse progress from output - only count "Successfully fetched" to avoid double counting
+                    if 'Successfully fetched' in line:
+                        # Extract symbol from line like "Successfully fetched AAPL data"
+                        parts = line.split()
+                        if len(parts) >= 3:
+                            symbol = parts[2]  # "Successfully" "fetched" "AAPL" "data"
+                            stock_update_state['current_symbol'] = symbol
+                            stock_update_state['current'] += 1
+                            stock_update_state['progress'] = (stock_update_state['current'] / stock_update_state['total']) * 100
+                            stock_update_state['message'] = f'Downloaded {symbol} ({stock_update_state["current"]}/{stock_update_state["total"]})'
+                    elif 'Fetching' in line:
+                        # Show which symbol we're currently fetching
+                        parts = line.split()
+                        if len(parts) >= 2:
+                            symbol = parts[1]  # "Fetching" "AAPL" "data..."
+                            stock_update_state['current_symbol'] = symbol
+                            stock_update_state['message'] = f'Fetching {symbol}...'
         
         process.wait()
         
@@ -736,59 +737,60 @@ def run_analysis_task():
         
         import re
         
-        for line in process.stdout:
-            line = line.strip()
-            if line:
-                print(line)
-                
-                # Parse progress from main.py output
-                # Format: "📊 PROGRESS: 7.7% (1/13) - Model 1/1, Day 1/13 (2024-10-01)"
-                if 'PROGRESS:' in line:
-                    try:
-                        # Extract progress percentage
-                        progress_match = re.search(r'PROGRESS:\s+([\d.]+)%', line)
-                        if progress_match:
-                            analysis_state['progress'] = float(progress_match.group(1))
-                        
-                        # Extract current/total steps
-                        steps_match = re.search(r'\((\d+)/(\d+)\)', line)
-                        if steps_match:
-                            analysis_state['current_step'] = int(steps_match.group(1))
-                            analysis_state['total_steps'] = int(steps_match.group(2))
-                        
-                        # Extract model and day info
-                        model_match = re.search(r'Model\s+\d+/\d+', line)
-                        day_match = re.search(r'Day\s+\d+/\d+', line)
-                        date_match = re.search(r'\((\d{4}-\d{2}-\d{2})\)', line)
-                        
-                        if model_match:
-                            analysis_state['current_model'] = model_match.group(0)
-                        if day_match:
-                            analysis_state['current_day'] = day_match.group(0)
-                        if date_match:
-                            analysis_state['current_day'] += f" ({date_match.group(1)})"
-                    except Exception as parse_error:
-                        print(f"Error parsing progress: {parse_error}")
-                
-                # Parse total training steps info
-                if 'Total training steps:' in line:
-                    try:
-                        steps_match = re.search(r'Total training steps:\s+(\d+)', line)
-                        if steps_match:
-                            analysis_state['total_steps'] = int(steps_match.group(1))
-                    except Exception as parse_error:
-                        print(f"Error parsing total steps: {parse_error}")
-                
-                # Determine log type based on content
-                log_type = 'info'
-                if 'error' in line.lower() or 'fail' in line.lower() or '❌' in line:
-                    log_type = 'error'
-                elif 'success' in line.lower() or 'complete' in line.lower() or '✅' in line:
-                    log_type = 'success'
-                elif 'PROGRESS:' in line or '📊' in line:
-                    log_type = 'success'  # Progress lines in green
-                
-                analysis_state['logs'].append({'message': line, 'type': log_type})
+        if process.stdout:
+            for line in process.stdout:
+                line = line.strip()
+                if line:
+                    print(line)
+                    
+                    # Parse progress from main.py output
+                    # Format: "📊 PROGRESS: 7.7% (1/13) - Model 1/1, Day 1/13 (2024-10-01)"
+                    if 'PROGRESS:' in line:
+                        try:
+                            # Extract progress percentage
+                            progress_match = re.search(r'PROGRESS:\s+([\d.]+)%', line)
+                            if progress_match:
+                                analysis_state['progress'] = float(progress_match.group(1))
+                            
+                            # Extract current/total steps
+                            steps_match = re.search(r'\((\d+)/(\d+)\)', line)
+                            if steps_match:
+                                analysis_state['current_step'] = int(steps_match.group(1))
+                                analysis_state['total_steps'] = int(steps_match.group(2))
+                            
+                            # Extract model and day info
+                            model_match = re.search(r'Model\s+\d+/\d+', line)
+                            day_match = re.search(r'Day\s+\d+/\d+', line)
+                            date_match = re.search(r'\((\d{4}-\d{2}-\d{2})\)', line)
+                            
+                            if model_match:
+                                analysis_state['current_model'] = model_match.group(0)
+                            if day_match:
+                                analysis_state['current_day'] = day_match.group(0)
+                            if date_match:
+                                analysis_state['current_day'] += f" ({date_match.group(1)})"
+                        except Exception as parse_error:
+                            print(f"Error parsing progress: {parse_error}")
+                    
+                    # Parse total training steps info
+                    if 'Total training steps:' in line:
+                        try:
+                            steps_match = re.search(r'Total training steps:\s+(\d+)', line)
+                            if steps_match:
+                                analysis_state['total_steps'] = int(steps_match.group(1))
+                        except Exception as parse_error:
+                            print(f"Error parsing total steps: {parse_error}")
+                    
+                    # Determine log type based on content
+                    log_type = 'info'
+                    if 'error' in line.lower() or 'fail' in line.lower() or '❌' in line:
+                        log_type = 'error'
+                    elif 'success' in line.lower() or 'complete' in line.lower() or '✅' in line:
+                        log_type = 'success'
+                    elif 'PROGRESS:' in line or '📊' in line:
+                        log_type = 'success'  # Progress lines in green
+                    
+                    analysis_state['logs'].append({'message': line, 'type': log_type})
         
         process.wait()
         
