@@ -1,2 +1,5 @@
 {"date": "2024-10-01", "id": 0, "this_action": {"action": "no_trade", "symbol": "", "amount": 0}, "positions": {"CASH": 10000.0}}
 {"date": "2024-10-01", "id": 1, "this_action": {"action": "buy", "symbol": "AAPL", "amount": 40}, "positions": {"CASH": 819.1999999999989, "AAPL": 40}}
+{"date": "2024-10-01", "id": 2, "this_action": {"action": "buy", "symbol": "INTC", "amount": 34}, "positions": {"CASH": 21.559999999998922, "AAPL": 40, "INTC": 34}}
+{"date": "2024-10-02", "id": 3, "this_action": {"action": "no_trade", "symbol": "", "amount": 0}, "positions": {"CASH": 21.559999999998922, "AAPL": 40, "INTC": 34}}
+{"date": "2024-10-03", "id": 4, "this_action": {"action": "no_trade", "symbol": "", "amount": 0}, "positions": {"CASH": 21.559999999998922, "AAPL": 40, "INTC": 34}}
