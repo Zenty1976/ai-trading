@@ -119,10 +119,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Common stock symbols pattern (2-5 uppercase letters)
         const stockPattern = /\b([A-Z]{2,5})\b/g;
         
-        // Pattern for actions
-        const buyPattern = /^[\*\-\•\s]*(BUY|PURCHASE|ACQUIRE|LONG):\s*/i;
-        const sellPattern = /^[\*\-\•\s]*(SELL|SHORT|EXIT|CLOSE):\s*/i;
-        const holdPattern = /^[\*\-\•\s]*(HOLD|KEEP|MAINTAIN):\s*/i;
+        // Pattern for actions - more flexible to catch various formats
+        const buyPattern = /\b(BUY|PURCHASE|ACQUIRE|LONG):\s*/i;
+        const sellPattern = /\b(SELL|SHORT|EXIT|CLOSE):\s*/i;
+        const holdPattern = /\b(HOLD|KEEP|MAINTAIN):\s*/i;
         
         // Price pattern
         const pricePattern = /\$(\d+\.?\d*)/g;
