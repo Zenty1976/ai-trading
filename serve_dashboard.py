@@ -19,6 +19,7 @@ sys.path.insert(0, os.getcwd())
 from tools.reasoning_storage import get_all_reasoning_for_agent
 from tools.price_tools import get_open_prices
 from data.merge_jsonl import all_nasdaq_100_symbols
+from tools.real_trading_ledger import RealTradingLedger
 
 # Configuration
 PORT = 5000
@@ -47,6 +48,9 @@ analysis_state = {
     'current_model': '',
     'current_day': ''
 }
+
+# Initialize Real Trading Ledger (global, shared by all agents)
+real_trading_ledger = RealTradingLedger()
 
 class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -217,6 +221,28 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                                 trades.append(json.loads(line))
                 
                 trades.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
+                self.wfile.write(json.dumps(trades).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        
+        elif self.path == '/api/real-trading/portfolio':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            try:
+                portfolio = real_trading_ledger.get_portfolio()
+                self.wfile.write(json.dumps(portfolio).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        
+        elif self.path == '/api/real-trading/trades':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            try:
+                trades = real_trading_ledger.get_trades()
                 self.wfile.write(json.dumps(trades).encode())
             except Exception as e:
                 error_response = {"error": str(e)}

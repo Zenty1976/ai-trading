@@ -13,22 +13,17 @@ from typing import Dict, List, Optional, Tuple
 
 class RealTradingLedger:
     """
-    Manages Real Trading portfolio with $10,000 starting capital per agent.
+    Manages Real Trading portfolio with $10,000 starting capital (shared across all agents).
     Stores portfolio state in portfolio.json and trade history in trades.jsonl
     """
     
-    def __init__(self, agent_name: str):
+    def __init__(self):
         """
-        Initialize Real Trading Ledger for an agent
-        
-        Args:
-            agent_name: Name of the trading agent
+        Initialize Real Trading Ledger (global, shared by all agents)
         """
-        self.agent_name = agent_name
-        
         # Setup data directories
         base_dir = Path(__file__).resolve().parents[1]
-        self.real_trading_dir = base_dir / "data" / "real_trading" / agent_name
+        self.real_trading_dir = base_dir / "data" / "real_trading"
         self.real_trading_dir.mkdir(parents=True, exist_ok=True)
         
         self.portfolio_file = self.real_trading_dir / "portfolio.json"
@@ -46,10 +41,11 @@ class RealTradingLedger:
                 "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
             self._write_portfolio(initial_portfolio)
-            print(f"✅ Initialized Real Trading portfolio for {self.agent_name} with $10,000")
+            print(f"✅ Initialized Real Trading portfolio with $10,000")
     
     def _write_portfolio(self, portfolio: Dict):
         """Atomically write portfolio to JSON file"""
+        temp_path = None
         try:
             with tempfile.NamedTemporaryFile(
                 mode='w',
@@ -63,7 +59,7 @@ class RealTradingLedger:
             os.replace(temp_path, self.portfolio_file)
         except Exception as e:
             print(f"❌ Error writing portfolio: {e}")
-            if os.path.exists(temp_path):
+            if temp_path and os.path.exists(temp_path):
                 try:
                     os.unlink(temp_path)
                 except:
@@ -160,7 +156,7 @@ class RealTradingLedger:
         else:
             return False, f"Invalid action: {action}"
     
-    def execute_trade(self, action: str, symbol: str, quantity: int, price: float, date: str) -> Dict:
+    def execute_trade(self, action: str, symbol: str, quantity: int, price: float, date: str, agent: str) -> Dict:
         """
         Execute a trade and update portfolio
         
@@ -203,7 +199,7 @@ class RealTradingLedger:
         trade = {
             "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
             "date": date,
-            "agent": self.agent_name,
+            "agent": agent,
             "action": action,
             "symbol": symbol,
             "quantity": quantity,
