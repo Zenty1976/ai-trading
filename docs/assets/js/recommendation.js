@@ -11,6 +11,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     const debugToggle = document.getElementById('debugToggle');
     const debugSection = document.getElementById('debugSection');
     const debugPrompt = document.getElementById('debugPrompt');
+    const responseToggle = document.getElementById('responseToggle');
+    const responseSection = document.getElementById('responseSection');
+    const summaryEmpty = document.getElementById('summaryEmpty');
+    const summaryBuy = document.getElementById('summaryBuy');
+    const summarySell = document.getElementById('summarySell');
+    const summaryHold = document.getElementById('summaryHold');
+    const buyList = document.getElementById('buyList');
+    const sellList = document.getElementById('sellList');
+    const holdList = document.getElementById('holdList');
     
     // Set default date to first day of training period (October 1, 2024)
     dateSelect.value = '2024-10-01';
@@ -19,6 +28,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         const isVisible = debugSection.style.display !== 'none';
         debugSection.style.display = isVisible ? 'none' : 'block';
         debugToggle.querySelector('span').textContent = isVisible ? '▶' : '▼';
+    });
+    
+    responseToggle.addEventListener('click', function() {
+        const isVisible = responseSection.style.display !== 'none';
+        responseSection.style.display = isVisible ? 'none' : 'block';
+        responseToggle.querySelector('span').textContent = isVisible ? '▶' : '▼';
     });
     
     try {
@@ -77,6 +92,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             recommendationText.textContent = data.recommendation;
             debugPrompt.textContent = data.prompt || 'Prompt not available';
             
+            // Parse and display summary
+            displaySummary(data.recommendation);
+            
             showStatus('Recommendation generated successfully!', 'success');
             setTimeout(() => {
                 recommendationStatus.style.display = 'none';
@@ -89,6 +107,169 @@ document.addEventListener('DOMContentLoaded', async function() {
             getRecommendationBtn.textContent = 'Get Recommendation';
         }
     });
+    
+    function parseRecommendation(text) {
+        const buyRecommendations = [];
+        const sellRecommendations = [];
+        const holdRecommendations = [];
+        
+        // Split into lines for parsing
+        const lines = text.split('\n');
+        
+        // Common stock symbols pattern (2-5 uppercase letters)
+        const stockPattern = /\b([A-Z]{2,5})\b/g;
+        
+        // Pattern for actions
+        const buyPattern = /\b(buy|purchase|acquire|long)\b/i;
+        const sellPattern = /\b(sell|short|exit|close)\b/i;
+        const holdPattern = /\b(hold|keep|maintain|no.?trade)\b/i;
+        
+        // Price pattern
+        const pricePattern = /\$(\d+\.?\d*)/g;
+        
+        // Parse each line
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            
+            // Skip empty lines
+            if (!line.trim()) continue;
+            
+            // Check for buy signals
+            if (buyPattern.test(line)) {
+                const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
+                const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
+                
+                if (stocks.length > 0) {
+                    stocks.forEach((stock, idx) => {
+                        // Skip common words that match stock pattern
+                        if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
+                        
+                        const price = prices[idx] || prices[0] || '';
+                        const existingIdx = buyRecommendations.findIndex(r => r.symbol === stock);
+                        if (existingIdx === -1) {
+                            buyRecommendations.push({ 
+                                symbol: stock, 
+                                price: price,
+                                context: line.trim().substring(0, 100)
+                            });
+                        }
+                    });
+                }
+            }
+            
+            // Check for sell signals
+            if (sellPattern.test(line)) {
+                const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
+                const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
+                
+                if (stocks.length > 0) {
+                    stocks.forEach((stock, idx) => {
+                        if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
+                        
+                        const price = prices[idx] || prices[0] || '';
+                        const existingIdx = sellRecommendations.findIndex(r => r.symbol === stock);
+                        if (existingIdx === -1) {
+                            sellRecommendations.push({ 
+                                symbol: stock, 
+                                price: price,
+                                context: line.trim().substring(0, 100)
+                            });
+                        }
+                    });
+                }
+            }
+            
+            // Check for hold signals
+            if (holdPattern.test(line) && !buyPattern.test(line) && !sellPattern.test(line)) {
+                const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
+                
+                if (stocks.length > 0) {
+                    stocks.forEach(stock => {
+                        if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
+                        
+                        const existingIdx = holdRecommendations.findIndex(r => r.symbol === stock);
+                        if (existingIdx === -1) {
+                            holdRecommendations.push({ 
+                                symbol: stock,
+                                context: line.trim().substring(0, 100)
+                            });
+                        }
+                    });
+                }
+            }
+        }
+        
+        return { buyRecommendations, sellRecommendations, holdRecommendations };
+    }
+    
+    function displaySummary(text) {
+        const { buyRecommendations, sellRecommendations, holdRecommendations } = parseRecommendation(text);
+        
+        // Clear previous lists
+        buyList.innerHTML = '';
+        sellList.innerHTML = '';
+        holdList.innerHTML = '';
+        
+        // Show/hide sections based on content
+        const hasAnyRecommendations = buyRecommendations.length > 0 || 
+                                       sellRecommendations.length > 0 || 
+                                       holdRecommendations.length > 0;
+        
+        summaryEmpty.style.display = hasAnyRecommendations ? 'none' : 'block';
+        
+        // Display buy recommendations
+        if (buyRecommendations.length > 0) {
+            summaryBuy.style.display = 'block';
+            buyRecommendations.forEach(rec => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
+                        ${rec.price ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${rec.price}</span>` : ''}
+                    </div>
+                `;
+                buyList.appendChild(li);
+            });
+        } else {
+            summaryBuy.style.display = 'none';
+        }
+        
+        // Display sell recommendations
+        if (sellRecommendations.length > 0) {
+            summarySell.style.display = 'block';
+            sellRecommendations.forEach(rec => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
+                        ${rec.price ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${rec.price}</span>` : ''}
+                    </div>
+                `;
+                sellList.appendChild(li);
+            });
+        } else {
+            summarySell.style.display = 'none';
+        }
+        
+        // Display hold recommendations
+        if (holdRecommendations.length > 0) {
+            summaryHold.style.display = 'block';
+            holdRecommendations.forEach(rec => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(0, 212, 255, 0.1); border-left: 3px solid var(--accent-cyan); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 600; color: var(--accent-cyan);">${rec.symbol}</span>
+                    </div>
+                `;
+                holdList.appendChild(li);
+            });
+        } else {
+            summaryHold.style.display = 'none';
+        }
+    }
     
     function showStatus(message, type) {
         const statusP = recommendationStatus.querySelector('p');
