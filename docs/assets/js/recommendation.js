@@ -132,58 +132,90 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         // Helper function to find reasoning for a specific stock in the full text
         function findReasoningForStock(stock, fullText) {
+            // AI provides reasoning after the recommendation list
             // Look for patterns like:
-            // "AAPL: reasoning here"
-            // "AAPL - reasoning here"
-            // "Apple (AAPL): reasoning here"
-            // Or reasoning on next line after stock mention
+            // "AAPL: reasoning here" or "Apple: reasoning here" in the reasoning section
+            // Or just text that discusses the stock after recommendations
             
             const lines = fullText.split('\n');
-            let foundStockLine = -1;
+            let reasoning = '';
             
-            // First pass: find where this stock is mentioned in a BUY/SELL/HOLD line
+            // Find all lines that mention this stock
+            const stockMentions = [];
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i].trim();
+                
+                // Skip the actual BUY/SELL/HOLD recommendation lines
                 if ((buyPattern.test(line) || sellPattern.test(line) || holdPattern.test(line)) && 
-                    line.includes(stock)) {
-                    foundStockLine = i;
+                    line.match(/\d+\s*shares?/i)) {
+                    continue;
+                }
+                
+                // Look for lines that mention this stock
+                if (line.includes(stock)) {
+                    stockMentions.push({ index: i, line: line });
+                }
+            }
+            
+            // Process stock mentions to find reasoning
+            for (const mention of stockMentions) {
+                const line = mention.line;
+                
+                // Skip very short lines
+                if (line.length < 20) continue;
+                
+                // Try to extract reasoning from the line
+                let extractedReasoning = '';
+                
+                // Pattern 1: "AAPL: reasoning text here"
+                const colonPattern = new RegExp(`${stock}[:\\s-]+(.+)`, 'i');
+                const colonMatch = line.match(colonPattern);
+                if (colonMatch && colonMatch[1]) {
+                    extractedReasoning = colonMatch[1].trim();
+                }
+                
+                // Pattern 2: Just a line that mentions the stock with meaningful text
+                if (!extractedReasoning && line.length > 30) {
+                    // Remove the stock symbol and clean up
+                    extractedReasoning = line.replace(new RegExp(`\\b${stock}\\b`, 'gi'), stock)
+                                            .replace(/^[\*\-\•]\s*/, '')
+                                            .trim();
+                }
+                
+                // Check if this looks like actual reasoning (not just price/quantity info)
+                if (extractedReasoning && 
+                    extractedReasoning.length > 20 &&
+                    !extractedReasoning.match(/^\d+\s*shares?/i) &&
+                    !extractedReasoning.match(/^@?\s*\$\d+/) &&
+                    extractedReasoning.match(/[a-z]{4,}/i)) { // Has meaningful words
+                    reasoning = extractedReasoning;
                     break;
                 }
             }
             
-            if (foundStockLine === -1) return '';
-            
-            // Try to find reasoning in the following lines
-            let reasoning = '';
-            
-            // Check if reasoning is on the same line after the price
-            const sameLine = lines[foundStockLine];
-            const afterPriceMatch = sameLine.match(/\$\d+\.?\d*\s*[-:]\s*(.+)/);
-            if (afterPriceMatch && afterPriceMatch[1] && afterPriceMatch[1].length > 15) {
-                reasoning = afterPriceMatch[1].trim();
-            }
-            
-            // If not found on same line, look in next few lines
-            if (!reasoning && foundStockLine + 1 < lines.length) {
-                for (let i = foundStockLine + 1; i < Math.min(foundStockLine + 5, lines.length); i++) {
-                    const nextLine = lines[i].trim();
+            // If still no reasoning found, look for the stock name in reasoning paragraphs
+            if (!reasoning) {
+                // Look for sections that might be "Reasoning:" or just explanatory paragraphs
+                let inReasoningSection = false;
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
                     
-                    // Stop if we hit another BUY/SELL/HOLD line
-                    if (buyPattern.test(nextLine) || sellPattern.test(nextLine) || holdPattern.test(nextLine)) {
-                        break;
+                    // Check if we're entering a reasoning section
+                    if (line.match(/^(reasoning|rationale|analysis|explanation):/i)) {
+                        inReasoningSection = true;
+                        continue;
                     }
                     
-                    // Skip empty lines
-                    if (!nextLine) continue;
-                    
-                    // Check if this line mentions the stock (could be reasoning for it)
-                    if (nextLine.toLowerCase().includes(stock.toLowerCase()) || 
-                        nextLine.match(/^[\*\-\•]?\s*[A-Z][a-z]/)) {
-                        // Clean up the line
-                        let cleanLine = nextLine.replace(/^[\*\-\•]\s*/, '');
-                        cleanLine = cleanLine.replace(new RegExp(`^${stock}[:\\s-]+`, 'i'), '');
+                    // Look for paragraphs that mention our stock
+                    if (line.length > 40 && line.toLowerCase().includes(stock.toLowerCase())) {
+                        // Skip if it's a recommendation line
+                        if ((buyPattern.test(line) || sellPattern.test(line) || holdPattern.test(line)) && 
+                            line.match(/\d+\s*shares?/i)) {
+                            continue;
+                        }
                         
-                        if (cleanLine.length > 15) {
+                        let cleanLine = line.replace(/^[\*\-\•]\s*/, '').trim();
+                        if (cleanLine.length > 30 && cleanLine.match(/[a-z]{4,}/i)) {
                             reasoning = cleanLine;
                             break;
                         }
@@ -192,8 +224,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
             
             // Limit to reasonable length and add ellipsis
-            if (reasoning.length > 80) {
-                reasoning = reasoning.substring(0, 77) + '...';
+            if (reasoning.length > 85) {
+                reasoning = reasoning.substring(0, 82) + '...';
             }
             
             return reasoning;
