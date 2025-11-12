@@ -95,6 +95,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Parse and display summary
             displaySummary(data.recommendation);
             
+            // Attach event listeners to Confirm buttons (using event delegation)
+            attachConfirmListeners();
+            
             showStatus('Recommendation generated successfully!', 'success');
             setTimeout(() => {
                 recommendationStatus.style.display = 'none';
@@ -376,21 +379,35 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Display sell recommendations
         if (sellRecommendations.length > 0) {
             summarySell.style.display = 'block';
-            sellRecommendations.forEach(rec => {
+            sellRecommendations.forEach((rec, idx) => {
                 const li = document.createElement('li');
                 li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.id = `sell-${rec.symbol}-${idx}`;
                 
-                const quantityText = rec.quantity ? `${rec.quantity} shares` : '';
-                const priceText = rec.price ? rec.price : '';
-                const detailsText = [quantityText, priceText].filter(x => x).join(' @ ');
+                // Calculate total price
+                let detailsText = '';
+                let totalPrice = '';
+                if (rec.quantity && rec.price) {
+                    const priceNum = parseFloat(rec.price.replace('$', ''));
+                    const total = rec.quantity * priceNum;
+                    detailsText = `${rec.quantity} shares @ ${rec.price} = $${total.toFixed(1)}`;
+                    totalPrice = total.toFixed(2);
+                } else if (rec.quantity) {
+                    detailsText = `${rec.quantity} shares`;
+                } else if (rec.price) {
+                    detailsText = rec.price;
+                }
                 
                 li.innerHTML = `
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
                             <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
-                            ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                                <button class="confirm-btn" data-action="sell" data-symbol="${rec.symbol}" data-quantity="${rec.quantity || 0}" data-price="${rec.price || ''}" data-total="${totalPrice}" style="padding: 0.25rem 0.75rem; background: var(--error-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500;">Confirm</button>
+                            </div>
                         </div>
-                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9;">${rec.rationale}</div>` : ''}
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
                     </div>
                 `;
                 sellList.appendChild(li);
@@ -421,6 +438,89 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
         } else {
             summaryHold.style.display = 'none';
+        }
+    }
+    
+    function attachConfirmListeners() {
+        // Use event delegation - attach listener to parent containers
+        document.querySelectorAll('.confirm-btn').forEach(btn => {
+            btn.removeEventListener('click', handleConfirmClick);  // Remove old listeners
+            btn.addEventListener('click', handleConfirmClick);
+        });
+    }
+    
+    async function handleConfirmClick(e) {
+        const btn = e.target;
+        const action = btn.dataset.action;
+        const symbol = btn.dataset.symbol;
+        const quantity = parseInt(btn.dataset.quantity) || 0;
+        const price = btn.dataset.price;
+        const total = btn.dataset.total;
+        
+        // If no price is provided, prompt user to enter it
+        let finalPrice = price;
+        if (!price || price === '' || price === '$') {
+            const userInput = prompt(`Enter current price for ${symbol}:`);
+            if (!userInput) return;  // User cancelled
+            finalPrice = `$${parseFloat(userInput).toFixed(2)}`;
+        }
+        
+        // Confirm with user
+        const confirmMessage = `Confirm ${action.toUpperCase()}: ${quantity} shares of ${symbol} @ ${finalPrice}?`;
+        if (!confirm(confirmMessage)) return;
+        
+        // Execute the trade
+        const agent = agentSelect.value;
+        const date = dateSelect.value;
+        
+        await executeTrade(agent, action, symbol, quantity, finalPrice, date, btn);
+    }
+    
+    async function executeTrade(agent, action, symbol, quantity, price, date, btn) {
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Executing...';
+        
+        try {
+            // Parse price (remove $ sign)
+            const priceNum = parseFloat(price.replace('$', ''));
+            
+            const response = await fetch('/api/real-trading/execute', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    agent: agent,
+                    action: action,
+                    symbol: symbol,
+                    quantity: quantity,
+                    price: priceNum,
+                    date: date
+                }),
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to execute trade');
+            }
+            
+            const data = await response.json();
+            
+            // Update button to show success
+            btn.textContent = '✓ Executed';
+            btn.style.background = '#666';
+            btn.style.cursor = 'default';
+            
+            showStatus(`Trade executed successfully: ${action.toUpperCase()} ${quantity} ${symbol} @ $${priceNum}`, 'success');
+            
+            console.log('Trade executed:', data.trade);
+            
+        } catch (error) {
+            console.error('Error executing trade:', error);
+            showStatus(`Error: ${error.message}`, 'error');
+            btn.disabled = false;
+            btn.textContent = originalText;
         }
     }
     
