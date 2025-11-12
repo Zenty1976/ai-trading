@@ -130,9 +130,48 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Quantity pattern - looks for numbers before or after stock symbols
         const quantityPattern = /(\d+)\s*(shares?|stocks?|units?)?/gi;
         
+        // Helper function to extract rationale from line
+        function extractRationale(line, nextLine) {
+            // Try to extract text after the stock symbol, price, quantity
+            // Look for patterns like "- reason here" or "because..." or just text after the ticker
+            let rationale = line;
+            
+            // Remove common prefixes
+            rationale = rationale.replace(/^[\*\-\•]\s*/, '');
+            rationale = rationale.replace(/^(BUY|SELL|HOLD):\s*/i, '');
+            
+            // Try to find the reasoning part (after the stock/price/quantity info)
+            const afterTickerMatch = rationale.match(/[A-Z]{2,5}.*?(?:shares?|@|\$\d+).*?[-:]\s*(.+)/i);
+            if (afterTickerMatch && afterTickerMatch[1]) {
+                rationale = afterTickerMatch[1].trim();
+            } else {
+                // Look for text after first dash or colon
+                const dashMatch = rationale.match(/[-:]\s*(.+)/);
+                if (dashMatch && dashMatch[1] && !dashMatch[1].match(/^\d+/)) {
+                    rationale = dashMatch[1].trim();
+                }
+            }
+            
+            // If no good rationale found in current line, check next line
+            if ((!rationale || rationale.length < 20) && nextLine && nextLine.trim() && !nextLine.match(/^(BUY|SELL|HOLD):/i)) {
+                const nextTrimmed = nextLine.trim().replace(/^[\*\-\•]\s*/, '');
+                if (nextTrimmed.length > 10) {
+                    rationale = nextTrimmed;
+                }
+            }
+            
+            // Limit to reasonable length and add ellipsis
+            if (rationale.length > 80) {
+                rationale = rationale.substring(0, 77) + '...';
+            }
+            
+            return rationale || 'Market conditions favorable';
+        }
+        
         // Parse each line
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
+            const nextLine = i < lines.length - 1 ? lines[i + 1] : '';
             
             // Skip empty lines
             if (!line.trim()) continue;
@@ -150,13 +189,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                         
                         const price = prices[idx] || prices[0] || '';
                         const quantity = quantities[idx] || quantities[0] || null;
+                        const rationale = extractRationale(line, nextLine);
                         const existingIdx = buyRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             buyRecommendations.push({ 
                                 symbol: stock, 
                                 price: price,
                                 quantity: quantity,
-                                context: line.trim().substring(0, 100)
+                                rationale: rationale
                             });
                         }
                     });
@@ -175,13 +215,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                         
                         const price = prices[idx] || prices[0] || '';
                         const quantity = quantities[idx] || quantities[0] || null;
+                        const rationale = extractRationale(line, nextLine);
                         const existingIdx = sellRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             sellRecommendations.push({ 
                                 symbol: stock, 
                                 price: price,
                                 quantity: quantity,
-                                context: line.trim().substring(0, 100)
+                                rationale: rationale
                             });
                         }
                     });
@@ -198,12 +239,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                         if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
                         
                         const quantity = quantities[idx] || quantities[0] || null;
+                        const rationale = extractRationale(line, nextLine);
                         const existingIdx = holdRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             holdRecommendations.push({ 
                                 symbol: stock,
                                 quantity: quantity,
-                                context: line.trim().substring(0, 100)
+                                rationale: rationale
                             });
                         }
                     });
@@ -241,9 +283,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const detailsText = [quantityText, priceText].filter(x => x).join(' @ ');
                 
                 li.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
-                        ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
+                            ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                        </div>
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9;">${rec.rationale}</div>` : ''}
                     </div>
                 `;
                 buyList.appendChild(li);
@@ -264,9 +309,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const detailsText = [quantityText, priceText].filter(x => x).join(' @ ');
                 
                 li.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
-                        ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
+                            ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                        </div>
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9;">${rec.rationale}</div>` : ''}
                     </div>
                 `;
                 sellList.appendChild(li);
@@ -285,9 +333,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const quantityText = rec.quantity ? `${rec.quantity} shares` : '';
                 
                 li.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-weight: 600; color: var(--accent-cyan);">${rec.symbol}</span>
-                        ${quantityText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${quantityText}</span>` : ''}
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--accent-cyan);">${rec.symbol}</span>
+                            ${quantityText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${quantityText}</span>` : ''}
+                        </div>
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9;">${rec.rationale}</div>` : ''}
                     </div>
                 `;
                 holdList.appendChild(li);
