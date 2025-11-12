@@ -1,0 +1,394 @@
+// Real Trading Performance Chart
+let chartInstance = null;
+let isLogScale = false;
+
+// Initialize the page
+async function init() {
+    showLoading();
+
+    try {
+        // Load Real Trading data
+        const portfolioData = await loadRealTradingData();
+        
+        // Load QQQ benchmark data aligned with portfolio timeline
+        const portfolioStartDate = portfolioData.history[0].date;
+        const portfolioEndDate = portfolioData.history[portfolioData.history.length - 1].date;
+        const qqqData = await loadQQQData(portfolioStartDate, portfolioEndDate);
+        
+        // Update statistics
+        updateStats(portfolioData);
+        
+        // Create chart with both Real Trading and QQQ
+        createChart(portfolioData, qqqData);
+        
+        // Setup event listeners
+        setupEventListeners();
+        
+    } catch (error) {
+        console.error('Error initializing performance chart:', error);
+        document.getElementById('performanceChart').parentElement.innerHTML = 
+            '<div style="text-align: center; padding: 60px; color: #6c757d;">' +
+            '<p style="font-size: 18px; margin-bottom: 10px;">⚠️ Error loading data</p>' +
+            '<p>' + error.message + '</p>' +
+            '</div>';
+    } finally {
+        hideLoading();
+    }
+}
+
+// Load Real Trading portfolio and calculate value over time
+async function loadRealTradingData() {
+    const [portfolio, trades] = await Promise.all([
+        fetch('/api/real-trading/portfolio').then(r => r.json()),
+        fetch('/api/real-trading/trades').then(r => r.json())
+    ]);
+    
+    if (!trades || trades.length === 0) {
+        // No trades yet - just show starting capital
+        return {
+            history: [{
+                date: new Date().toISOString().split('T')[0],
+                value: 10000
+            }],
+            currentValue: 10000,
+            return: 0,
+            totalTrades: 0,
+            cash: 10000,
+            holdings: {}
+        };
+    }
+    
+    // Sort trades by timestamp to ensure correct execution order
+    trades.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    
+    // Calculate portfolio value over time
+    const history = [];
+    let cash = 10000;
+    let holdings = {};
+    
+    // Get all unique symbols from trades
+    const symbols = [...new Set(trades.map(t => t.symbol))];
+    
+    // Pre-load all price data at once
+    const priceCache = {};
+    await Promise.all(symbols.map(async (symbol) => {
+        try {
+            const response = await fetch(`/data/daily_prices_${symbol}.json`);
+            if (response.ok) {
+                priceCache[symbol] = await response.json();
+            } else {
+                console.warn(`No price data for ${symbol}`);
+                priceCache[symbol] = {};
+            }
+        } catch (err) {
+            console.warn(`Could not load prices for ${symbol}`);
+            priceCache[symbol] = {};
+        }
+    }));
+    
+    // Helper to get price with carry-forward logic
+    const lastKnownPrices = {};
+    
+    function getPrice(symbol, date) {
+        const prices = priceCache[symbol];
+        if (!prices) return null;
+        
+        // Try to get price for this exact date
+        const exactPrice = prices[date]?.open || prices[date]?.close;
+        if (exactPrice) {
+            lastKnownPrices[symbol] = exactPrice;
+            return exactPrice;
+        }
+        
+        // If no price for this date (weekend/holiday), use last known price
+        return lastKnownPrices[symbol] || null;
+    }
+    
+    // Get unique dates from trades
+    const tradeDates = [...new Set(trades.map(t => t.date))].sort();
+    
+    // Get all dates from first trade to today
+    const startDate = new Date(tradeDates[0]);
+    const endDate = new Date();
+    const allDates = [];
+    
+    for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+        allDates.push(d.toISOString().split('T')[0]);
+    }
+    
+    // Process each date
+    for (const date of allDates) {
+        // Apply all trades for this date (already sorted by timestamp)
+        const todayTrades = trades.filter(t => t.date === date);
+        
+        for (const trade of todayTrades) {
+            if (trade.action === 'buy') {
+                cash -= trade.price * trade.quantity;
+                holdings[trade.symbol] = (holdings[trade.symbol] || 0) + trade.quantity;
+            } else if (trade.action === 'sell') {
+                cash += trade.price * trade.quantity;
+                holdings[trade.symbol] = (holdings[trade.symbol] || 0) - trade.quantity;
+                if (holdings[trade.symbol] <= 0) {
+                    delete holdings[trade.symbol];
+                }
+            }
+        }
+        
+        // Calculate total value (cash + holdings with carry-forward prices)
+        let holdingsValue = 0;
+        
+        for (const [symbol, quantity] of Object.entries(holdings)) {
+            const price = getPrice(symbol, date);
+            if (price) {
+                holdingsValue += price * quantity;
+            }
+        }
+        
+        const totalValue = cash + holdingsValue;
+        
+        history.push({
+            date: date,
+            value: totalValue,
+            cash: cash,
+            holdingsValue: holdingsValue
+        });
+    }
+    
+    const currentValue = history[history.length - 1].value;
+    const returnPercent = ((currentValue - 10000) / 10000) * 100;
+    
+    return {
+        history: history,
+        currentValue: currentValue,
+        return: returnPercent,
+        totalTrades: trades.length,
+        cash: cash,
+        holdings: holdings
+    };
+}
+
+// Load QQQ benchmark data aligned with portfolio timeline
+async function loadQQQData(portfolioStartDate, portfolioEndDate) {
+    try {
+        const response = await fetch('/data/Adaily_prices_QQQ.json');
+        if (!response.ok) {
+            throw new Error('QQQ data not found');
+        }
+        
+        const prices = await response.json();
+        const allDates = Object.keys(prices).sort();
+        
+        if (allDates.length === 0) {
+            throw new Error('No QQQ data available');
+        }
+        
+        // Filter QQQ dates to match portfolio timeline
+        const filteredDates = allDates.filter(date => 
+            date >= portfolioStartDate && date <= portfolioEndDate
+        );
+        
+        if (filteredDates.length === 0) {
+            console.warn(`No QQQ data for portfolio period ${portfolioStartDate} to ${portfolioEndDate}`);
+            return null;
+        }
+        
+        // Find the starting price (use portfolio start date or closest available)
+        let startPrice = null;
+        for (const date of filteredDates) {
+            if (date >= portfolioStartDate) {
+                startPrice = prices[date].open || prices[date].close;
+                break;
+            }
+        }
+        
+        if (!startPrice) {
+            console.warn('Could not find QQQ start price for portfolio timeline');
+            return null;
+        }
+        
+        // Normalize to start at $10,000 on portfolio start date
+        const history = filteredDates.map(date => {
+            const price = prices[date].open || prices[date].close;
+            const value = (price / startPrice) * 10000;
+            return { date, value };
+        });
+        
+        const currentValue = history[history.length - 1].value;
+        const returnPercent = ((currentValue - 10000) / 10000) * 100;
+        
+        return {
+            history: history,
+            currentValue: currentValue,
+            return: returnPercent
+        };
+    } catch (error) {
+        console.warn('Could not load QQQ data:', error);
+        return null;
+    }
+}
+
+// Update statistics cards
+function updateStats(portfolioData) {
+    document.getElementById('portfolio-value').textContent = 
+        '$' + portfolioData.currentValue.toFixed(2);
+    
+    const returnEl = document.getElementById('total-return');
+    returnEl.textContent = portfolioData.return.toFixed(2) + '%';
+    returnEl.style.color = portfolioData.return >= 0 ? 'var(--success-color)' : 'var(--error-color)';
+    
+    document.getElementById('total-trades').textContent = portfolioData.totalTrades;
+    document.getElementById('cash-available').textContent = '$' + portfolioData.cash.toFixed(2);
+}
+
+// Create the performance chart
+function createChart(portfolioData, qqqData) {
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    
+    // Prepare datasets
+    const datasets = [];
+    
+    // Real Trading Portfolio
+    datasets.push({
+        label: 'Real Trading Portfolio',
+        data: portfolioData.history.map(h => ({ x: h.date, y: h.value })),
+        borderColor: '#00ffcc',
+        backgroundColor: 'rgba(0, 255, 204, 0.1)',
+        borderWidth: 3,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        tension: 0.1,
+        fill: true
+    });
+    
+    // QQQ Benchmark (if available)
+    if (qqqData) {
+        datasets.push({
+            label: 'QQQ (Market Benchmark)',
+            data: qqqData.history.map(h => ({ x: h.date, y: h.value })),
+            borderColor: '#888888',
+            backgroundColor: 'rgba(136, 136, 136, 0.05)',
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 6,
+            tension: 0.1,
+            fill: false,
+            borderDash: [5, 5]
+        });
+    }
+    
+    // Create chart
+    chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        color: '#ffffff',
+                        font: {
+                            size: 14,
+                            weight: '500'
+                        },
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(26, 34, 56, 0.95)',
+                    titleColor: '#00ffcc',
+                    bodyColor: '#ffffff',
+                    borderColor: '#2d3748',
+                    borderWidth: 1,
+                    padding: 12,
+                    displayColors: true,
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.parsed.y;
+                            const initialValue = 10000;
+                            const returnPercent = ((value - initialValue) / initialValue * 100).toFixed(2);
+                            return `${context.dataset.label}: $${value.toFixed(2)} (${returnPercent}%)`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'time',
+                    time: {
+                        unit: 'day',
+                        displayFormats: {
+                            day: 'MMM d'
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)',
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: '#a0aec0',
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                y: {
+                    type: isLogScale ? 'logarithmic' : 'linear',
+                    beginAtZero: false,
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)',
+                        drawBorder: false
+                    },
+                    ticks: {
+                        color: '#a0aec0',
+                        font: {
+                            size: 12
+                        },
+                        callback: function(value) {
+                            return '$' + value.toFixed(0);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Setup event listeners
+function setupEventListeners() {
+    const toggleLogBtn = document.getElementById('toggle-log');
+    
+    if (toggleLogBtn) {
+        toggleLogBtn.addEventListener('click', () => {
+            isLogScale = !isLogScale;
+            toggleLogBtn.textContent = isLogScale ? 'Logarithmic Scale' : 'Linear Scale';
+            
+            if (chartInstance) {
+                chartInstance.options.scales.y.type = isLogScale ? 'logarithmic' : 'linear';
+                chartInstance.update();
+            }
+        });
+    }
+}
+
+// Show loading overlay
+function showLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'flex';
+}
+
+// Hide loading overlay
+function hideLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'none';
+}
+
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', init);

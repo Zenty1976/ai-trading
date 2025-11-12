@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Real Trading - AI Trader</title>
+    <title>Performance Overview - AI Trader</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <nav class="navbar">
@@ -27,7 +28,7 @@
                     <li><a href="settings.html" class="nav-link">Settings</a></li>
                 </ul>
                 <ul class="nav-section-links" data-section="real-trading">
-                    <li><a href="real-trading.html" class="nav-link active">Dashboard</a></li>
+                    <li><a href="real-trading.html" class="nav-link active">Performance Overview</a></li>
                     <li><a href="trade-history.html" class="nav-link">Trade History</a></li>
                     <li><a href="recommendation.html" class="nav-link">AI Recommendation</a></li>
                 </ul>
@@ -37,27 +38,47 @@
 
     <main class="container">
         <header class="page-header">
-            <h2>Real Trading Dashboard</h2>
-            <p class="subtitle">Live trading with real market data</p>
+            <h2>Performance Overview</h2>
+            <p class="subtitle">Real Trading portfolio performance vs. market benchmark</p>
         </header>
 
-        <section class="coming-soon-section" style="text-align: center; padding: 4rem 2rem;">
-            <div class="coming-soon-icon" style="font-size: 4rem; margin-bottom: 1rem;">🚀</div>
-            <h3 style="font-size: 2rem; margin-bottom: 1rem; color: var(--accent-cyan);">Coming Soon</h3>
-            <p style="font-size: 1.2rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto;">
-                Real Trading funktionalitet er under udvikling. Her vil du snart kunne se dine rigtige aktiehandler og live markedsdata.
-            </p>
-            <div style="margin-top: 2rem; padding: 2rem; background: var(--card-bg); border-radius: 12px; max-width: 800px; margin-left: auto; margin-right: auto;">
-                <h4 style="color: var(--accent-blue); margin-bottom: 1rem;">Planlagte Features:</h4>
-                <ul style="list-style: none; padding: 0; text-align: left; color: var(--text-secondary);">
-                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">📊 Live porteføljeoversigt</li>
-                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">💹 Realtids aktiekurser</li>
-                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">📈 Trading historik</li>
-                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">🤖 AI-assisteret trading</li>
-                    <li style="padding: 0.5rem 0;">⚡ Automatiserede handler</li>
-                </ul>
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Portfolio Value</div>
+                <div class="stat-value" id="portfolio-value">$10,000.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Return</div>
+                <div class="stat-value" id="total-return">0.00%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Trades</div>
+                <div class="stat-value" id="total-trades">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Cash Available</div>
+                <div class="stat-value" id="cash-available">$10,000.00</div>
             </div>
         </section>
+
+        <section class="chart-section">
+            <div class="chart-card hero">
+                <div class="chart-header">
+                    <h3>Portfolio Value Over Time</h3>
+                    <div class="chart-controls">
+                        <button class="btn-secondary" id="toggle-log">Linear Scale</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <p>Loading performance data...</p>
+        </div>
     </main>
 
     <footer class="footer">
@@ -66,5 +87,6 @@
 
     <script src="assets/js/navigation.js"></script>
     <script src="assets/js/training-status.js"></script>
+    <script src="assets/js/real-trading-chart.js"></script>
 </body>
 </html>
