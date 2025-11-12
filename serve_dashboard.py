@@ -597,12 +597,13 @@ Be concise but thorough. Make sure every recommendation includes a specific quan
                 recommendation = response_text.choices[0].message.content
                 
                 # Save reasoning for future Real Trading recommendations
-                save_real_trading_reasoning(
-                    agent.lower().replace(' ', '-'),
-                    date,
-                    recommendation,
-                    reasoning_summary=recommendation[:500]  # Save first 500 chars as summary
-                )
+                if recommendation:
+                    save_real_trading_reasoning(
+                        agent.lower().replace(' ', '-'),
+                        date,
+                        recommendation,
+                        reasoning_summary=recommendation[:500]  # Save first 500 chars as summary
+                    )
                 
                 print(f"✅ Generated recommendation for {agent}")
                 

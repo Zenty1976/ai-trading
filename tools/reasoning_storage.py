@@ -64,6 +64,8 @@ def save_agent_reasoning(
     
     try:
         existing_records = []
+        temp_path = None
+        
         if reasoning_file.exists():
             with open(reasoning_file, "r", encoding="utf-8") as f:
                 for line_num, line in enumerate(f, 1):
@@ -97,7 +99,7 @@ def save_agent_reasoning(
         print(f"✅ Saved reasoning for {agent_name} on {trade_date} to {reasoning_file}")
     except Exception as e:
         print(f"❌ Error saving reasoning: {e}")
-        if 'temp_path' in locals() and os.path.exists(temp_path):
+        if temp_path and os.path.exists(temp_path):
             try:
                 os.unlink(temp_path)
             except:
