@@ -120,9 +120,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         const stockPattern = /\b([A-Z]{2,5})\b/g;
         
         // Pattern for actions
-        const buyPattern = /\b(buy|purchase|acquire|long)\b/i;
-        const sellPattern = /\b(sell|short|exit|close)\b/i;
-        const holdPattern = /\b(hold|keep|maintain|no.?trade)\b/i;
+        const buyPattern = /^[\*\-\•\s]*(BUY|PURCHASE|ACQUIRE|LONG):\s*/i;
+        const sellPattern = /^[\*\-\•\s]*(SELL|SHORT|EXIT|CLOSE):\s*/i;
+        const holdPattern = /^[\*\-\•\s]*(HOLD|KEEP|MAINTAIN):\s*/i;
         
         // Price pattern
         const pricePattern = /\$(\d+\.?\d*)/g;
@@ -130,48 +130,78 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Quantity pattern - looks for numbers before or after stock symbols
         const quantityPattern = /(\d+)\s*(shares?|stocks?|units?)?/gi;
         
-        // Helper function to extract rationale from line
-        function extractRationale(line, nextLine) {
-            // Try to extract text after the stock symbol, price, quantity
-            // Look for patterns like "- reason here" or "because..." or just text after the ticker
-            let rationale = line;
+        // Helper function to find reasoning for a specific stock in the full text
+        function findReasoningForStock(stock, fullText) {
+            // Look for patterns like:
+            // "AAPL: reasoning here"
+            // "AAPL - reasoning here"
+            // "Apple (AAPL): reasoning here"
+            // Or reasoning on next line after stock mention
             
-            // Remove common prefixes
-            rationale = rationale.replace(/^[\*\-\•]\s*/, '');
-            rationale = rationale.replace(/^(BUY|SELL|HOLD):\s*/i, '');
+            const lines = fullText.split('\n');
+            let foundStockLine = -1;
             
-            // Try to find the reasoning part (after the stock/price/quantity info)
-            const afterTickerMatch = rationale.match(/[A-Z]{2,5}.*?(?:shares?|@|\$\d+).*?[-:]\s*(.+)/i);
-            if (afterTickerMatch && afterTickerMatch[1]) {
-                rationale = afterTickerMatch[1].trim();
-            } else {
-                // Look for text after first dash or colon
-                const dashMatch = rationale.match(/[-:]\s*(.+)/);
-                if (dashMatch && dashMatch[1] && !dashMatch[1].match(/^\d+/)) {
-                    rationale = dashMatch[1].trim();
+            // First pass: find where this stock is mentioned in a BUY/SELL/HOLD line
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if ((buyPattern.test(line) || sellPattern.test(line) || holdPattern.test(line)) && 
+                    line.includes(stock)) {
+                    foundStockLine = i;
+                    break;
                 }
             }
             
-            // If no good rationale found in current line, check next line
-            if ((!rationale || rationale.length < 20) && nextLine && nextLine.trim() && !nextLine.match(/^(BUY|SELL|HOLD):/i)) {
-                const nextTrimmed = nextLine.trim().replace(/^[\*\-\•]\s*/, '');
-                if (nextTrimmed.length > 10) {
-                    rationale = nextTrimmed;
+            if (foundStockLine === -1) return '';
+            
+            // Try to find reasoning in the following lines
+            let reasoning = '';
+            
+            // Check if reasoning is on the same line after the price
+            const sameLine = lines[foundStockLine];
+            const afterPriceMatch = sameLine.match(/\$\d+\.?\d*\s*[-:]\s*(.+)/);
+            if (afterPriceMatch && afterPriceMatch[1] && afterPriceMatch[1].length > 15) {
+                reasoning = afterPriceMatch[1].trim();
+            }
+            
+            // If not found on same line, look in next few lines
+            if (!reasoning && foundStockLine + 1 < lines.length) {
+                for (let i = foundStockLine + 1; i < Math.min(foundStockLine + 5, lines.length); i++) {
+                    const nextLine = lines[i].trim();
+                    
+                    // Stop if we hit another BUY/SELL/HOLD line
+                    if (buyPattern.test(nextLine) || sellPattern.test(nextLine) || holdPattern.test(nextLine)) {
+                        break;
+                    }
+                    
+                    // Skip empty lines
+                    if (!nextLine) continue;
+                    
+                    // Check if this line mentions the stock (could be reasoning for it)
+                    if (nextLine.toLowerCase().includes(stock.toLowerCase()) || 
+                        nextLine.match(/^[\*\-\•]?\s*[A-Z][a-z]/)) {
+                        // Clean up the line
+                        let cleanLine = nextLine.replace(/^[\*\-\•]\s*/, '');
+                        cleanLine = cleanLine.replace(new RegExp(`^${stock}[:\\s-]+`, 'i'), '');
+                        
+                        if (cleanLine.length > 15) {
+                            reasoning = cleanLine;
+                            break;
+                        }
+                    }
                 }
             }
             
             // Limit to reasonable length and add ellipsis
-            if (rationale.length > 80) {
-                rationale = rationale.substring(0, 77) + '...';
+            if (reasoning.length > 80) {
+                reasoning = reasoning.substring(0, 77) + '...';
             }
             
-            return rationale || 'Market conditions favorable';
+            return reasoning;
         }
         
-        // Parse each line
+        // Parse each line to find recommendations
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
-            const nextLine = i < lines.length - 1 ? lines[i + 1] : '';
             
             // Skip empty lines
             if (!line.trim()) continue;
@@ -189,14 +219,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                         
                         const price = prices[idx] || prices[0] || '';
                         const quantity = quantities[idx] || quantities[0] || null;
-                        const rationale = extractRationale(line, nextLine);
+                        const rationale = findReasoningForStock(stock, text);
                         const existingIdx = buyRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             buyRecommendations.push({ 
                                 symbol: stock, 
                                 price: price,
                                 quantity: quantity,
-                                rationale: rationale
+                                rationale: rationale || 'Market conditions favorable'
                             });
                         }
                     });
@@ -215,14 +245,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                         
                         const price = prices[idx] || prices[0] || '';
                         const quantity = quantities[idx] || quantities[0] || null;
-                        const rationale = extractRationale(line, nextLine);
+                        const rationale = findReasoningForStock(stock, text);
                         const existingIdx = sellRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             sellRecommendations.push({ 
                                 symbol: stock, 
                                 price: price,
                                 quantity: quantity,
-                                rationale: rationale
+                                rationale: rationale || 'Market conditions suggest exit'
                             });
                         }
                     });
@@ -230,7 +260,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
             
             // Check for hold signals
-            if (holdPattern.test(line) && !buyPattern.test(line) && !sellPattern.test(line)) {
+            if (holdPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
                 const quantities = [...line.matchAll(quantityPattern)].map(m => parseInt(m[1]));
                 
@@ -239,13 +269,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                         if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
                         
                         const quantity = quantities[idx] || quantities[0] || null;
-                        const rationale = extractRationale(line, nextLine);
+                        const rationale = findReasoningForStock(stock, text);
                         const existingIdx = holdRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             holdRecommendations.push({ 
                                 symbol: stock,
                                 quantity: quantity,
-                                rationale: rationale
+                                rationale: rationale || 'Maintaining current position'
                             });
                         }
                     });
