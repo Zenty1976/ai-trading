@@ -530,13 +530,16 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                             last_position = json.loads(lines[-1])
                             current_positions = last_position.get('positions', {'CASH': 10000})
                 
-                reasoning_data = get_all_reasoning_for_agent(agent.lower().replace(' ', '-'))
+                # Get combined reasoning from training AND real trading
+                from tools.reasoning_storage import get_combined_reasoning_for_agent, save_real_trading_reasoning
+                reasoning_data = get_combined_reasoning_for_agent(agent.lower().replace(' ', '-'), date)
                 
                 import openai
                 openai_client = openai.OpenAI()
                 
+                # Format reasoning context with source labels
                 reasoning_context = "\n".join([
-                    f"Date {r['date']}: {r.get('reasoning_summary', r.get('final_decision', 'No reasoning available'))}"
+                    f"Date {r['date']} ({r.get('source', 'training')}): {r.get('reasoning_summary', 'No reasoning available')}"
                     for r in reasoning_data[-10:]
                 ]) if reasoning_data else "No previous reasoning available."
                 
@@ -592,6 +595,14 @@ Be concise but thorough. Make sure every recommendation includes a specific quan
                 )
                 
                 recommendation = response_text.choices[0].message.content
+                
+                # Save reasoning for future Real Trading recommendations
+                save_real_trading_reasoning(
+                    agent.lower().replace(' ', '-'),
+                    date,
+                    recommendation,
+                    reasoning_summary=recommendation[:500]  # Save first 500 chars as summary
+                )
                 
                 print(f"✅ Generated recommendation for {agent}")
                 

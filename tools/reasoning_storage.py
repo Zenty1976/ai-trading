@@ -229,3 +229,163 @@ def get_all_reasoning_for_agent(agent_name: str) -> List[Dict]:
     except Exception as e:
         print(f"❌ Error fetching all reasoning: {e}")
         return []
+
+def save_real_trading_reasoning(
+    agent_name: str,
+    trade_date: str,
+    recommendation: str,
+    reasoning_summary: str = ""
+) -> None:
+    """
+    Save Real Trading recommendation reasoning to JSONL file
+    
+    Args:
+        agent_name: Name of the agent (e.g., 'gpt-4o')
+        trade_date: Trading date (YYYY-MM-DD)
+        recommendation: Full AI recommendation text
+        reasoning_summary: Optional summary (defaults to recommendation)
+    """
+    try:
+        agent_name = _sanitize_agent_name(agent_name)
+    except ValueError as e:
+        print(f"❌ Invalid agent name for real trading reasoning: {e}")
+        return
+    
+    base_dir = Path(__file__).resolve().parents[1]
+    reasoning_dir = base_dir / "data" / "agent_data" / agent_name / "real_trading_reasoning"
+    reasoning_file = reasoning_dir / "reasoning.jsonl"
+    
+    reasoning_dir.mkdir(parents=True, exist_ok=True)
+    
+    record = {
+        'date': trade_date,
+        'reasoning_summary': reasoning_summary or recommendation,
+        'recommendation': recommendation,
+        'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    }
+    
+    # Check if reasoning for this date already exists
+    existing_dates = set()
+    if reasoning_file.exists():
+        try:
+            with open(reasoning_file, "r", encoding="utf-8") as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    try:
+                        existing = json.loads(line)
+                        existing_dates.add(existing.get('date', ''))
+                    except json.JSONDecodeError:
+                        continue
+        except Exception as e:
+            print(f"⚠️  Error reading existing real trading reasoning: {e}")
+    
+    # Only append if this date doesn't exist yet
+    if trade_date not in existing_dates:
+        try:
+            with open(reasoning_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(record) + "\n")
+            print(f"✅ Saved real trading reasoning for {agent_name} on {trade_date}")
+        except Exception as e:
+            print(f"❌ Error saving real trading reasoning: {e}")
+    else:
+        print(f"ℹ️  Real trading reasoning for {trade_date} already exists, skipping")
+
+def get_real_trading_reasoning(agent_name: str) -> List[Dict]:
+    """
+    Get all Real Trading reasoning history for an agent
+    
+    Args:
+        agent_name: Name of the agent
+    
+    Returns:
+        List of real trading reasoning records, sorted by date ascending
+    """
+    try:
+        agent_name = _sanitize_agent_name(agent_name)
+    except ValueError as e:
+        print(f"❌ Invalid agent name: {e}")
+        return []
+    
+    base_dir = Path(__file__).resolve().parents[1]
+    reasoning_file = base_dir / "data" / "agent_data" / agent_name / "real_trading_reasoning" / "reasoning.jsonl"
+    
+    if not reasoning_file.exists():
+        return []
+    
+    try:
+        records = []
+        with open(reasoning_file, "r", encoding="utf-8") as f:
+            for line_num, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                    records.append({
+                        'date': record.get('date', ''),
+                        'reasoning_summary': record.get('reasoning_summary', ''),
+                        'recommendation': record.get('recommendation', ''),
+                        'created_at': record.get('created_at', '')
+                    })
+                except json.JSONDecodeError as e:
+                    print(f"⚠️  Skipping malformed line {line_num} in real trading reasoning: {e}")
+                    continue
+        
+        # Sort by date ascending (oldest first)
+        records.sort(key=lambda x: x['date'])
+        
+        return records
+    except Exception as e:
+        print(f"❌ Error fetching real trading reasoning: {e}")
+        return []
+
+def get_combined_reasoning_for_agent(agent_name: str, current_date: str) -> List[Dict]:
+    """
+    Get combined reasoning from both training and Real Trading
+    
+    For Real Trading recommendations, this includes:
+    - All training reasoning (from reasoning.jsonl)
+    - All Real Trading reasoning BEFORE current_date (from real_trading_reasoning.jsonl)
+    
+    Args:
+        agent_name: Name of the agent
+        current_date: Current date for the recommendation (YYYY-MM-DD)
+    
+    Returns:
+        List of combined reasoning records, sorted by date ascending
+    """
+    # Get training reasoning
+    training_reasoning = get_all_reasoning_for_agent(agent_name)
+    
+    # Get real trading reasoning
+    real_trading_reasoning = get_real_trading_reasoning(agent_name)
+    
+    # Filter real trading reasoning to only include dates before current_date
+    real_trading_reasoning = [
+        r for r in real_trading_reasoning 
+        if r['date'] < current_date
+    ]
+    
+    # Combine and sort by date
+    all_reasoning = []
+    
+    # Add training reasoning
+    for r in training_reasoning:
+        all_reasoning.append({
+            'date': r['date'],
+            'reasoning_summary': r.get('reasoning', ''),
+            'source': 'training'
+        })
+    
+    # Add real trading reasoning
+    for r in real_trading_reasoning:
+        all_reasoning.append({
+            'date': r['date'],
+            'reasoning_summary': r.get('reasoning_summary', ''),
+            'source': 'real_trading'
+        })
+    
+    # Sort by date ascending
+    all_reasoning.sort(key=lambda x: x['date'])
+    
+    return all_reasoning
