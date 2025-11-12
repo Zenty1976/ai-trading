@@ -336,21 +336,35 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Display buy recommendations
         if (buyRecommendations.length > 0) {
             summaryBuy.style.display = 'block';
-            buyRecommendations.forEach(rec => {
+            buyRecommendations.forEach((rec, idx) => {
                 const li = document.createElement('li');
                 li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.id = `buy-${rec.symbol}-${idx}`;
                 
-                const quantityText = rec.quantity ? `${rec.quantity} shares` : '';
-                const priceText = rec.price ? rec.price : '';
-                const detailsText = [quantityText, priceText].filter(x => x).join(' @ ');
+                // Calculate total price
+                let detailsText = '';
+                let totalPrice = '';
+                if (rec.quantity && rec.price) {
+                    const priceNum = parseFloat(rec.price.replace('$', ''));
+                    const total = rec.quantity * priceNum;
+                    detailsText = `${rec.quantity} shares @ ${rec.price} = $${total.toFixed(1)}`;
+                    totalPrice = total.toFixed(2);
+                } else if (rec.quantity) {
+                    detailsText = `${rec.quantity} shares`;
+                } else if (rec.price) {
+                    detailsText = rec.price;
+                }
                 
                 li.innerHTML = `
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
                             <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
-                            ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
+                                <button class="confirm-btn" data-action="buy" data-symbol="${rec.symbol}" data-quantity="${rec.quantity || 0}" data-price="${rec.price || ''}" data-total="${totalPrice}" style="padding: 0.25rem 0.75rem; background: var(--success-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500;">Confirm</button>
+                            </div>
                         </div>
-                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9;">${rec.rationale}</div>` : ''}
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
                     </div>
                 `;
                 buyList.appendChild(li);

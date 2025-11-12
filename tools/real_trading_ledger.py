@@ -1,0 +1,244 @@
+"""
+Real Trading Ledger - Manages real trading portfolio and trade execution
+Separate from training environment with its own $10,000 starting capital per agent
+"""
+
+import json
+import os
+import tempfile
+from pathlib import Path
+from datetime import datetime
+from typing import Dict, List, Optional, Tuple
+
+
+class RealTradingLedger:
+    """
+    Manages Real Trading portfolio with $10,000 starting capital per agent.
+    Stores portfolio state in portfolio.json and trade history in trades.jsonl
+    """
+    
+    def __init__(self, agent_name: str):
+        """
+        Initialize Real Trading Ledger for an agent
+        
+        Args:
+            agent_name: Name of the trading agent
+        """
+        self.agent_name = agent_name
+        
+        # Setup data directories
+        base_dir = Path(__file__).resolve().parents[1]
+        self.real_trading_dir = base_dir / "data" / "real_trading" / agent_name
+        self.real_trading_dir.mkdir(parents=True, exist_ok=True)
+        
+        self.portfolio_file = self.real_trading_dir / "portfolio.json"
+        self.trades_file = self.real_trading_dir / "trades.jsonl"
+        
+        # Initialize portfolio if needed
+        self._initialize_portfolio()
+    
+    def _initialize_portfolio(self):
+        """Initialize portfolio with $10,000 starting capital if not exists"""
+        if not self.portfolio_file.exists():
+            initial_portfolio = {
+                "cash": 10000.0,
+                "positions": {},
+                "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            }
+            self._write_portfolio(initial_portfolio)
+            print(f"✅ Initialized Real Trading portfolio for {self.agent_name} with $10,000")
+    
+    def _write_portfolio(self, portfolio: Dict):
+        """Atomically write portfolio to JSON file"""
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode='w',
+                dir=self.real_trading_dir,
+                delete=False,
+                suffix='.tmp'
+            ) as temp_file:
+                json.dump(portfolio, temp_file, indent=2)
+                temp_path = temp_file.name
+            
+            os.replace(temp_path, self.portfolio_file)
+        except Exception as e:
+            print(f"❌ Error writing portfolio: {e}")
+            if os.path.exists(temp_path):
+                try:
+                    os.unlink(temp_path)
+                except:
+                    pass
+            raise
+    
+    def _append_trade(self, trade: Dict):
+        """Append trade to trades.jsonl file"""
+        try:
+            with open(self.trades_file, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(trade) + '\n')
+        except Exception as e:
+            print(f"❌ Error appending trade: {e}")
+            raise
+    
+    def get_portfolio(self) -> Dict:
+        """Get current portfolio state"""
+        try:
+            with open(self.portfolio_file, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except FileNotFoundError:
+            self._initialize_portfolio()
+            return self.get_portfolio()
+        except Exception as e:
+            print(f"❌ Error reading portfolio: {e}")
+            raise
+    
+    def get_trades(self, limit: Optional[int] = None) -> List[Dict]:
+        """
+        Get trade history
+        
+        Args:
+            limit: Maximum number of trades to return (most recent first)
+        
+        Returns:
+            List of trade records
+        """
+        if not self.trades_file.exists():
+            return []
+        
+        try:
+            trades = []
+            with open(self.trades_file, 'r', encoding='utf-8') as f:
+                for line in f:
+                    if line.strip():
+                        try:
+                            trades.append(json.loads(line))
+                        except json.JSONDecodeError:
+                            continue
+            
+            # Sort by timestamp descending
+            trades.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
+            
+            if limit:
+                return trades[:limit]
+            return trades
+        except Exception as e:
+            print(f"❌ Error reading trades: {e}")
+            return []
+    
+    def validate_trade(self, action: str, symbol: str, quantity: int, price: float) -> Tuple[bool, str]:
+        """
+        Validate if a trade can be executed
+        
+        Args:
+            action: 'buy' or 'sell'
+            symbol: Stock symbol
+            quantity: Number of shares
+            price: Price per share
+        
+        Returns:
+            (is_valid, error_message)
+        """
+        if quantity <= 0:
+            return False, "Quantity must be positive"
+        
+        if price <= 0:
+            return False, "Price must be positive"
+        
+        portfolio = self.get_portfolio()
+        total_cost = quantity * price
+        
+        if action == 'buy':
+            if total_cost > portfolio['cash']:
+                return False, f"Insufficient cash. Have ${portfolio['cash']:.2f}, need ${total_cost:.2f}"
+            return True, ""
+        
+        elif action == 'sell':
+            current_position = portfolio['positions'].get(symbol, 0)
+            if current_position < quantity:
+                return False, f"Insufficient shares. Have {current_position} {symbol}, trying to sell {quantity}"
+            return True, ""
+        
+        else:
+            return False, f"Invalid action: {action}"
+    
+    def execute_trade(self, action: str, symbol: str, quantity: int, price: float, date: str) -> Dict:
+        """
+        Execute a trade and update portfolio
+        
+        Args:
+            action: 'buy' or 'sell'
+            symbol: Stock symbol
+            quantity: Number of shares
+            price: Price per share
+            date: Trade date
+        
+        Returns:
+            Trade record with updated portfolio state
+        
+        Raises:
+            ValueError: If trade validation fails
+        """
+        # Validate trade
+        is_valid, error_msg = self.validate_trade(action, symbol, quantity, price)
+        if not is_valid:
+            raise ValueError(error_msg)
+        
+        # Get current portfolio
+        portfolio = self.get_portfolio()
+        total_amount = quantity * price
+        
+        # Update portfolio based on action
+        if action == 'buy':
+            portfolio['cash'] -= total_amount
+            portfolio['positions'][symbol] = portfolio['positions'].get(symbol, 0) + quantity
+        elif action == 'sell':
+            portfolio['cash'] += total_amount
+            portfolio['positions'][symbol] -= quantity
+            # Remove position if sold all shares
+            if portfolio['positions'][symbol] == 0:
+                del portfolio['positions'][symbol]
+        
+        portfolio['last_updated'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        # Create trade record
+        trade = {
+            "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            "date": date,
+            "agent": self.agent_name,
+            "action": action,
+            "symbol": symbol,
+            "quantity": quantity,
+            "price": price,
+            "total": total_amount,
+            "cash_after": portfolio['cash'],
+            "positions_snapshot": dict(portfolio['positions'])
+        }
+        
+        # Atomic updates
+        try:
+            self._write_portfolio(portfolio)
+            self._append_trade(trade)
+            print(f"✅ Executed {action.upper()} {quantity} {symbol} @ ${price:.2f} (Total: ${total_amount:.2f})")
+            print(f"   Cash: ${portfolio['cash']:.2f}, Positions: {portfolio['positions']}")
+            return trade
+        except Exception as e:
+            print(f"❌ Failed to execute trade: {e}")
+            raise
+    
+    def get_portfolio_value(self, current_prices: Dict[str, float]) -> float:
+        """
+        Calculate total portfolio value (cash + stock positions)
+        
+        Args:
+            current_prices: Dict of {symbol: price}
+        
+        Returns:
+            Total portfolio value
+        """
+        portfolio = self.get_portfolio()
+        total_value = portfolio['cash']
+        
+        for symbol, quantity in portfolio['positions'].items():
+            if symbol in current_prices:
+                total_value += quantity * current_prices[symbol]
+        
+        return total_value
