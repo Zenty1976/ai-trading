@@ -127,6 +127,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Price pattern
         const pricePattern = /\$(\d+\.?\d*)/g;
         
+        // Quantity pattern - looks for numbers before or after stock symbols
+        const quantityPattern = /(\d+)\s*(shares?|stocks?|units?)?/gi;
+        
         // Parse each line
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
@@ -138,6 +141,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (buyPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
                 const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
+                const quantities = [...line.matchAll(quantityPattern)].map(m => parseInt(m[1]));
                 
                 if (stocks.length > 0) {
                     stocks.forEach((stock, idx) => {
@@ -145,11 +149,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                         if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
                         
                         const price = prices[idx] || prices[0] || '';
+                        const quantity = quantities[idx] || quantities[0] || null;
                         const existingIdx = buyRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             buyRecommendations.push({ 
                                 symbol: stock, 
                                 price: price,
+                                quantity: quantity,
                                 context: line.trim().substring(0, 100)
                             });
                         }
@@ -161,17 +167,20 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (sellPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
                 const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
+                const quantities = [...line.matchAll(quantityPattern)].map(m => parseInt(m[1]));
                 
                 if (stocks.length > 0) {
                     stocks.forEach((stock, idx) => {
                         if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
                         
                         const price = prices[idx] || prices[0] || '';
+                        const quantity = quantities[idx] || quantities[0] || null;
                         const existingIdx = sellRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             sellRecommendations.push({ 
                                 symbol: stock, 
                                 price: price,
+                                quantity: quantity,
                                 context: line.trim().substring(0, 100)
                             });
                         }
@@ -182,15 +191,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Check for hold signals
             if (holdPattern.test(line) && !buyPattern.test(line) && !sellPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
+                const quantities = [...line.matchAll(quantityPattern)].map(m => parseInt(m[1]));
                 
                 if (stocks.length > 0) {
-                    stocks.forEach(stock => {
+                    stocks.forEach((stock, idx) => {
                         if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
                         
+                        const quantity = quantities[idx] || quantities[0] || null;
                         const existingIdx = holdRecommendations.findIndex(r => r.symbol === stock);
                         if (existingIdx === -1) {
                             holdRecommendations.push({ 
                                 symbol: stock,
+                                quantity: quantity,
                                 context: line.trim().substring(0, 100)
                             });
                         }
@@ -223,10 +235,15 @@ document.addEventListener('DOMContentLoaded', async function() {
             buyRecommendations.forEach(rec => {
                 const li = document.createElement('li');
                 li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                
+                const quantityText = rec.quantity ? `${rec.quantity} shares` : '';
+                const priceText = rec.price ? rec.price : '';
+                const detailsText = [quantityText, priceText].filter(x => x).join(' @ ');
+                
                 li.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
-                        ${rec.price ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${rec.price}</span>` : ''}
+                        ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
                     </div>
                 `;
                 buyList.appendChild(li);
@@ -241,10 +258,15 @@ document.addEventListener('DOMContentLoaded', async function() {
             sellRecommendations.forEach(rec => {
                 const li = document.createElement('li');
                 li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                
+                const quantityText = rec.quantity ? `${rec.quantity} shares` : '';
+                const priceText = rec.price ? rec.price : '';
+                const detailsText = [quantityText, priceText].filter(x => x).join(' @ ');
+                
                 li.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
-                        ${rec.price ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${rec.price}</span>` : ''}
+                        ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
                     </div>
                 `;
                 sellList.appendChild(li);
@@ -259,9 +281,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             holdRecommendations.forEach(rec => {
                 const li = document.createElement('li');
                 li.style.cssText = 'padding: 0.5rem; background: rgba(0, 212, 255, 0.1); border-left: 3px solid var(--accent-cyan); margin-bottom: 0.5rem; border-radius: 4px;';
+                
+                const quantityText = rec.quantity ? `${rec.quantity} shares` : '';
+                
                 li.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="font-weight: 600; color: var(--accent-cyan);">${rec.symbol}</span>
+                        ${quantityText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${quantityText}</span>` : ''}
                     </div>
                 `;
                 holdList.appendChild(li);

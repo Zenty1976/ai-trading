@@ -551,6 +551,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     for symbol, amount in current_positions.items()
                 ])
                 
+                cash_available = current_positions.get('CASH', 10000)
+                
                 prompt = f"""You are a trading advisor AI. Based on the following information, provide a trading recommendation for {date}.
 
 **Your Previous Reasoning (from training):**
@@ -562,12 +564,26 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 **Current Portfolio:**
 {position_info}
 
+**Available Cash:** ${cash_available:.2f}
+
 Please analyze the market conditions and your current portfolio to provide:
 1. Your analysis of the current market situation
-2. Specific trading recommendation (buy, sell, or hold)
-3. Reasoning for your recommendation
+2. Specific trading recommendations with EXACT quantities
 
-Be concise but thorough."""
+**IMPORTANT:** For each recommendation, you MUST specify:
+- Action: BUY, SELL, or HOLD
+- Stock Symbol: e.g., AAPL, MSFT
+- Quantity: Exact number of shares (e.g., 10 shares, 25 shares)
+- Price: Current price per share
+
+Format your recommendations clearly like this:
+BUY: AAPL - 10 shares @ $150.25
+SELL: MSFT - 5 shares @ $320.50
+HOLD: GOOGL - 15 shares
+
+Then provide your reasoning for each recommendation.
+
+Be concise but thorough. Make sure every recommendation includes a specific quantity."""
 
                 response_text = openai_client.chat.completions.create(
                     model=agent,
