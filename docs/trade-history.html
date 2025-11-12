@@ -44,33 +44,72 @@
         <section id="tradeHistorySection">
             <div class="card">
                 <div class="card-header">
-                    <h3>Transactions</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3>Transactions</h3>
+                        <div class="tab-buttons">
+                            <button id="trainingTabBtn" class="tab-btn active">Training Mode</button>
+                            <button id="realTradingTabBtn" class="tab-btn">Real Trading</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="card-body">
-                    <div id="tradeHistoryLoading" style="text-align: center; padding: 2rem;">
-                        <div class="spinner"></div>
-                        <p>Loading transaction history...</p>
+                    <!-- Training Mode Tab -->
+                    <div id="trainingTab" class="trade-tab">
+                        <div id="tradeHistoryLoading" style="text-align: center; padding: 2rem;">
+                            <div class="spinner"></div>
+                            <p>Loading transaction history...</p>
+                        </div>
+                        <div id="tradeHistoryEmpty" style="display: none; text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            <p>📊 No transactions yet</p>
+                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">Your bought and sold stocks will appear here</p>
+                        </div>
+                        <div id="tradeHistoryTable" style="display: none;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="border-bottom: 2px solid var(--border-color);">
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Timestamp</th>
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Type</th>
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Stock</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Price</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Quantity</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Total</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Profit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tradeHistoryBody">
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                    <div id="tradeHistoryEmpty" style="display: none; text-align: center; padding: 2rem; color: var(--text-secondary);">
-                        <p>📊 No transactions yet</p>
-                        <p style="font-size: 0.9rem; margin-top: 0.5rem;">Your bought and sold stocks will appear here</p>
-                    </div>
-                    <div id="tradeHistoryTable" style="display: none;">
-                        <table style="width: 100%; border-collapse: collapse;">
-                            <thead>
-                                <tr style="border-bottom: 2px solid var(--border-color);">
-                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Timestamp</th>
-                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Type</th>
-                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Stock</th>
-                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Price</th>
-                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Quantity</th>
-                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Total</th>
-                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Profit</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tradeHistoryBody">
-                            </tbody>
-                        </table>
+                    
+                    <!-- Real Trading Tab -->
+                    <div id="realTradingTab" class="trade-tab" style="display: none;">
+                        <div id="realTradeHistoryLoading" style="text-align: center; padding: 2rem;">
+                            <div class="spinner"></div>
+                            <p>Loading Real Trading history...</p>
+                        </div>
+                        <div id="realTradeHistoryEmpty" style="display: none; text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            <p>🌟 No Real Trading transactions yet</p>
+                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">Execute trades from AI Recommendations to start</p>
+                        </div>
+                        <div id="realTradeHistoryTable" style="display: none;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="border-bottom: 2px solid var(--border-color);">
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Timestamp</th>
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Agent</th>
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Action</th>
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Stock</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Price</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Quantity</th>
+                                        <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Total</th>
+                                        <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="realTradeHistoryBody">
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
