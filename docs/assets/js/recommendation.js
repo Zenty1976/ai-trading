@@ -235,13 +235,89 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         // Parse each line to find recommendations
+        // Track current section (BUY/SELL/HOLD) for header-based format
+        let currentSection = null;
+        
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
             
             // Skip empty lines
             if (!line.trim()) continue;
             
-            // Check for buy signals
+            // Check if this is a section header (e.g., "#### BUY", "## SELL", "HOLD")
+            const headerBuyMatch = line.match(/^#+\s*(BUY|PURCHASE|ACQUIRE|LONG)\s*$/i);
+            const headerSellMatch = line.match(/^#+\s*(SELL|SHORT|EXIT|CLOSE)\s*$/i);
+            const headerHoldMatch = line.match(/^#+\s*(HOLD|KEEP|MAINTAIN)\s*$/i);
+            
+            if (headerBuyMatch) {
+                currentSection = 'buy';
+                continue;
+            }
+            if (headerSellMatch) {
+                currentSection = 'sell';
+                continue;
+            }
+            if (headerHoldMatch) {
+                currentSection = 'hold';
+                continue;
+            }
+            
+            // Reset section if we hit another major header
+            if (line.match(/^#+\s*[A-Z]/)) {
+                currentSection = null;
+            }
+            
+            // Parse based on current section (for header-based format)
+            if (currentSection) {
+                // Look for bullet points with stock symbols
+                const bulletMatch = line.match(/^[\-\*•]\s*\*?\*?([A-Z]{2,5})\*?\*?[:]/);
+                if (bulletMatch) {
+                    const stock = bulletMatch[1];
+                    if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) {
+                        continue;
+                    }
+                    
+                    const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
+                    const quantities = [...line.matchAll(quantityPattern)].map(m => parseInt(m[1]));
+                    const price = prices[0] || '';
+                    const quantity = quantities[0] || null;
+                    const rationale = findReasoningForStock(stock, text);
+                    
+                    if (currentSection === 'buy') {
+                        const existingIdx = buyRecommendations.findIndex(r => r.symbol === stock);
+                        if (existingIdx === -1) {
+                            buyRecommendations.push({ 
+                                symbol: stock, 
+                                price: price,
+                                quantity: quantity,
+                                rationale: rationale || 'Market conditions favorable'
+                            });
+                        }
+                    } else if (currentSection === 'sell') {
+                        const existingIdx = sellRecommendations.findIndex(r => r.symbol === stock);
+                        if (existingIdx === -1) {
+                            sellRecommendations.push({ 
+                                symbol: stock, 
+                                price: price,
+                                quantity: quantity,
+                                rationale: rationale || 'Market conditions suggest exit'
+                            });
+                        }
+                    } else if (currentSection === 'hold') {
+                        const existingIdx = holdRecommendations.findIndex(r => r.symbol === stock);
+                        if (existingIdx === -1) {
+                            holdRecommendations.push({ 
+                                symbol: stock,
+                                quantity: quantity,
+                                rationale: rationale || 'Maintaining current position'
+                            });
+                        }
+                    }
+                    continue;
+                }
+            }
+            
+            // Check for inline buy signals (original format: "BUY: AAPL 10 shares")
             if (buyPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
                 const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
@@ -249,7 +325,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 
                 if (stocks.length > 0) {
                     stocks.forEach((stock, idx) => {
-                        // Skip common words that match stock pattern
                         if (['HOLD', 'SELL', 'BUY', 'USD', 'THE', 'FOR', 'AND', 'ALL'].includes(stock)) return;
                         
                         const price = prices[idx] || prices[0] || '';
@@ -268,7 +343,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             }
             
-            // Check for sell signals
+            // Check for inline sell signals
             if (sellPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
                 const prices = [...line.matchAll(pricePattern)].map(m => `$${m[1]}`);
@@ -294,7 +369,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             }
             
-            // Check for hold signals
+            // Check for inline hold signals
             if (holdPattern.test(line)) {
                 const stocks = [...line.matchAll(stockPattern)].map(m => m[1]);
                 const quantities = [...line.matchAll(quantityPattern)].map(m => parseInt(m[1]));
