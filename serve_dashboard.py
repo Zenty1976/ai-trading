@@ -660,6 +660,63 @@ Be concise but thorough. Make sure every recommendation includes a specific quan
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error generating recommendation: {e}")
         
+        elif self.path == '/api/real-trading/execute':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                request_data = json.loads(post_data.decode('utf-8'))
+                required_fields = ['agent', 'action', 'symbol', 'quantity', 'price', 'date']
+                missing_fields = [field for field in required_fields if not request_data.get(field)]
+                if missing_fields:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": f"Missing required fields: {', '.join(missing_fields)}"}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                trade_request = {
+                    'agent': request_data['agent'],
+                    'action': request_data['action'],
+                    'symbol': request_data['symbol'],
+                    'quantity': request_data['quantity'],
+                    'price': request_data['price'],
+                    'date': request_data['date']
+                }
+                
+                is_valid, validation_error = real_trading_ledger.validate_trade(trade_request)
+                if not is_valid:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": validation_error}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                trade_record = real_trading_ledger.execute_trade(trade_request)
+                
+                print(f"✅ Executed real trade: {trade_request['action']} {trade_request['quantity']} {trade_request['symbol']} @ ${trade_request['price']}")
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {"success": True, "trade": trade_record}
+                self.wfile.write(json.dumps(response).encode())
+                
+            except json.JSONDecodeError as e:
+                self.send_response(400)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": f"Invalid JSON: {str(e)}"}
+                self.wfile.write(json.dumps(error_response).encode())
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error executing real trade: {e}")
+        
         else:
             self.send_response(404)
             self.end_headers()
