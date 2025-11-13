@@ -268,6 +268,7 @@ def save_real_trading_reasoning(
     
     # Check if reasoning for this date already exists
     existing_dates = set()
+    all_records = []
     if reasoning_file.exists():
         try:
             with open(reasoning_file, "r", encoding="utf-8") as f:
@@ -277,21 +278,34 @@ def save_real_trading_reasoning(
                     try:
                         existing = json.loads(line)
                         existing_dates.add(existing.get('date', ''))
+                        all_records.append(existing)
                     except json.JSONDecodeError:
                         continue
         except Exception as e:
             print(f"⚠️  Error reading existing real trading reasoning: {e}")
     
-    # Only append if this date doesn't exist yet
-    if trade_date not in existing_dates:
+    # For Real Trading, ALWAYS overwrite if date exists (portfolio state may have changed)
+    # This ensures recommendations always reflect current portfolio
+    if trade_date in existing_dates:
+        # Remove old entry for this date and rewrite file
+        try:
+            updated_records = [r for r in all_records if r.get('date') != trade_date]
+            updated_records.append(record)
+            
+            with open(reasoning_file, "w", encoding="utf-8") as f:
+                for r in updated_records:
+                    f.write(json.dumps(r) + "\n")
+            print(f"♻️  Updated real trading reasoning for {agent_name} on {trade_date} (portfolio changed)")
+        except Exception as e:
+            print(f"❌ Error updating real trading reasoning: {e}")
+    else:
+        # New date, just append
         try:
             with open(reasoning_file, "a", encoding="utf-8") as f:
                 f.write(json.dumps(record) + "\n")
             print(f"✅ Saved real trading reasoning for {agent_name} on {trade_date}")
         except Exception as e:
             print(f"❌ Error saving real trading reasoning: {e}")
-    else:
-        print(f"ℹ️  Real trading reasoning for {trade_date} already exists, skipping")
 
 def get_real_trading_reasoning(agent_name: str) -> List[Dict]:
     """
