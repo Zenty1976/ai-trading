@@ -78,13 +78,28 @@ async function loadRealTradingData() {
         try {
             const response = await fetch(`/data/daily_prices_${symbol}.json`);
             if (response.ok) {
-                priceCache[symbol] = await response.json();
+                const rawData = await response.json();
+                // Parse Alpha Vantage format: extract "Time Series (Daily)" and normalize keys
+                const timeSeries = rawData['Time Series (Daily)'] || rawData;
+                const normalizedPrices = {};
+                
+                for (const [date, priceData] of Object.entries(timeSeries)) {
+                    // Handle both formats: "1. open" or "open"
+                    normalizedPrices[date] = {
+                        open: parseFloat(priceData['1. open'] || priceData.open || priceData.Open),
+                        close: parseFloat(priceData['4. close'] || priceData.close || priceData.Close),
+                        high: parseFloat(priceData['2. high'] || priceData.high || priceData.High),
+                        low: parseFloat(priceData['3. low'] || priceData.low || priceData.Low)
+                    };
+                }
+                
+                priceCache[symbol] = normalizedPrices;
             } else {
                 console.warn(`No price data for ${symbol}`);
                 priceCache[symbol] = {};
             }
         } catch (err) {
-            console.warn(`Could not load prices for ${symbol}`);
+            console.warn(`Could not load prices for ${symbol}:`, err);
             priceCache[symbol] = {};
         }
     }));
@@ -104,17 +119,32 @@ async function loadRealTradingData() {
         }
         
         // If no price for this date (weekend/holiday), use last known price
+        // Only return if we've seen at least one price before (chronological carry-forward)
         return lastKnownPrices[symbol] || null;
     }
     
     // Get unique dates from trades
     const tradeDates = [...new Set(trades.map(t => t.date))].sort();
     
-    // Get all dates from first trade to today
-    const startDate = new Date(tradeDates[0]);
-    const endDate = new Date();
-    const allDates = [];
+    // Find the last available price date across all symbols
+    let lastPriceDate = null;
+    for (const prices of Object.values(priceCache)) {
+        const dates = Object.keys(prices).sort();
+        if (dates.length > 0) {
+            const symbolLastDate = dates[dates.length - 1];
+            if (!lastPriceDate || symbolLastDate > lastPriceDate) {
+                lastPriceDate = symbolLastDate;
+            }
+        }
+    }
     
+    // Get all dates from first trade to last available price date (or 30 days after last trade)
+    const startDate = new Date(tradeDates[0]);
+    const endDate = lastPriceDate ? new Date(lastPriceDate) : new Date(tradeDates[tradeDates.length - 1]);
+    // Add 30 days buffer to show recent performance
+    endDate.setDate(endDate.getDate() + 30);
+    
+    const allDates = [];
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
         allDates.push(d.toISOString().split('T')[0]);
     }

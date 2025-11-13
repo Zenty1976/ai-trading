@@ -56,6 +56,55 @@ document.addEventListener('DOMContentLoaded', async function() {
         agentSelect.innerHTML = '<option value="">Error loading agents</option>';
     }
     
+    // Load and display portfolio stats
+    try {
+        const portfolioResponse = await fetch('/api/real-trading/portfolio');
+        if (portfolioResponse.ok) {
+            const portfolio = await portfolioResponse.json();
+            await updatePortfolioStats(portfolio);
+        }
+    } catch (error) {
+        console.error('Error loading portfolio:', error);
+    }
+    
+    async function updatePortfolioStats(portfolio) {
+        const cash = portfolio.cash || 0;
+        let portfolioValue = cash;
+        
+        // Calculate holdings value using latest prices
+        if (portfolio.positions && Object.keys(portfolio.positions).length > 0) {
+            for (const [symbol, quantity] of Object.entries(portfolio.positions)) {
+                const price = await getLatestPrice(symbol);
+                if (price) {
+                    portfolioValue += price * quantity;
+                }
+            }
+        }
+        
+        document.getElementById('cash-available').textContent = '$' + cash.toFixed(2);
+        document.getElementById('portfolio-value').textContent = '$' + portfolioValue.toFixed(2);
+    }
+    
+    async function getLatestPrice(symbol) {
+        try {
+            const response = await fetch(`/data/daily_prices_${symbol}.json`);
+            if (!response.ok) return null;
+            
+            const rawData = await response.json();
+            const timeSeries = rawData['Time Series (Daily)'] || rawData;
+            const dates = Object.keys(timeSeries).sort();
+            
+            if (dates.length === 0) return null;
+            
+            const latestDate = dates[dates.length - 1];
+            const priceData = timeSeries[latestDate];
+            return parseFloat(priceData['4. close'] || priceData.close || priceData.Close);
+        } catch (err) {
+            console.warn(`Could not get price for ${symbol}:`, err);
+            return null;
+        }
+    }
+    
     getRecommendationBtn.addEventListener('click', async function() {
         const agent = agentSelect.value;
         const date = dateSelect.value;

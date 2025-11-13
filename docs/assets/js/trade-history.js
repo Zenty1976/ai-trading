@@ -4,14 +4,24 @@ document.addEventListener('DOMContentLoaded', async function() {
     const tableEl = document.getElementById('realTradeHistoryTable');
     const bodyEl = document.getElementById('realTradeHistoryBody');
     
-    // Load Real Trading trades only
+    // Load portfolio and trades
     try {
-        const response = await fetch('/api/real-trading/trades');
-        if (!response.ok) {
+        const [portfolioResponse, tradesResponse] = await Promise.all([
+            fetch('/api/real-trading/portfolio'),
+            fetch('/api/real-trading/trades')
+        ]);
+        
+        if (!tradesResponse.ok) {
             throw new Error('Failed to fetch Real Trading history');
         }
         
-        const trades = await response.json();
+        const trades = await tradesResponse.json();
+        
+        // Update portfolio stats if available
+        if (portfolioResponse.ok) {
+            const portfolio = await portfolioResponse.json();
+            await updatePortfolioStats(portfolio);
+        }
         
         loadingEl.style.display = 'none';
         
@@ -27,6 +37,44 @@ document.addEventListener('DOMContentLoaded', async function() {
             <p style="color: var(--error-color);">❌ Failed to load Real Trading history</p>
             <p style="font-size: 0.9rem; margin-top: 0.5rem;">${error.message}</p>
         `;
+    }
+    
+    async function updatePortfolioStats(portfolio) {
+        const cash = portfolio.cash || 0;
+        let portfolioValue = cash;
+        
+        // Calculate holdings value using latest prices
+        if (portfolio.positions && Object.keys(portfolio.positions).length > 0) {
+            for (const [symbol, quantity] of Object.entries(portfolio.positions)) {
+                const price = await getLatestPrice(symbol);
+                if (price) {
+                    portfolioValue += price * quantity;
+                }
+            }
+        }
+        
+        document.getElementById('cash-available').textContent = '$' + cash.toFixed(2);
+        document.getElementById('portfolio-value').textContent = '$' + portfolioValue.toFixed(2);
+    }
+    
+    async function getLatestPrice(symbol) {
+        try {
+            const response = await fetch(`/data/daily_prices_${symbol}.json`);
+            if (!response.ok) return null;
+            
+            const rawData = await response.json();
+            const timeSeries = rawData['Time Series (Daily)'] || rawData;
+            const dates = Object.keys(timeSeries).sort();
+            
+            if (dates.length === 0) return null;
+            
+            const latestDate = dates[dates.length - 1];
+            const priceData = timeSeries[latestDate];
+            return parseFloat(priceData['4. close'] || priceData.close || priceData.Close);
+        } catch (err) {
+            console.warn(`Could not get price for ${symbol}:`, err);
+            return null;
+        }
     }
     
     function renderTrades(trades) {
