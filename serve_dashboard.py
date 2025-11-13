@@ -560,6 +560,11 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 for symbol, quantity in portfolio['positions'].items():
                     current_positions[symbol] = quantity
                 
+                # DEBUG: Print what we're sending to the AI
+                print(f"📊 Real Trading Portfolio loaded:")
+                print(f"   - Portfolio JSON: {portfolio}")
+                print(f"   - Current positions for AI: {current_positions}")
+                
                 # Get combined reasoning from training AND real trading
                 from tools.reasoning_storage import get_combined_reasoning_for_agent, save_real_trading_reasoning
                 reasoning_data = get_combined_reasoning_for_agent(agent.lower().replace(' ', '-'), date)

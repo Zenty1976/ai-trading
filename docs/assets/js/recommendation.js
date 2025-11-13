@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                             <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
                                 ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
-                                <button class="confirm-btn" data-action="buy" data-symbol="${rec.symbol}" data-quantity="${rec.quantity || 0}" data-price="${rec.price || ''}" data-total="${totalPrice}" style="padding: 0.25rem 0.75rem; background: var(--success-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500;">Confirm</button>
+                                <button class="confirm-btn" data-action="buy" data-symbol="${rec.symbol}" data-quantity="${rec.quantity || 0}" data-price="${rec.price || ''}" data-total="${totalPrice}" style="padding: 0.4rem 1rem; background: var(--success-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Confirm</button>
                             </div>
                         </div>
                         ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
@@ -479,7 +479,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                             <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
                                 ${detailsText ? `<span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>` : ''}
-                                <button class="confirm-btn" data-action="sell" data-symbol="${rec.symbol}" data-quantity="${rec.quantity || 0}" data-price="${rec.price || ''}" data-total="${totalPrice}" style="padding: 0.25rem 0.75rem; background: var(--error-color); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500;">Confirm</button>
+                                <button class="confirm-btn" data-action="sell" data-symbol="${rec.symbol}" data-quantity="${rec.quantity || 0}" data-price="${rec.price || ''}" data-total="${totalPrice}" style="padding: 0.4rem 1rem; background: var(--error-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Confirm</button>
                             </div>
                         </div>
                         ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
