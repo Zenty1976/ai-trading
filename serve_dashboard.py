@@ -556,9 +556,72 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 portfolio = real_trading_ledger.get_portfolio()
                 current_positions = {'CASH': portfolio['cash']}
                 
-                # Add stock holdings from Real Trading
-                for symbol, quantity in portfolio['positions'].items():
-                    current_positions[symbol] = quantity
+                # Get all Real Trading trades to find purchase history
+                trades = real_trading_ledger.get_trades()
+                
+                # Sort trades by timestamp to process chronologically
+                trades_sorted = sorted(trades, key=lambda t: t['timestamp'])
+                
+                # Build position info with purchase details using FIFO cost basis
+                position_details = {}
+                for symbol, current_quantity in portfolio['positions'].items():
+                    # Get all trades for this symbol in chronological order
+                    symbol_trades = [t for t in trades_sorted if t['symbol'] == symbol]
+                    
+                    if symbol_trades:
+                        # Calculate cost basis using FIFO (First In, First Out)
+                        lots = []  # List of (quantity, price, date) tuples for remaining shares
+                        
+                        for trade in symbol_trades:
+                            if trade['action'] == 'buy':
+                                # Add new lot
+                                lots.append({
+                                    'quantity': trade['quantity'],
+                                    'price': trade['price'],
+                                    'date': trade['date']
+                                })
+                            elif trade['action'] == 'sell':
+                                # Remove shares using FIFO
+                                remaining_to_sell = trade['quantity']
+                                while remaining_to_sell > 0 and lots:
+                                    if lots[0]['quantity'] <= remaining_to_sell:
+                                        # Remove entire first lot
+                                        remaining_to_sell -= lots[0]['quantity']
+                                        lots.pop(0)
+                                    else:
+                                        # Partially reduce first lot
+                                        lots[0]['quantity'] -= remaining_to_sell
+                                        remaining_to_sell = 0
+                        
+                        # Calculate weighted average cost basis from remaining lots
+                        if lots:
+                            total_cost = sum(lot['quantity'] * lot['price'] for lot in lots)
+                            total_quantity = sum(lot['quantity'] for lot in lots)
+                            avg_price = total_cost / total_quantity if total_quantity > 0 else 0
+                            earliest_held_date = min(lot['date'] for lot in lots)
+                            
+                            position_details[symbol] = {
+                                'quantity': current_quantity,
+                                'avg_price': avg_price,
+                                'purchase_date': earliest_held_date
+                            }
+                        else:
+                            # No lots remaining (shouldn't happen if portfolio has this position)
+                            position_details[symbol] = {
+                                'quantity': current_quantity,
+                                'avg_price': 0,
+                                'purchase_date': 'Unknown'
+                            }
+                        
+                        current_positions[symbol] = current_quantity
+                    else:
+                        # Fallback if no trade history found
+                        position_details[symbol] = {
+                            'quantity': current_quantity,
+                            'avg_price': 0,
+                            'purchase_date': 'Unknown'
+                        }
+                        current_positions[symbol] = current_quantity
                 
                 # Get ONLY Real Trading reasoning (NOT Training - they have separate portfolios)
                 from tools.reasoning_storage import get_real_trading_reasoning, save_real_trading_reasoning
@@ -582,10 +645,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     if price is not None
                 ])
                 
-                position_info = "\n".join([
-                    f"{symbol}: {amount}" if symbol != 'CASH' else f"Cash: ${amount:.2f}"
-                    for symbol, amount in current_positions.items()
-                ])
+                # Build enhanced position info with purchase details
+                position_info_lines = [f"Cash: ${portfolio['cash']:.2f}"]
+                for symbol, details in position_details.items():
+                    position_info_lines.append(
+                        f"{symbol}: {details['quantity']} shares (bought @ ${details['avg_price']:.2f} on {details['purchase_date']})"
+                    )
+                position_info = "\n".join(position_info_lines)
                 
                 cash_available = current_positions.get('CASH', 10000)
                 
