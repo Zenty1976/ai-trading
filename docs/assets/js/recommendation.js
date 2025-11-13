@@ -90,10 +90,14 @@ document.addEventListener('DOMContentLoaded', async function() {
             resultAgent.textContent = agent;
             resultDate.textContent = new Date(date).toLocaleDateString('en-US');
             recommendationText.textContent = data.recommendation;
-            debugPrompt.textContent = data.prompt || 'Prompt not available';
             
-            // Parse and display summary
-            displaySummary(data.recommendation);
+            // Use structured data if available, otherwise fall back to text parsing
+            if (data.structured_data && data.structured_data.recommendations) {
+                displaySummaryFromJSON(data.structured_data);
+            } else {
+                // Fallback to old text parsing for backwards compatibility
+                displaySummary(data.recommendation);
+            }
             
             // Attach event listeners to Confirm buttons (using event delegation)
             attachConfirmListeners();
@@ -394,6 +398,140 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         return { buyRecommendations, sellRecommendations, holdRecommendations };
+    }
+    
+    function displaySummaryFromJSON(structuredData) {
+        // Clear previous lists
+        buyList.innerHTML = '';
+        sellList.innerHTML = '';
+        holdList.innerHTML = '';
+        
+        const buyRecommendations = [];
+        const sellRecommendations = [];
+        const holdRecommendations = [];
+        
+        // Parse structured recommendations
+        if (structuredData.recommendations && Array.isArray(structuredData.recommendations)) {
+            structuredData.recommendations.forEach(rec => {
+                const action = (rec.action || '').toUpperCase();
+                
+                // Coerce to numbers to handle both string and numeric values from API
+                const priceNum = Number(rec.price) || 0;
+                const quantityNum = parseInt(rec.quantity) || 0;
+                
+                const recommendation = {
+                    symbol: rec.symbol || 'UNKNOWN',
+                    price: `$${priceNum.toFixed(2)}`,
+                    quantity: quantityNum,
+                    rationale: rec.reasoning || 'No reasoning provided'
+                };
+                
+                if (action === 'BUY') {
+                    buyRecommendations.push(recommendation);
+                } else if (action === 'SELL') {
+                    sellRecommendations.push(recommendation);
+                } else if (action === 'HOLD') {
+                    holdRecommendations.push(recommendation);
+                }
+            });
+        }
+        
+        // Show/hide sections based on content
+        const hasAnyRecommendations = buyRecommendations.length > 0 || 
+                                       sellRecommendations.length > 0 || 
+                                       holdRecommendations.length > 0;
+        
+        summaryEmpty.style.display = hasAnyRecommendations ? 'none' : 'block';
+        
+        // Display buy recommendations
+        if (buyRecommendations.length > 0) {
+            summaryBuy.style.display = 'block';
+            buyRecommendations.forEach((rec, idx) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.id = `buy-${rec.symbol}-${idx}`;
+                
+                const priceNum = parseFloat(rec.price.replace('$', ''));
+                const total = rec.quantity * priceNum;
+                const detailsText = `${rec.quantity} shares @ ${rec.price} = $${total.toFixed(2)}`;
+                const totalPrice = total.toFixed(2);
+                
+                li.innerHTML = `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
+                                <button class="confirm-btn" data-action="buy" data-symbol="${rec.symbol}" data-quantity="${rec.quantity}" data-price="${rec.price}" data-total="${totalPrice}" style="padding: 0.4rem 1rem; background: var(--success-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Confirm</button>
+                            </div>
+                        </div>
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
+                    </div>
+                `;
+                buyList.appendChild(li);
+            });
+        } else {
+            summaryBuy.style.display = 'none';
+        }
+        
+        // Display sell recommendations
+        if (sellRecommendations.length > 0) {
+            summarySell.style.display = 'block';
+            sellRecommendations.forEach((rec, idx) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.id = `sell-${rec.symbol}-${idx}`;
+                
+                const priceNum = parseFloat(rec.price.replace('$', ''));
+                const total = rec.quantity * priceNum;
+                const detailsText = `${rec.quantity} shares @ ${rec.price} = $${total.toFixed(2)}`;
+                const totalPrice = total.toFixed(2);
+                
+                li.innerHTML = `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
+                                <button class="confirm-btn" data-action="sell" data-symbol="${rec.symbol}" data-quantity="${rec.quantity}" data-price="${rec.price}" data-total="${totalPrice}" style="padding: 0.4rem 1rem; background: var(--error-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Confirm</button>
+                            </div>
+                        </div>
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
+                    </div>
+                `;
+                sellList.appendChild(li);
+            });
+        } else {
+            summarySell.style.display = 'none';
+        }
+        
+        // Display hold recommendations
+        if (holdRecommendations.length > 0) {
+            summaryHold.style.display = 'block';
+            holdRecommendations.forEach((rec, idx) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(66, 153, 225, 0.1); border-left: 3px solid var(--primary-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.id = `hold-${rec.symbol}-${idx}`;
+                
+                const detailsText = `${rec.quantity} shares`;
+                
+                li.innerHTML = `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--primary-color);">${rec.symbol}</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
+                                <button class="confirm-btn" data-action="hold" data-symbol="${rec.symbol}" data-quantity="${rec.quantity}" data-price="${rec.price}" style="padding: 0.4rem 1rem; background: var(--primary-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Confirm</button>
+                            </div>
+                        </div>
+                        ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
+                    </div>
+                `;
+                holdList.appendChild(li);
+            });
+        } else {
+            summaryHold.style.display = 'none';
+        }
     }
     
     function displaySummary(text) {

@@ -589,7 +589,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 cash_available = current_positions.get('CASH', 10000)
                 
-                prompt = f"""You are a trading advisor AI for REAL TRADING with real money. Based on the following information, provide a trading recommendation for {date}.
+                prompt = f"""You are a trading advisor AI for REAL TRADING with real money. Analyze the market and provide trading recommendations for {date}.
 
 **Your Previous Real Trading Decisions:**
 {reasoning_context}
@@ -602,34 +602,115 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 **Available Cash:** ${cash_available:.2f}
 
-Please analyze the market and provide specific trading recommendations.
-
 **CRITICAL RULES - READ CAREFULLY:**
 1. Look at "Your CURRENT Real Trading Portfolio" above - those are the ONLY stocks you own
 2. You can ONLY recommend SELL or HOLD for stocks listed in your current portfolio
 3. You can BUY any NASDAQ-100 stock if you have sufficient cash
 4. DO NOT recommend SELL/HOLD for stocks you don't own - this is a critical error
 
-**Required Format for Each Recommendation:**
-- Action: BUY, SELL, or HOLD
-- Stock Symbol: e.g., AAPL, MSFT  
-- Quantity: Exact number of shares (e.g., 10 shares, 25 shares)
-- Price: Current price per share
+**MANDATORY OUTPUT FORMAT - YOU MUST USE THIS EXACT FORMAT:**
 
-**Examples:**
-BUY: AAPL - 10 shares @ $150.25
-SELL: MSFT - 5 shares @ $320.50 (only if you currently own MSFT)
-HOLD: GOOGL - 15 shares (only if you currently own GOOGL)
+Start with a brief market overview paragraph (2-3 sentences).
 
-Provide your market analysis and reasoning for each recommendation. Be concise but thorough."""
+Then list each recommendation using EXACTLY this structure (numbered list):
 
+1. **Company Name (SYMBOL)**: 
+   - **Current Price**: $XX.XX
+   - **Reasoning**: Brief explanation of why you recommend this action
+   - **Action**: BUY (or SELL or HOLD)
+   - **Quantity**: XX shares
+   - **Total Cost**: $XXXX.XX (or Total Value for SELL/HOLD)
+
+2. **Next Company (SYMBOL)**: 
+   - **Current Price**: $XX.XX
+   - **Reasoning**: Brief explanation
+   - **Action**: BUY (or SELL or HOLD)
+   - **Quantity**: XX shares
+   - **Total Cost**: $XXXX.XX
+
+Continue this pattern for all recommendations (recommend 3-5 stocks).
+
+**EXAMPLE OUTPUT:**
+
+The market shows strong momentum in technology sector with increased investor confidence.
+
+1. **Apple Inc. (AAPL)**: 
+   - **Current Price**: $229.52
+   - **Reasoning**: Strong product ecosystem and upcoming releases position Apple for growth
+   - **Action**: BUY
+   - **Quantity**: 15 shares
+   - **Total Cost**: $3,442.80
+
+2. **Amazon.com Inc. (AMZN)**:
+   - **Current Price**: $184.90
+   - **Reasoning**: E-commerce leader with diversified revenue streams
+   - **Action**: BUY
+   - **Quantity**: 20 shares
+   - **Total Cost**: $3,698.00
+
+USE THIS EXACT FORMAT. Do not deviate from this structure."""
+
+                # Use structured output for reliable parsing
                 response_text = openai_client.chat.completions.create(
                     model=agent,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.7
+                    messages=[{
+                        "role": "user", 
+                        "content": f"""Analyze the market and provide trading recommendations in JSON format.
+
+**Previous Real Trading Decisions:**
+{reasoning_context}
+
+**Current Market Prices (Top 20 NASDAQ-100 stocks):**
+{stock_info}
+
+**Your CURRENT Real Trading Portfolio:**
+{position_info}
+
+**Available Cash:** ${cash_available:.2f}
+
+**CRITICAL RULES:**
+1. Look at your CURRENT Real Trading Portfolio - those are the ONLY stocks you own
+2. You can ONLY recommend SELL or HOLD for stocks in your current portfolio
+3. You can BUY any NASDAQ-100 stock if you have sufficient cash
+4. Recommend 3-5 stocks total
+
+Return a JSON object with this structure:
+{{
+  "market_overview": "Brief 2-3 sentence market analysis",
+  "recommendations": [
+    {{
+      "company": "Company Name",
+      "symbol": "SYMBOL",
+      "action": "BUY/SELL/HOLD",
+      "quantity": 15,
+      "price": 229.52,
+      "total_cost": 3442.80,
+      "reasoning": "Brief explanation"
+    }}
+  ]
+}}"""
+                    }],
+                    temperature=0.7,
+                    response_format={"type": "json_object"}
                 )
                 
-                recommendation = response_text.choices[0].message.content
+                # Parse JSON response
+                recommendation_json = json.loads(response_text.choices[0].message.content)
+                
+                # Generate human-readable markdown for display
+                markdown_parts = []
+                markdown_parts.append(recommendation_json.get('market_overview', 'Market analysis not available.'))
+                markdown_parts.append('\n')
+                
+                for idx, rec in enumerate(recommendation_json.get('recommendations', []), 1):
+                    markdown_parts.append(f"\n{idx}. **{rec.get('company', 'Unknown')} ({rec.get('symbol', 'N/A')})**: ")
+                    markdown_parts.append(f"\n   - **Current Price**: ${rec.get('price', 0):.2f}")
+                    markdown_parts.append(f"\n   - **Reasoning**: {rec.get('reasoning', 'No reasoning provided')}")
+                    markdown_parts.append(f"\n   - **Action**: {rec.get('action', 'N/A')}")
+                    markdown_parts.append(f"\n   - **Quantity**: {rec.get('quantity', 0)} shares")
+                    markdown_parts.append(f"\n   - **Total Cost**: ${rec.get('total_cost', 0):.2f}")
+                
+                recommendation = ''.join(markdown_parts)
                 
                 # Save reasoning for future Real Trading recommendations
                 if recommendation:
@@ -647,8 +728,8 @@ Provide your market analysis and reasoning for each recommendation. Be concise b
                 self.end_headers()
                 response = {
                     "success": True,
-                    "recommendation": recommendation,
-                    "prompt": prompt,
+                    "recommendation": recommendation,  # Human-readable markdown
+                    "structured_data": recommendation_json,  # Structured JSON for parsing
                     "agent": agent,
                     "date": date
                 }
