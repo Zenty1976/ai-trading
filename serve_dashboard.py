@@ -552,16 +552,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self.wfile.write(json.dumps(error_response).encode())
                     return
                 
-                agent_dir = Path('data/agent_data') / agent.lower().replace(' ', '-')
-                position_file = agent_dir / 'position' / 'position.jsonl'
+                # Get Real Trading portfolio (NOT Training positions)
+                portfolio = real_trading_ledger.get_portfolio()
+                current_positions = {'CASH': portfolio['cash']}
                 
-                current_positions = {'CASH': 10000}
-                if position_file.exists():
-                    with open(position_file, 'r', encoding='utf-8') as f:
-                        lines = f.readlines()
-                        if lines:
-                            last_position = json.loads(lines[-1])
-                            current_positions = last_position.get('positions', {'CASH': 10000})
+                # Add stock holdings from Real Trading
+                for symbol, quantity in portfolio['positions'].items():
+                    current_positions[symbol] = quantity
                 
                 # Get combined reasoning from training AND real trading
                 from tools.reasoning_storage import get_combined_reasoning_for_agent, save_real_trading_reasoning
@@ -589,22 +586,28 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 cash_available = current_positions.get('CASH', 10000)
                 
-                prompt = f"""You are a trading advisor AI. Based on the following information, provide a trading recommendation for {date}.
+                prompt = f"""You are a trading advisor AI for REAL TRADING with real money. Based on the following information, provide a trading recommendation for {date}.
 
-**Your Previous Reasoning (from training):**
+**Your Knowledge (from training and previous real trades):**
 {reasoning_context}
 
 **Current Market Prices (Top 20 stocks):**
 {stock_info}
 
-**Current Portfolio:**
+**Your REAL TRADING Portfolio (actual positions you own):**
 {position_info}
 
 **Available Cash:** ${cash_available:.2f}
 
-Please analyze the market conditions and your current portfolio to provide:
+Please analyze the market conditions and your CURRENT REAL TRADING PORTFOLIO to provide:
 1. Your analysis of the current market situation
 2. Specific trading recommendations with EXACT quantities
+
+**CRITICAL RULES:**
+- You can only SELL stocks you currently own in your Real Trading portfolio
+- You can only HOLD stocks you currently own in your Real Trading portfolio
+- You can BUY any stock if you have sufficient cash
+- DO NOT recommend SELL/HOLD for stocks not in your current portfolio above
 
 **IMPORTANT:** For each recommendation, you MUST specify:
 - Action: BUY, SELL, or HOLD
@@ -614,8 +617,8 @@ Please analyze the market conditions and your current portfolio to provide:
 
 Format your recommendations clearly like this:
 BUY: AAPL - 10 shares @ $150.25
-SELL: MSFT - 5 shares @ $320.50
-HOLD: GOOGL - 15 shares
+SELL: MSFT - 5 shares @ $320.50 (only if you own MSFT)
+HOLD: GOOGL - 15 shares (only if you own GOOGL)
 
 Then provide your reasoning for each recommendation.
 
