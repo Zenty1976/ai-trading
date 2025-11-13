@@ -560,23 +560,21 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 for symbol, quantity in portfolio['positions'].items():
                     current_positions[symbol] = quantity
                 
-                # DEBUG: Print what we're sending to the AI
-                print(f"📊 Real Trading Portfolio loaded:")
-                print(f"   - Portfolio JSON: {portfolio}")
-                print(f"   - Current positions for AI: {current_positions}")
+                # Get ONLY Real Trading reasoning (NOT Training - they have separate portfolios)
+                from tools.reasoning_storage import get_real_trading_reasoning, save_real_trading_reasoning
+                real_trading_history = get_real_trading_reasoning(agent.lower().replace(' ', '-'))
                 
-                # Get combined reasoning from training AND real trading
-                from tools.reasoning_storage import get_combined_reasoning_for_agent, save_real_trading_reasoning
-                reasoning_data = get_combined_reasoning_for_agent(agent.lower().replace(' ', '-'), date)
+                # Filter to only include dates before current date
+                reasoning_data = [r for r in real_trading_history if r['date'] < date]
                 
                 import openai
                 openai_client = openai.OpenAI()
                 
-                # Format reasoning context with source labels
+                # Format reasoning context (Real Trading decisions only)
                 reasoning_context = "\n".join([
-                    f"Date {r['date']} ({r.get('source', 'training')}): {r.get('reasoning_summary', 'No reasoning available')}"
+                    f"Date {r['date']}: {r.get('reasoning_summary', 'No reasoning available')}"
                     for r in reasoning_data[-10:]
-                ]) if reasoning_data else "No previous reasoning available."
+                ]) if reasoning_data else "No previous real trading decisions yet."
                 
                 stock_info = "\n".join([
                     f"{symbol.replace('_price', '')}: ${price:.2f}"
@@ -593,41 +591,37 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 prompt = f"""You are a trading advisor AI for REAL TRADING with real money. Based on the following information, provide a trading recommendation for {date}.
 
-**Your Knowledge (from training and previous real trades):**
+**Your Previous Real Trading Decisions:**
 {reasoning_context}
 
-**Current Market Prices (Top 20 stocks):**
+**Current Market Prices (Top 20 NASDAQ-100 stocks):**
 {stock_info}
 
-**Your REAL TRADING Portfolio (actual positions you own):**
+**Your CURRENT Real Trading Portfolio:**
 {position_info}
 
 **Available Cash:** ${cash_available:.2f}
 
-Please analyze the market conditions and your CURRENT REAL TRADING PORTFOLIO to provide:
-1. Your analysis of the current market situation
-2. Specific trading recommendations with EXACT quantities
+Please analyze the market and provide specific trading recommendations.
 
-**CRITICAL RULES:**
-- You can only SELL stocks you currently own in your Real Trading portfolio
-- You can only HOLD stocks you currently own in your Real Trading portfolio
-- You can BUY any stock if you have sufficient cash
-- DO NOT recommend SELL/HOLD for stocks not in your current portfolio above
+**CRITICAL RULES - READ CAREFULLY:**
+1. Look at "Your CURRENT Real Trading Portfolio" above - those are the ONLY stocks you own
+2. You can ONLY recommend SELL or HOLD for stocks listed in your current portfolio
+3. You can BUY any NASDAQ-100 stock if you have sufficient cash
+4. DO NOT recommend SELL/HOLD for stocks you don't own - this is a critical error
 
-**IMPORTANT:** For each recommendation, you MUST specify:
+**Required Format for Each Recommendation:**
 - Action: BUY, SELL, or HOLD
-- Stock Symbol: e.g., AAPL, MSFT
+- Stock Symbol: e.g., AAPL, MSFT  
 - Quantity: Exact number of shares (e.g., 10 shares, 25 shares)
 - Price: Current price per share
 
-Format your recommendations clearly like this:
+**Examples:**
 BUY: AAPL - 10 shares @ $150.25
-SELL: MSFT - 5 shares @ $320.50 (only if you own MSFT)
-HOLD: GOOGL - 15 shares (only if you own GOOGL)
+SELL: MSFT - 5 shares @ $320.50 (only if you currently own MSFT)
+HOLD: GOOGL - 15 shares (only if you currently own GOOGL)
 
-Then provide your reasoning for each recommendation.
-
-Be concise but thorough. Make sure every recommendation includes a specific quantity."""
+Provide your market analysis and reasoning for each recommendation. Be concise but thorough."""
 
                 response_text = openai_client.chat.completions.create(
                     model=agent,
