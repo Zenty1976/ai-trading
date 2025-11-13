@@ -44,11 +44,14 @@ async function loadRealTradingData() {
     ]);
     
     if (!trades || trades.length === 0) {
-        // No trades yet - just show starting capital
+        // No trades yet - show starting capital at a reasonable baseline date
+        // Use October 1, 2024 as the baseline (start of training period)
         return {
             history: [{
-                date: new Date().toISOString().split('T')[0],
-                value: 10000
+                date: '2024-10-01',
+                value: 10000,
+                cash: 10000,
+                holdingsValue: 0
             }],
             currentValue: 10000,
             return: 0,
@@ -172,14 +175,16 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
     try {
         const response = await fetch('/data/Adaily_prices_QQQ.json');
         if (!response.ok) {
-            throw new Error('QQQ data not found');
+            console.warn('QQQ data not found');
+            return null;
         }
         
         const prices = await response.json();
         const allDates = Object.keys(prices).sort();
         
         if (allDates.length === 0) {
-            throw new Error('No QQQ data available');
+            console.warn('No QQQ data available');
+            return null;
         }
         
         // Filter QQQ dates to match portfolio timeline
@@ -189,14 +194,25 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
         
         if (filteredDates.length === 0) {
             console.warn(`No QQQ data for portfolio period ${portfolioStartDate} to ${portfolioEndDate}`);
-            return null;
+            // If no exact match, try to get data from start date onwards
+            const extendedDates = allDates.filter(date => date >= portfolioStartDate);
+            
+            if (extendedDates.length === 0) {
+                console.warn('No QQQ data available for any date after', portfolioStartDate);
+                return null;
+            }
+            
+            // Use extended date range
+            filteredDates.push(...extendedDates);
         }
         
         // Find the starting price (use portfolio start date or closest available)
         let startPrice = null;
+        let startDate = null;
         for (const date of filteredDates) {
             if (date >= portfolioStartDate) {
                 startPrice = prices[date].open || prices[date].close;
+                startDate = date;
                 break;
             }
         }

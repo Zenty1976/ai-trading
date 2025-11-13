@@ -5,12 +5,15 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Determine which section should be active based on current page
     const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-    let activeSection = 'training'; // Default
     
-    // Check if we're on a real-trading page
-    if (currentPage === 'real-trading.html' || currentPage === 'trade-history.html' || currentPage === 'recommendation.html') {
-        activeSection = 'real-trading';
-    }
+    // Detect if current page is a Real Trading page
+    // Real Trading pages: start with "real-trading", or are recommendation/trade-history pages
+    const isRealTradingPage = currentPage.startsWith('real-trading') || 
+                              currentPage === 'recommendation.html' || 
+                              currentPage === 'trade-history.html';
+    
+    // Default to Real Trading if on a Real Trading page, otherwise Training
+    let activeSection = isRealTradingPage ? 'real-trading' : 'training';
     
     // Set initial active states
     sectionLabels.forEach(label => {

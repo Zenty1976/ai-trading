@@ -117,6 +117,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             return f"Validation error: {str(e)}"
     
     def do_GET(self):
+        # Redirect root URL to Real Trading by default (but allow direct access to index.html)
+        if self.path == '/':
+            self.send_response(301)
+            self.send_header('Location', '/real-trading.html')
+            self.end_headers()
+            return
+        
         if self.path == '/api/config':
             self.send_response(200)
             self.send_header('Content-type', 'application/json')
