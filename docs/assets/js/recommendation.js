@@ -727,10 +727,12 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             const data = await response.json();
             
-            // Update button to show success
-            btn.textContent = '✓ Executed';
+            // Update button to show success and disable permanently
+            btn.textContent = 'Confirmed';
+            btn.disabled = true;
             btn.style.background = '#666';
-            btn.style.cursor = 'default';
+            btn.style.cursor = 'not-allowed';
+            btn.style.opacity = '0.6';
             
             showStatus(`Trade executed successfully: ${action.toUpperCase()} ${quantity} ${symbol} @ $${priceNum}`, 'success');
             

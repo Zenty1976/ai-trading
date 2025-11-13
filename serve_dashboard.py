@@ -708,16 +708,16 @@ Return a JSON object with this structure:
                     self.wfile.write(json.dumps(error_response).encode())
                     return
                 
-                trade_request = {
-                    'agent': request_data['agent'],
-                    'action': request_data['action'],
-                    'symbol': request_data['symbol'],
-                    'quantity': request_data['quantity'],
-                    'price': request_data['price'],
-                    'date': request_data['date']
-                }
+                # Extract trade parameters
+                agent = request_data['agent']
+                action = request_data['action']
+                symbol = request_data['symbol']
+                quantity = int(request_data['quantity'])
+                price = float(request_data['price'])
+                date = request_data['date']
                 
-                is_valid, validation_error = real_trading_ledger.validate_trade(trade_request)
+                # Validate trade
+                is_valid, validation_error = real_trading_ledger.validate_trade(action, symbol, quantity, price)
                 if not is_valid:
                     self.send_response(400)
                     self.send_header('Content-type', 'application/json')
@@ -726,9 +726,10 @@ Return a JSON object with this structure:
                     self.wfile.write(json.dumps(error_response).encode())
                     return
                 
-                trade_record = real_trading_ledger.execute_trade(trade_request)
+                # Execute trade
+                trade_record = real_trading_ledger.execute_trade(action, symbol, quantity, price, date, agent)
                 
-                print(f"✅ Executed real trade: {trade_request['action']} {trade_request['quantity']} {trade_request['symbol']} @ ${trade_request['price']}")
+                print(f"✅ Executed real trade: {action} {quantity} {symbol} @ ${price}")
                 
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
