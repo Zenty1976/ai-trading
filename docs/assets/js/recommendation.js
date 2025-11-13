@@ -91,6 +91,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             resultDate.textContent = new Date(date).toLocaleDateString('en-US');
             recommendationText.textContent = data.recommendation;
             
+            // Display the request message (prompt) in debug section
+            if (data.request_message) {
+                debugPrompt.textContent = data.request_message;
+            } else {
+                debugPrompt.textContent = 'Prompt unavailable';
+            }
+            
             // Use structured data if available, otherwise fall back to text parsing
             if (data.structured_data && data.structured_data.recommendations) {
                 displaySummaryFromJSON(data.structured_data);

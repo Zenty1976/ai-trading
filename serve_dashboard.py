@@ -589,73 +589,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 cash_available = current_positions.get('CASH', 10000)
                 
-                prompt = f"""You are a trading advisor AI for REAL TRADING with real money. Analyze the market and provide trading recommendations for {date}.
-
-**Your Previous Real Trading Decisions:**
-{reasoning_context}
-
-**Current Market Prices (Top 20 NASDAQ-100 stocks):**
-{stock_info}
-
-**Your CURRENT Real Trading Portfolio:**
-{position_info}
-
-**Available Cash:** ${cash_available:.2f}
-
-**CRITICAL RULES - READ CAREFULLY:**
-1. Look at "Your CURRENT Real Trading Portfolio" above - those are the ONLY stocks you own
-2. You can ONLY recommend SELL or HOLD for stocks listed in your current portfolio
-3. You can BUY any NASDAQ-100 stock if you have sufficient cash
-4. DO NOT recommend SELL/HOLD for stocks you don't own - this is a critical error
-
-**MANDATORY OUTPUT FORMAT - YOU MUST USE THIS EXACT FORMAT:**
-
-Start with a brief market overview paragraph (2-3 sentences).
-
-Then list each recommendation using EXACTLY this structure (numbered list):
-
-1. **Company Name (SYMBOL)**: 
-   - **Current Price**: $XX.XX
-   - **Reasoning**: Brief explanation of why you recommend this action
-   - **Action**: BUY (or SELL or HOLD)
-   - **Quantity**: XX shares
-   - **Total Cost**: $XXXX.XX (or Total Value for SELL/HOLD)
-
-2. **Next Company (SYMBOL)**: 
-   - **Current Price**: $XX.XX
-   - **Reasoning**: Brief explanation
-   - **Action**: BUY (or SELL or HOLD)
-   - **Quantity**: XX shares
-   - **Total Cost**: $XXXX.XX
-
-Continue this pattern for all recommendations (recommend 3-5 stocks).
-
-**EXAMPLE OUTPUT:**
-
-The market shows strong momentum in technology sector with increased investor confidence.
-
-1. **Apple Inc. (AAPL)**: 
-   - **Current Price**: $229.52
-   - **Reasoning**: Strong product ecosystem and upcoming releases position Apple for growth
-   - **Action**: BUY
-   - **Quantity**: 15 shares
-   - **Total Cost**: $3,442.80
-
-2. **Amazon.com Inc. (AMZN)**:
-   - **Current Price**: $184.90
-   - **Reasoning**: E-commerce leader with diversified revenue streams
-   - **Action**: BUY
-   - **Quantity**: 20 shares
-   - **Total Cost**: $3,698.00
-
-USE THIS EXACT FORMAT. Do not deviate from this structure."""
-
-                # Use structured output for reliable parsing
-                response_text = openai_client.chat.completions.create(
-                    model=agent,
-                    messages=[{
-                        "role": "user", 
-                        "content": f"""Analyze the market and provide trading recommendations in JSON format.
+                # Build the actual request message to send to OpenAI
+                request_message = f"""Analyze the market and provide trading recommendations in JSON format.
 
 **Previous Real Trading Decisions:**
 {reasoning_context}
@@ -689,6 +624,13 @@ Return a JSON object with this structure:
     }}
   ]
 }}"""
+                
+                # Use structured output for reliable parsing
+                response_text = openai_client.chat.completions.create(
+                    model=agent,
+                    messages=[{
+                        "role": "user", 
+                        "content": request_message
                     }],
                     temperature=0.7,
                     response_format={"type": "json_object"}
@@ -730,6 +672,7 @@ Return a JSON object with this structure:
                     "success": True,
                     "recommendation": recommendation,  # Human-readable markdown
                     "structured_data": recommendation_json,  # Structured JSON for parsing
+                    "request_message": request_message,  # The prompt sent to GPT-4o for debugging
                     "agent": agent,
                     "date": date
                 }
