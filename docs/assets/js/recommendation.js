@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         const estimatedDiv = document.createElement('div');
         estimatedDiv.className = 'estimated-cash';
-        estimatedDiv.style.cssText = 'font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.25rem;';
+        estimatedDiv.style.cssText = 'font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.25rem; text-align: right;';
         estimatedDiv.textContent = `Estimated Cash After Buy: $${estimatedCash.toFixed(2)}`;
         
         element.querySelector('div').appendChild(estimatedDiv);
