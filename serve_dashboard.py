@@ -578,7 +578,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                                 lots.append({
                                     'quantity': trade['quantity'],
                                     'price': trade['price'],
-                                    'date': trade['date']
+                                    'date': trade['date'],
+                                    'timestamp': trade['timestamp']
                                 })
                             elif trade['action'] == 'sell':
                                 # Remove shares using FIFO
@@ -599,11 +600,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                             total_quantity = sum(lot['quantity'] for lot in lots)
                             avg_price = total_cost / total_quantity if total_quantity > 0 else 0
                             earliest_held_date = min(lot['date'] for lot in lots)
+                            earliest_held_timestamp = min(lot['timestamp'] for lot in lots)
                             
                             position_details[symbol] = {
                                 'quantity': current_quantity,
                                 'avg_price': avg_price,
-                                'purchase_date': earliest_held_date
+                                'purchase_date': earliest_held_date,
+                                'purchase_timestamp': earliest_held_timestamp
                             }
                         else:
                             # No lots remaining (shouldn't happen if portfolio has this position)
@@ -645,11 +648,12 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     if price is not None
                 ])
                 
-                # Build enhanced position info with purchase details
+                # Build enhanced position info with purchase details including timestamp
                 position_info_lines = [f"Cash: ${portfolio['cash']:.2f}"]
                 for symbol, details in position_details.items():
+                    timestamp = details.get('purchase_timestamp', details['purchase_date'])
                     position_info_lines.append(
-                        f"{symbol}: {details['quantity']} shares (bought @ ${details['avg_price']:.2f} on {details['purchase_date']})"
+                        f"{symbol}: {details['quantity']} shares (bought @ ${details['avg_price']:.2f} at {timestamp} UTC)"
                     )
                 position_info = "\n".join(position_info_lines)
                 

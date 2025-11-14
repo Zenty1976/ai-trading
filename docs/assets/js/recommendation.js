@@ -21,6 +21,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     const sellList = document.getElementById('sellList');
     const holdList = document.getElementById('holdList');
     
+    // Recommendation state for tracking cash and pending buys
+    let recommendationState = {
+        cashBaseline: 0,
+        pendingBuys: []  // Array of {symbol, totalCost, element, confirmed}
+    };
+    
     // Set default date to first day of training period (October 1, 2024)
     dateSelect.value = '2024-10-01';
     
@@ -103,6 +109,64 @@ document.addEventListener('DOMContentLoaded', async function() {
             console.warn(`Could not get price for ${symbol}:`, err);
             return null;
         }
+    }
+    
+    // Helper functions for estimated cash management
+    function refreshEstimatedCash() {
+        // Calculate cumulative estimated cash for all pending (not confirmed) buys
+        let runningCash = recommendationState.cashBaseline;
+        
+        recommendationState.pendingBuys.forEach(buy => {
+            if (!buy.confirmed) {
+                runningCash -= buy.totalCost;
+                const estimatedEl = buy.element.querySelector('.estimated-cash');
+                if (estimatedEl) {
+                    estimatedEl.textContent = `Estimated Cash: $${runningCash.toFixed(2)}`;
+                }
+            }
+        });
+    }
+    
+    function markBuyConfirmed(symbol, newCashBalance) {
+        // Find the buy in pending list and mark as confirmed
+        const buyIndex = recommendationState.pendingBuys.findIndex(b => b.symbol === symbol && !b.confirmed);
+        
+        if (buyIndex !== -1) {
+            const buy = recommendationState.pendingBuys[buyIndex];
+            buy.confirmed = true;
+            
+            // Remove estimated cash display from this item
+            const estimatedEl = buy.element.querySelector('.estimated-cash');
+            if (estimatedEl) {
+                estimatedEl.remove();
+            }
+            
+            // Defensive: Only update baseline if newCashBalance is a valid number
+            if (typeof newCashBalance === 'number' && !isNaN(newCashBalance)) {
+                recommendationState.cashBaseline = newCashBalance;
+            } else {
+                console.warn(`markBuyConfirmed: Invalid cash balance received (${newCashBalance}), keeping current baseline $${recommendationState.cashBaseline}`);
+                // Keep current baseline to prevent NaN propagation
+            }
+            
+            // Refresh estimated cash for remaining pending buys (works even with old baseline)
+            refreshEstimatedCash();
+        }
+    }
+    
+    function renderEstimatedCash(element, estimatedCash) {
+        // Add estimated cash subline to a buy recommendation
+        const existingEl = element.querySelector('.estimated-cash');
+        if (existingEl) {
+            existingEl.remove();
+        }
+        
+        const estimatedDiv = document.createElement('div');
+        estimatedDiv.className = 'estimated-cash';
+        estimatedDiv.style.cssText = 'font-size: 0.85rem; color: var(--accent-cyan); margin-top: 0.5rem; font-weight: 600;';
+        estimatedDiv.textContent = `Estimated Cash: $${estimatedCash.toFixed(2)}`;
+        
+        element.querySelector('div').appendChild(estimatedDiv);
     }
     
     getRecommendationBtn.addEventListener('click', async function() {
@@ -462,6 +526,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         sellList.innerHTML = '';
         holdList.innerHTML = '';
         
+        // Initialize recommendation state with current cash baseline
+        const cashElement = document.getElementById('cash-available');
+        const currentCash = cashElement ? parseFloat(cashElement.textContent.replace('$', '').replace(',', '')) : 10000;
+        recommendationState.cashBaseline = currentCash;
+        recommendationState.pendingBuys = [];
+        
         const buyRecommendations = [];
         const sellRecommendations = [];
         const holdRecommendations = [];
@@ -525,7 +595,18 @@ document.addEventListener('DOMContentLoaded', async function() {
                     </div>
                 `;
                 buyList.appendChild(li);
+                
+                // Register this buy in pendingBuys array for estimated cash tracking
+                recommendationState.pendingBuys.push({
+                    symbol: rec.symbol,
+                    totalCost: total,
+                    element: li,
+                    confirmed: false
+                });
             });
+            
+            // Calculate and render estimated cash for all buys after building the list
+            refreshEstimatedCash();
         } else {
             summaryBuy.style.display = 'none';
         }
@@ -782,6 +863,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             btn.style.background = '#666';
             btn.style.cursor = 'not-allowed';
             btn.style.opacity = '0.6';
+            
+            // For BUY actions, update estimated cash for remaining recommendations
+            if (action === 'buy' && data.trade && data.trade.cash_after !== undefined) {
+                // Mark this buy as confirmed and update state
+                markBuyConfirmed(symbol, data.trade.cash_after);
+                
+                // Update the Cash Available display at top of page
+                const cashElement = document.getElementById('cash-available');
+                if (cashElement) {
+                    cashElement.textContent = '$' + data.trade.cash_after.toFixed(2);
+                }
+            }
             
             showStatus(`Trade executed successfully: ${action.toUpperCase()} ${quantity} ${symbol} @ $${priceNum}`, 'success');
             
