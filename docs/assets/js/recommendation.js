@@ -656,10 +656,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
                             <span style="font-weight: 600; color: var(--primary-color);">${rec.symbol}</span>
-                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
-                                <button class="confirm-btn" data-action="hold" data-symbol="${rec.symbol}" data-quantity="${rec.quantity}" data-price="${rec.price}" style="padding: 0.4rem 1rem; background: var(--primary-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">Confirm</button>
-                            </div>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
                         </div>
                         ${rec.rationale ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.rationale}</div>` : ''}
                     </div>
