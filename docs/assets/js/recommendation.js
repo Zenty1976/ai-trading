@@ -119,10 +119,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         recommendationState.pendingBuys.forEach(buy => {
             if (!buy.confirmed) {
                 runningCash -= buy.totalCost;
-                const estimatedEl = buy.element.querySelector('.estimated-cash');
-                if (estimatedEl) {
-                    estimatedEl.textContent = `Estimated Cash: $${runningCash.toFixed(2)}`;
-                }
+                
+                // Use renderEstimatedCash to create or update the element
+                renderEstimatedCash(buy.element, runningCash);
             }
         });
     }
