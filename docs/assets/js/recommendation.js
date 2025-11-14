@@ -606,6 +606,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             });
             
             // Calculate and render estimated cash for all buys after building the list
+            console.log('💰 Initializing estimated cash. Cash baseline:', recommendationState.cashBaseline, 'Pending buys:', recommendationState.pendingBuys.length);
             refreshEstimatedCash();
         } else {
             summaryBuy.style.display = 'none';
