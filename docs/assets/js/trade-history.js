@@ -5,8 +5,18 @@ document.addEventListener('DOMContentLoaded', async function() {
     const bodyEl = document.getElementById('realTradeHistoryBody');
     const positionFilter = document.getElementById('positionFilter');
     
+    // Modal elements
+    const modal = document.getElementById('closePositionModal');
+    const closeSymbolEl = document.getElementById('closeSymbol');
+    const closeQuantitySelect = document.getElementById('closeQuantity');
+    const closePriceInput = document.getElementById('closePrice');
+    const closeCancelBtn = document.getElementById('closeCancelBtn');
+    const closeConfirmBtn = document.getElementById('closeConfirmBtn');
+    
     let allTrades = [];
     let openPositions = new Set(); // Set of symbols with open positions
+    let portfolioData = null; // Store portfolio data for close functionality
+    let currentCloseSymbol = null; // Track which symbol we're closing
     
     // Load portfolio and trades
     try {
@@ -23,12 +33,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         // Update portfolio stats and get open positions
         if (portfolioResponse.ok) {
-            const portfolio = await portfolioResponse.json();
-            await updatePortfolioStats(portfolio);
+            portfolioData = await portfolioResponse.json();
+            await updatePortfolioStats(portfolioData);
             
             // Track which symbols have open positions
-            if (portfolio.positions) {
-                Object.entries(portfolio.positions).forEach(([symbol, quantity]) => {
+            if (portfolioData.positions) {
+                Object.entries(portfolioData.positions).forEach(([symbol, quantity]) => {
                     if (quantity > 0) {
                         openPositions.add(symbol);
                     }
@@ -109,7 +119,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (filteredTrades.length === 0) {
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td colspan="8" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+                <td colspan="9" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
                     ${filterMode === 'open' ? '🌟 No open positions' : 'No trades found'}
                 </td>
             `;
@@ -151,9 +161,119 @@ document.addEventListener('DOMContentLoaded', async function() {
                 <td style="padding: 1rem; text-align: right; color: var(--text-primary);">${trade.quantity}</td>
                 <td style="padding: 1rem; text-align: right; color: var(--text-primary); font-weight: 600;">$${total.toFixed(2)}</td>
                 <td style="padding: 1rem; color: var(--text-secondary);">${trade.date}</td>
+                <td style="padding: 1rem; text-align: center;">
+                    ${isOpen ? `<button class="close-position-btn" data-symbol="${trade.symbol}" style="padding: 0.4rem 0.8rem; background: var(--error-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Close</button>` : ''}
+                </td>
             `;
             
             bodyEl.appendChild(row);
         });
+        
+        // Attach event listeners to Close buttons
+        document.querySelectorAll('.close-position-btn').forEach(btn => {
+            btn.addEventListener('click', () => openCloseModal(btn.dataset.symbol));
+        });
     }
+    
+    // Modal handling functions
+    function openCloseModal(symbol) {
+        if (!portfolioData || !portfolioData.positions || !portfolioData.positions[symbol]) {
+            alert('Error: Cannot find position data');
+            return;
+        }
+        
+        currentCloseSymbol = symbol;
+        const currentQuantity = portfolioData.positions[symbol];
+        
+        // Populate modal
+        closeSymbolEl.textContent = symbol;
+        
+        // Populate quantity dropdown
+        closeQuantitySelect.innerHTML = '';
+        for (let i = currentQuantity; i >= 1; i--) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = i === currentQuantity ? `${i} shares (All)` : `${i} shares`;
+            closeQuantitySelect.appendChild(option);
+        }
+        
+        // Get latest price and pre-fill
+        getLatestPrice(symbol).then(price => {
+            if (price) {
+                closePriceInput.value = price.toFixed(2);
+            }
+        });
+        
+        // Show modal
+        modal.style.display = 'flex';
+    }
+    
+    function closeModal() {
+        modal.style.display = 'none';
+        currentCloseSymbol = null;
+        closePriceInput.value = '';
+    }
+    
+    async function executeClose() {
+        if (!currentCloseSymbol) return;
+        
+        const quantity = parseInt(closeQuantitySelect.value);
+        const price = parseFloat(closePriceInput.value);
+        
+        if (!price || price <= 0) {
+            alert('Please enter a valid sell price');
+            return;
+        }
+        
+        // Disable button to prevent double-click
+        closeConfirmBtn.disabled = true;
+        closeConfirmBtn.textContent = 'Selling...';
+        
+        try {
+            const response = await fetch('/api/real-trading/execute', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    agent: 'manual',
+                    action: 'sell',
+                    symbol: currentCloseSymbol,
+                    quantity: quantity,
+                    price: price,
+                    date: new Date().toISOString().split('T')[0]
+                })
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to execute trade');
+            }
+            
+            const result = await response.json();
+            
+            // Close modal
+            closeModal();
+            
+            // Reload page to show updated data
+            window.location.reload();
+            
+        } catch (error) {
+            console.error('Error executing close:', error);
+            alert(`Failed to close position: ${error.message}`);
+            closeConfirmBtn.disabled = false;
+            closeConfirmBtn.textContent = 'Sell';
+        }
+    }
+    
+    // Modal event listeners
+    closeCancelBtn.addEventListener('click', closeModal);
+    closeConfirmBtn.addEventListener('click', executeClose);
+    
+    // Close modal when clicking outside
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
 });

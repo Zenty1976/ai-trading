@@ -94,6 +94,7 @@
                                     <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Quantity</th>
                                     <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Total</th>
                                     <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Date</th>
+                                    <th style="padding: 1rem; text-align: center; color: var(--accent-cyan);">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="realTradeHistoryBody">
@@ -104,6 +105,34 @@
             </div>
         </section>
     </main>
+
+    <!-- Manual Close Position Modal -->
+    <div id="closePositionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 2rem; max-width: 500px; width: 90%;">
+            <h3 style="margin: 0 0 1.5rem 0; color: var(--accent-cyan);">Close Position</h3>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Stock Symbol</label>
+                <div id="closeSymbol" style="font-size: 1.2rem; font-weight: 600; color: var(--text-primary);"></div>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label for="closeQuantity" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Quantity to Sell</label>
+                <select id="closeQuantity" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+                </select>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label for="closePrice" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Sell Price ($)</label>
+                <input type="number" id="closePrice" step="0.01" min="0.01" placeholder="Enter sell price" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+            </div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <button id="closeCancelBtn" style="padding: 0.75rem 1.5rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); cursor: pointer; font-size: 0.95rem;">Cancel</button>
+                <button id="closeConfirmBtn" style="padding: 0.75rem 1.5rem; background: var(--error-color); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; cursor: pointer; font-size: 0.95rem; font-weight: 600;">Sell</button>
+            </div>
+        </div>
+    </div>
 
     <footer class="footer">
         <p>AI Trading Agent - Real Trading Mode</p>
