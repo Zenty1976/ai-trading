@@ -149,7 +149,8 @@ async function loadRealTradingData() {
     }
     
     // Build daily history from day before first trade to today
-    const tradeDates = [...new Set(trades.map(t => t.timestamp.split(' ')[0]))].sort();
+    // Use the 'date' field which contains the simulated trading date
+    const tradeDates = [...new Set(trades.map(t => t.date))].sort();
     
     // Start one day before first trade, end today
     const startDate = new Date(tradeDates[0]);
@@ -164,8 +165,8 @@ async function loadRealTradingData() {
     
     // Process each date
     for (const date of allDates) {
-        // Apply all trades for this date (using real timestamp, not simulated date)
-        const todayTrades = trades.filter(t => t.timestamp.split(' ')[0] === date);
+        // Apply all trades for this date (using simulated date field)
+        const todayTrades = trades.filter(t => t.date === date);
         
         for (const trade of todayTrades) {
             if (trade.action === 'buy') {
@@ -190,7 +191,7 @@ async function loadRealTradingData() {
                 holdingsValue += price * quantity;
             } else {
                 // Fallback to last trade price if no market data available
-                const recentBuy = [...trades].reverse().find(t => t.symbol === symbol && t.action === 'buy' && t.timestamp.split(' ')[0] <= date);
+                const recentBuy = [...trades].reverse().find(t => t.symbol === symbol && t.action === 'buy' && t.date <= date);
                 if (recentBuy) {
                     holdingsValue += recentBuy.price * quantity;
                 }
