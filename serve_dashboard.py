@@ -212,27 +212,6 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
         
-        elif self.path == '/api/trade-history':
-            self.send_response(200)
-            self.send_header('Content-type', 'application/json')
-            self.end_headers()
-            
-            try:
-                trade_history_file = Path('data/real_trading/trade_history.jsonl')
-                trades = []
-                
-                if trade_history_file.exists():
-                    with open(trade_history_file, 'r', encoding='utf-8') as f:
-                        for line in f:
-                            if line.strip():
-                                trades.append(json.loads(line))
-                
-                trades.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
-                self.wfile.write(json.dumps(trades).encode())
-            except Exception as e:
-                error_response = {"error": str(e)}
-                self.wfile.write(json.dumps(error_response).encode())
-        
         elif self.path == '/api/real-trading/portfolio':
             self.send_response(200)
             self.send_header('Content-type', 'application/json')
@@ -820,6 +799,48 @@ Return a JSON object with this structure:
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error executing real trade: {e}")
+        
+        elif self.path == '/api/real-trading/reset':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                request_data = json.loads(post_data.decode('utf-8'))
+                starting_cash = float(request_data.get('starting_cash', 10000.0))
+                
+                if starting_cash <= 0:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": "Starting cash must be positive"}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                # Reset portfolio
+                new_portfolio = real_trading_ledger.reset_portfolio(starting_cash)
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {
+                    "success": True,
+                    "message": "Real Trading data has been reset",
+                    "portfolio": new_portfolio
+                }
+                self.wfile.write(json.dumps(response).encode())
+                
+            except json.JSONDecodeError as e:
+                self.send_response(400)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": f"Invalid JSON: {str(e)}"}
+                self.wfile.write(json.dumps(error_response).encode())
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error resetting Real Trading data: {e}")
         
         else:
             self.send_response(404)

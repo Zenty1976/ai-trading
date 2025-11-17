@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     try {
         const [portfolioResponse, tradesResponse] = await Promise.all([
             fetch('/api/real-trading/portfolio'),
-            fetch('/api/real-trading/trades')
+            fetch('/api/real-trading/trades')  // Using correct endpoint with ID injection
         ]);
         
         if (!tradesResponse.ok) {

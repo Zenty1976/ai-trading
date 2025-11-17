@@ -32,16 +32,16 @@ class RealTradingLedger:
         # Initialize portfolio if needed
         self._initialize_portfolio()
     
-    def _initialize_portfolio(self):
-        """Initialize portfolio with $10,000 starting capital if not exists"""
+    def _initialize_portfolio(self, starting_cash: float = 10000.0):
+        """Initialize portfolio with starting capital if not exists"""
         if not self.portfolio_file.exists():
             initial_portfolio = {
-                "cash": 10000.0,
+                "cash": starting_cash,
                 "positions": {},
                 "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
             self._write_portfolio(initial_portfolio)
-            print(f"✅ Initialized Real Trading portfolio with $10,000")
+            print(f"✅ Initialized Real Trading portfolio with ${starting_cash:,.2f}")
     
     def _write_portfolio(self, portfolio: Dict):
         """Atomically write portfolio to JSON file"""
@@ -85,6 +85,43 @@ class RealTradingLedger:
             return self.get_portfolio()
         except Exception as e:
             print(f"❌ Error reading portfolio: {e}")
+            raise
+    
+    def reset_portfolio(self, starting_cash: float = 10000.0) -> Dict:
+        """
+        Reset portfolio and delete all trade history
+        
+        Args:
+            starting_cash: Starting cash balance (default $10,000)
+        
+        Returns:
+            New portfolio state
+        """
+        try:
+            # Create new portfolio
+            new_portfolio = {
+                "cash": starting_cash,
+                "positions": {},
+                "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            }
+            
+            # Write new portfolio
+            self._write_portfolio(new_portfolio)
+            
+            # Clear trade history by deleting and recreating empty file
+            if self.trades_file.exists():
+                self.trades_file.unlink()
+            
+            # Create empty trades file so append operations work
+            self.trades_file.touch()
+            
+            print(f"✅ Reset Real Trading portfolio to ${starting_cash:,.2f}")
+            print(f"✅ Cleared all trade history")
+            
+            return new_portfolio
+            
+        except Exception as e:
+            print(f"❌ Error resetting portfolio: {e}")
             raise
     
     def get_trades(self, limit: Optional[int] = None) -> List[Dict]:
