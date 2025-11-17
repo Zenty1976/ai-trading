@@ -1,6 +1,9 @@
 // Real Trading Performance Chart
 let chartInstance = null;
 let isLogScale = false;
+let fullHistory = []; // Store complete daily history
+let fullQQQHistory = null; // Store complete QQQ history
+let currentRange = 'all'; // Current time range filter
 
 // Initialize the page
 async function init() {
@@ -10,19 +13,22 @@ async function init() {
         // Load Real Trading data
         const portfolioData = await loadRealTradingData();
         
+        // Store full history globally
+        fullHistory = portfolioData.history;
+        
         // Store starting capital globally for QQQ normalization
         window.portfolioStartingCapital = portfolioData.startingCapital;
         
-        // Load QQQ benchmark data aligned with portfolio timeline
+        // Load QQQ benchmark data for same timeline as portfolio
         const portfolioStartDate = portfolioData.history[0].date;
-        const portfolioEndDate = portfolioData.history[portfolioData.history.length - 1].date;
-        const qqqData = await loadQQQData(portfolioStartDate, portfolioEndDate);
+        const portfolioEndDate = new Date().toISOString().split('T')[0]; // Today, not last history entry
+        fullQQQHistory = await loadQQQData(portfolioStartDate, portfolioEndDate);
         
         // Update statistics
         updateStats(portfolioData);
         
-        // Create chart with both Real Trading and QQQ
-        createChart(portfolioData, qqqData);
+        // Create chart with initial time range (ALL)
+        applyTimeRange('all');
         
         // Setup event listeners
         setupEventListeners();
@@ -142,12 +148,14 @@ async function loadRealTradingData() {
         return lastKnownPrices[symbol] || null;
     }
     
-    // Get unique dates from trades using timestamp (real date) not simulated date
+    // Build daily history from day before first trade to today
     const tradeDates = [...new Set(trades.map(t => t.timestamp.split(' ')[0]))].sort();
     
-    // Get all dates from first trade to last trade
+    // Start one day before first trade, end today
     const startDate = new Date(tradeDates[0]);
-    const endDate = new Date(tradeDates[tradeDates.length - 1]);
+    startDate.setDate(startDate.getDate() - 1); // One day before first trade
+    
+    const endDate = new Date(); // Today
     
     const allDates = [];
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
@@ -172,18 +180,20 @@ async function loadRealTradingData() {
             }
         }
         
-        // Calculate total value (cash + holdings)
-        // For Real Trading, we don't use historical price data because trades happen at current market prices
-        // Just calculate based on the trade execution prices
+        // Calculate total value (cash + current market value of holdings)
         let holdingsValue = 0;
         
-        // Sum up the cost basis of remaining holdings (for display purposes)
-        // This is simplified - in reality we'd use current market value
         for (const [symbol, quantity] of Object.entries(holdings)) {
-            // Find the most recent buy price for this symbol
-            const recentBuy = [...trades].reverse().find(t => t.symbol === symbol && t.action === 'buy' && t.timestamp.split(' ')[0] <= date);
-            if (recentBuy) {
-                holdingsValue += recentBuy.price * quantity;
+            // Get market price for this date (with carry-forward for weekends/holidays)
+            const price = getPrice(symbol, date);
+            if (price) {
+                holdingsValue += price * quantity;
+            } else {
+                // Fallback to last trade price if no market data available
+                const recentBuy = [...trades].reverse().find(t => t.symbol === symbol && t.action === 'buy' && t.timestamp.split(' ')[0] <= date);
+                if (recentBuy) {
+                    holdingsValue += recentBuy.price * quantity;
+                }
             }
         }
         
@@ -248,47 +258,43 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
             return null;
         }
         
-        // Filter QQQ dates to match portfolio timeline
-        const filteredDates = allDates.filter(date => 
-            date >= portfolioStartDate && date <= portfolioEndDate
-        );
-        
-        if (filteredDates.length === 0) {
-            console.warn(`No QQQ data for portfolio period ${portfolioStartDate} to ${portfolioEndDate}`);
-            // If no exact match, try to get data from start date onwards
-            const extendedDates = allDates.filter(date => date >= portfolioStartDate);
-            
-            if (extendedDates.length === 0) {
-                console.warn('No QQQ data available for any date after', portfolioStartDate);
-                return null;
-            }
-            
-            // Use extended date range
-            filteredDates.push(...extendedDates);
-        }
-        
-        // Find the starting price (use portfolio start date or closest available)
+        // Find the last available QQQ price on or before portfolio start date
         let startPrice = null;
-        let startDate = null;
-        for (const date of filteredDates) {
-            if (date >= portfolioStartDate) {
-                startPrice = prices[date].open || prices[date].close;
-                startDate = date;
-                break;
+        let lastKnownPrice = null;
+        
+        for (const date of allDates) {
+            const price = prices[date].open || prices[date].close;
+            if (date <= portfolioStartDate) {
+                startPrice = price;
+                lastKnownPrice = price;
             }
         }
         
         if (!startPrice) {
-            console.warn('Could not find QQQ start price for portfolio timeline');
-            return null;
+            // No historical data before start date, use first available
+            const firstDate = allDates[0];
+            startPrice = prices[firstDate].open || prices[firstDate].close;
+            lastKnownPrice = startPrice;
         }
         
-        // Normalize to start at same value as portfolio starting capital
-        const history = filteredDates.map(date => {
-            const price = prices[date].open || prices[date].close;
-            const value = (price / startPrice) * (window.portfolioStartingCapital || 10000);
-            return { date, value };
-        });
+        // Build daily history from portfolio start to end, with carry-forward pricing
+        const history = [];
+        const startDate = new Date(portfolioStartDate);
+        const endDate = new Date(portfolioEndDate);
+        
+        for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+            const dateStr = d.toISOString().split('T')[0];
+            
+            // Use exact price if available, otherwise carry forward last known price
+            let currentPrice = lastKnownPrice;
+            if (prices[dateStr]) {
+                currentPrice = prices[dateStr].open || prices[dateStr].close;
+                lastKnownPrice = currentPrice;
+            }
+            
+            const value = (currentPrice / startPrice) * (window.portfolioStartingCapital || 10000);
+            history.push({ date: dateStr, value });
+        }
         
         const startingCapital = window.portfolioStartingCapital || 10000;
         const currentValue = history[history.length - 1].value;
@@ -321,6 +327,11 @@ function updateStats(portfolioData) {
 // Create the performance chart
 function createChart(portfolioData, qqqData) {
     const ctx = document.getElementById('performanceChart').getContext('2d');
+    
+    // Destroy existing chart if it exists
+    if (chartInstance) {
+        chartInstance.destroy();
+    }
     
     // Prepare datasets
     const datasets = [];
@@ -439,6 +450,80 @@ function createChart(portfolioData, qqqData) {
     });
 }
 
+// Apply time range filter
+function applyTimeRange(range) {
+    currentRange = range;
+    
+    // Calculate cutoff date based on range
+    let cutoffDate = null;
+    const today = new Date();
+    
+    if (range !== 'all') {
+        cutoffDate = new Date(today);
+        switch(range) {
+            case '1mo':
+                cutoffDate.setMonth(cutoffDate.getMonth() - 1);
+                break;
+            case '2mo':
+                cutoffDate.setMonth(cutoffDate.getMonth() - 2);
+                break;
+            case '3mo':
+                cutoffDate.setMonth(cutoffDate.getMonth() - 3);
+                break;
+            case '6mo':
+                cutoffDate.setMonth(cutoffDate.getMonth() - 6);
+                break;
+        }
+    }
+    
+    // Filter history
+    const filteredHistory = cutoffDate 
+        ? fullHistory.filter(h => new Date(h.date) >= cutoffDate)
+        : fullHistory;
+    
+    // Filter and renormalize QQQ history if available
+    let filteredQQQ = null;
+    if (fullQQQHistory && filteredHistory.length > 0) {
+        const filteredQQQHistory = cutoffDate
+            ? fullQQQHistory.history.filter(h => new Date(h.date) >= cutoffDate)
+            : fullQQQHistory.history;
+        
+        if (filteredQQQHistory.length > 0) {
+            // Renormalize QQQ to start at same value as filtered portfolio period
+            const qqqStartValue = filteredQQQHistory[0].value;
+            const portfolioStartValue = filteredHistory[0].value;
+            
+            const renormalizedHistory = filteredQQQHistory.map(h => ({
+                date: h.date,
+                value: (h.value / qqqStartValue) * portfolioStartValue
+            }));
+            
+            filteredQQQ = {
+                history: renormalizedHistory,
+                currentValue: renormalizedHistory[renormalizedHistory.length - 1].value,
+                return: ((renormalizedHistory[renormalizedHistory.length - 1].value - portfolioStartValue) / portfolioStartValue) * 100
+            };
+        }
+    }
+    
+    // Update chart
+    const portfolioData = {
+        history: filteredHistory,
+        currentValue: fullHistory[fullHistory.length - 1].value,
+        return: ((fullHistory[fullHistory.length - 1].value - window.portfolioStartingCapital) / window.portfolioStartingCapital) * 100,
+        totalTrades: 0, // Not used in chart
+        cash: 0, // Not used in chart
+        holdings: {} // Not used in chart
+    };
+    
+    createChart(portfolioData, filteredQQQ);
+    
+    // Update active button state
+    document.querySelectorAll('.btn-filter').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.range === range);
+    });
+}
+
 // Setup event listeners
 function setupEventListeners() {
     const toggleLogBtn = document.getElementById('toggle-log');
@@ -454,6 +539,13 @@ function setupEventListeners() {
             }
         });
     }
+    
+    // Time range filter buttons
+    document.querySelectorAll('.btn-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+            applyTimeRange(btn.dataset.range);
+        });
+    });
 }
 
 // Show loading overlay
