@@ -456,6 +456,31 @@ body {
     transform: translateY(0);
 }
 
+.btn-filter {
+    background: var(--secondary-bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.btn-filter:hover {
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-color: var(--accent-cyan);
+}
+
+.btn-filter.active {
+    background: var(--accent-cyan);
+    color: var(--primary-bg);
+    border-color: var(--accent-cyan);
+    font-weight: 600;
+}
+
 .chart-container {
     position: relative;
     width: 100%;
