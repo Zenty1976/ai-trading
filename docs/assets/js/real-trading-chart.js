@@ -10,6 +10,9 @@ async function init() {
         // Load Real Trading data
         const portfolioData = await loadRealTradingData();
         
+        // Store starting capital globally for QQQ normalization
+        window.portfolioStartingCapital = portfolioData.startingCapital;
+        
         // Load QQQ benchmark data aligned with portfolio timeline
         const portfolioStartDate = portfolioData.history[0].date;
         const portfolioEndDate = portfolioData.history[portfolioData.history.length - 1].date;
@@ -43,21 +46,37 @@ async function loadRealTradingData() {
         fetch('/api/real-trading/trades').then(r => r.json())
     ]);
     
+    // Get starting capital from first trade or use current cash if no trades
+    let startingCapital = 10000; // default
+    if (trades && trades.length > 0) {
+        // Calculate starting capital from first trade
+        const firstTrade = trades.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))[0];
+        if (firstTrade.action === 'buy') {
+            startingCapital = firstTrade.cash_after + (firstTrade.price * firstTrade.quantity);
+        } else {
+            startingCapital = firstTrade.cash_after - (firstTrade.price * firstTrade.quantity);
+        }
+    } else {
+        // No trades yet - use current cash from portfolio
+        startingCapital = portfolio.cash || 10000;
+    }
+    
     if (!trades || trades.length === 0) {
         // No trades yet - show starting capital at a reasonable baseline date
         // Use October 1, 2024 as the baseline (start of training period)
         return {
             history: [{
                 date: '2024-10-01',
-                value: 10000,
-                cash: 10000,
+                value: startingCapital,
+                cash: startingCapital,
                 holdingsValue: 0
             }],
-            currentValue: 10000,
+            currentValue: startingCapital,
             return: 0,
             totalTrades: 0,
-            cash: 10000,
-            holdings: {}
+            cash: portfolio.cash,
+            holdings: portfolio.positions || {},
+            startingCapital: startingCapital
         };
     }
     
@@ -66,7 +85,7 @@ async function loadRealTradingData() {
     
     // Calculate portfolio value over time
     const history = [];
-    let cash = 10000;
+    let cash = startingCapital;
     let holdings = {};
     
     // Get all unique symbols from trades
@@ -187,16 +206,37 @@ async function loadRealTradingData() {
         });
     }
     
-    const currentValue = history[history.length - 1].value;
-    const returnPercent = ((currentValue - 10000) / 10000) * 100;
+    // Use actual portfolio data for current state (more reliable than calculated)
+    const currentCash = portfolio.cash;
+    const currentHoldings = portfolio.positions || {};
+    
+    // Calculate current holdings value using latest prices
+    let currentHoldingsValue = 0;
+    for (const [symbol, quantity] of Object.entries(currentHoldings)) {
+        const prices = priceCache[symbol];
+        if (prices) {
+            const dates = Object.keys(prices).sort();
+            if (dates.length > 0) {
+                const latestDate = dates[dates.length - 1];
+                const price = prices[latestDate]?.close || prices[latestDate]?.open;
+                if (price) {
+                    currentHoldingsValue += price * quantity;
+                }
+            }
+        }
+    }
+    
+    const currentValue = currentCash + currentHoldingsValue;
+    const returnPercent = ((currentValue - startingCapital) / startingCapital) * 100;
     
     return {
         history: history,
         currentValue: currentValue,
         return: returnPercent,
         totalTrades: trades.length,
-        cash: cash,
-        holdings: holdings
+        cash: currentCash,
+        holdings: currentHoldings,
+        startingCapital: startingCapital
     };
 }
 
@@ -252,15 +292,16 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
             return null;
         }
         
-        // Normalize to start at $10,000 on portfolio start date
+        // Normalize to start at same value as portfolio starting capital
         const history = filteredDates.map(date => {
             const price = prices[date].open || prices[date].close;
-            const value = (price / startPrice) * 10000;
+            const value = (price / startPrice) * (window.portfolioStartingCapital || 10000);
             return { date, value };
         });
         
+        const startingCapital = window.portfolioStartingCapital || 10000;
         const currentValue = history[history.length - 1].value;
-        const returnPercent = ((currentValue - 10000) / 10000) * 100;
+        const returnPercent = ((currentValue - startingCapital) / startingCapital) * 100;
         
         return {
             history: history,
@@ -358,7 +399,7 @@ function createChart(portfolioData, qqqData) {
                     callbacks: {
                         label: function(context) {
                             const value = context.parsed.y;
-                            const initialValue = 10000;
+                            const initialValue = window.portfolioStartingCapital || 10000;
                             const returnPercent = ((value - initialValue) / initialValue * 100).toFixed(2);
                             return `${context.dataset.label}: $${value.toFixed(2)} (${returnPercent}%)`;
                         }
