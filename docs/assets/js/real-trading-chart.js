@@ -471,17 +471,14 @@ function applyTimeRange(range) {
     if (range !== 'all') {
         cutoffDate = new Date(today);
         switch(range) {
-            case '1mo':
-                cutoffDate.setMonth(cutoffDate.getMonth() - 1);
-                break;
-            case '2mo':
-                cutoffDate.setMonth(cutoffDate.getMonth() - 2);
-                break;
             case '3mo':
                 cutoffDate.setMonth(cutoffDate.getMonth() - 3);
                 break;
-            case '6mo':
-                cutoffDate.setMonth(cutoffDate.getMonth() - 6);
+            case '1mo':
+                cutoffDate.setMonth(cutoffDate.getMonth() - 1);
+                break;
+            case '14d':
+                cutoffDate.setDate(cutoffDate.getDate() - 14);
                 break;
         }
     }
