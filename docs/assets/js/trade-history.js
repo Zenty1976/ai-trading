@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     let openPositions = new Set(); // Set of symbols with open positions
     let portfolioData = null; // Store portfolio data for close functionality
     let currentCloseSymbol = null; // Track which symbol we're closing
-    let openTradeIds = new Set(); // Set of trade IDs that contribute to open positions
+    let openTradeRemainingShares = new Map(); // Map of trade ID -> remaining shares for open positions
     
     // Load portfolio and trades
     try {
@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     
     function calculateOpenTrades() {
-        openTradeIds.clear();
+        openTradeRemainingShares.clear();
         
         // Group trades by symbol
         const tradesBySymbol = {};
@@ -158,10 +158,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             });
             
-            // Mark remaining buy trades as open
+            // Store remaining shares for open buy trades
             buyQueue.forEach(buy => {
                 if (buy.remainingShares > 0) {
-                    openTradeIds.add(buy.tradeId);
+                    openTradeRemainingShares.set(buy.tradeId, buy.remainingShares);
                 }
             });
         });
@@ -179,8 +179,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         // Sort trades: open positions first, then by timestamp (newest first)
         filteredTrades.sort((a, b) => {
-            const aIsOpen = openTradeIds.has(a.id);
-            const bIsOpen = openTradeIds.has(b.id);
+            const aIsOpen = openTradeRemainingShares.has(a.id);
+            const bIsOpen = openTradeRemainingShares.has(b.id);
             
             // Open positions always come first
             if (aIsOpen && !bIsOpen) return -1;
@@ -207,10 +207,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             const actionColor = trade.action === 'buy' ? 'var(--success-color)' : 'var(--error-color)';
             const actionIcon = trade.action === 'buy' ? '📈' : '📉';
             
-            const total = trade.price * trade.quantity;
-            
             // Check if this specific trade contributes to an open position
-            const isOpen = openTradeIds.has(trade.id);
+            const isOpen = openTradeRemainingShares.has(trade.id);
+            const remainingShares = openTradeRemainingShares.get(trade.id);
+            
+            // For open trades, show remaining shares; for closed trades, show original quantity
+            const displayQuantity = isOpen && remainingShares ? remainingShares : trade.quantity;
+            const total = trade.price * displayQuantity;
+            
+            // Add visual indicator if this is a partially consumed trade
+            const isPartial = isOpen && remainingShares && remainingShares < trade.quantity;
+            const quantityDisplay = isPartial 
+                ? `${displayQuantity} <span style="color: var(--text-secondary); font-size: 0.85rem;">(of ${trade.quantity})</span>`
+                : displayQuantity;
             
             // Discrete highlighting for open positions
             const rowBackground = isOpen ? 'rgba(0, 212, 255, 0.05)' : 'transparent';
@@ -232,7 +241,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     ${isOpen ? '<span style="margin-left: 0.5rem; font-size: 0.75rem; color: var(--accent-cyan); font-weight: 400;">●</span>' : ''}
                 </td>
                 <td style="padding: 1rem; text-align: right; color: var(--text-primary);">$${trade.price.toFixed(2)}</td>
-                <td style="padding: 1rem; text-align: right; color: var(--text-primary);">${trade.quantity}</td>
+                <td style="padding: 1rem; text-align: right; color: var(--text-primary);">${quantityDisplay}</td>
                 <td style="padding: 1rem; text-align: right; color: var(--text-primary); font-weight: 600;">$${total.toFixed(2)}</td>
                 <td style="padding: 1rem; color: var(--text-secondary);">${trade.date}</td>
                 <td style="padding: 1rem; text-align: center;">
