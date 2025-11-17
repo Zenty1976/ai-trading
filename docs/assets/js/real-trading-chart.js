@@ -142,26 +142,12 @@ async function loadRealTradingData() {
         return lastKnownPrices[symbol] || null;
     }
     
-    // Get unique dates from trades
-    const tradeDates = [...new Set(trades.map(t => t.date))].sort();
+    // Get unique dates from trades using timestamp (real date) not simulated date
+    const tradeDates = [...new Set(trades.map(t => t.timestamp.split(' ')[0]))].sort();
     
-    // Find the last available price date across all symbols
-    let lastPriceDate = null;
-    for (const prices of Object.values(priceCache)) {
-        const dates = Object.keys(prices).sort();
-        if (dates.length > 0) {
-            const symbolLastDate = dates[dates.length - 1];
-            if (!lastPriceDate || symbolLastDate > lastPriceDate) {
-                lastPriceDate = symbolLastDate;
-            }
-        }
-    }
-    
-    // Get all dates from first trade to last available price date (or 30 days after last trade)
+    // Get all dates from first trade to last trade
     const startDate = new Date(tradeDates[0]);
-    const endDate = lastPriceDate ? new Date(lastPriceDate) : new Date(tradeDates[tradeDates.length - 1]);
-    // Add 30 days buffer to show recent performance
-    endDate.setDate(endDate.getDate() + 30);
+    const endDate = new Date(tradeDates[tradeDates.length - 1]);
     
     const allDates = [];
     for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
@@ -170,8 +156,8 @@ async function loadRealTradingData() {
     
     // Process each date
     for (const date of allDates) {
-        // Apply all trades for this date (already sorted by timestamp)
-        const todayTrades = trades.filter(t => t.date === date);
+        // Apply all trades for this date (using real timestamp, not simulated date)
+        const todayTrades = trades.filter(t => t.timestamp.split(' ')[0] === date);
         
         for (const trade of todayTrades) {
             if (trade.action === 'buy') {
@@ -186,13 +172,18 @@ async function loadRealTradingData() {
             }
         }
         
-        // Calculate total value (cash + holdings with carry-forward prices)
+        // Calculate total value (cash + holdings)
+        // For Real Trading, we don't use historical price data because trades happen at current market prices
+        // Just calculate based on the trade execution prices
         let holdingsValue = 0;
         
+        // Sum up the cost basis of remaining holdings (for display purposes)
+        // This is simplified - in reality we'd use current market value
         for (const [symbol, quantity] of Object.entries(holdings)) {
-            const price = getPrice(symbol, date);
-            if (price) {
-                holdingsValue += price * quantity;
+            // Find the most recent buy price for this symbol
+            const recentBuy = [...trades].reverse().find(t => t.symbol === symbol && t.action === 'buy' && t.timestamp.split(' ')[0] <= date);
+            if (recentBuy) {
+                holdingsValue += recentBuy.price * quantity;
             }
         }
         
