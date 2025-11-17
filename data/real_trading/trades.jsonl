@@ -1,2 +1,3 @@
 {"timestamp": "2025-11-17 13:32:37", "date": "2024-10-01", "agent": "gpt-4o", "action": "buy", "symbol": "AAPL", "quantity": 15, "price": 229.52, "total": 3442.8, "cash_after": 6557.2, "positions_snapshot": {"AAPL": 15}}
 {"timestamp": "2025-11-17 13:35:46", "date": "2025-11-17", "agent": "manual", "action": "sell", "symbol": "AAPL", "quantity": 5, "price": 226.78, "total": 1133.9, "cash_after": 7691.1, "positions_snapshot": {"AAPL": 10}}
+{"timestamp": "2025-11-17 13:42:22", "date": "2025-11-17", "agent": "manual", "action": "sell", "symbol": "AAPL", "quantity": 5, "price": 226.78, "total": 1133.9, "cash_after": 8825.0, "positions_snapshot": {"AAPL": 5}}
