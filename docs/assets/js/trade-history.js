@@ -173,8 +173,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Filter trades based on mode
         let filteredTrades = trades;
         if (filterMode === 'open') {
-            // Only show trades for symbols that have open positions
-            filteredTrades = trades.filter(trade => openPositions.has(trade.symbol));
+            // Only show trades that are actually open (have remaining shares)
+            filteredTrades = trades.filter(trade => openTradeRemainingShares.has(trade.id));
         }
         
         // Sort trades: open positions first, then by timestamp (newest first)
