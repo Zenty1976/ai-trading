@@ -116,6 +116,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             filteredTrades = trades.filter(trade => openPositions.has(trade.symbol));
         }
         
+        // Sort trades: open positions first, then by timestamp (newest first)
+        filteredTrades.sort((a, b) => {
+            const aIsOpen = openPositions.has(a.symbol);
+            const bIsOpen = openPositions.has(b.symbol);
+            
+            // Open positions always come first
+            if (aIsOpen && !bIsOpen) return -1;
+            if (!aIsOpen && bIsOpen) return 1;
+            
+            // Within same category (both open or both closed), sort by timestamp descending
+            return new Date(b.timestamp) - new Date(a.timestamp);
+        });
+        
         if (filteredTrades.length === 0) {
             const row = document.createElement('tr');
             row.innerHTML = `
