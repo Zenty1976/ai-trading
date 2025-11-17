@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     let openPositions = new Set(); // Set of symbols with open positions
     let portfolioData = null; // Store portfolio data for close functionality
     let currentCloseSymbol = null; // Track which symbol we're closing
+    let openTradeIds = new Set(); // Set of trade IDs that contribute to open positions
     
     // Load portfolio and trades
     try {
@@ -36,13 +37,16 @@ document.addEventListener('DOMContentLoaded', async function() {
             portfolioData = await portfolioResponse.json();
             await updatePortfolioStats(portfolioData);
             
-            // Track which symbols have open positions
+            // Track which symbols have open positions and calculate which specific trades are still open
             if (portfolioData.positions) {
                 Object.entries(portfolioData.positions).forEach(([symbol, quantity]) => {
                     if (quantity > 0) {
                         openPositions.add(symbol);
                     }
                 });
+                
+                // Calculate which specific trades contribute to open positions using FIFO
+                calculateOpenTrades();
             }
         }
         
@@ -106,6 +110,63 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
     
+    function calculateOpenTrades() {
+        openTradeIds.clear();
+        
+        // Group trades by symbol
+        const tradesBySymbol = {};
+        allTrades.forEach(trade => {
+            if (!tradesBySymbol[trade.symbol]) {
+                tradesBySymbol[trade.symbol] = [];
+            }
+            tradesBySymbol[trade.symbol].push(trade);
+        });
+        
+        // For each symbol with open positions, calculate which buy trades are still open using FIFO
+        Object.entries(tradesBySymbol).forEach(([symbol, trades]) => {
+            if (!openPositions.has(symbol)) return;
+            
+            // Sort trades by timestamp to process in order
+            const sortedTrades = [...trades].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            
+            // Track remaining shares from buy trades
+            const buyQueue = []; // [{tradeId, remainingShares}]
+            
+            sortedTrades.forEach(trade => {
+                if (trade.action === 'buy') {
+                    buyQueue.push({
+                        tradeId: trade.id,
+                        remainingShares: trade.quantity
+                    });
+                } else if (trade.action === 'sell') {
+                    let sharesToSell = trade.quantity;
+                    
+                    // Consume buy trades in FIFO order
+                    while (sharesToSell > 0 && buyQueue.length > 0) {
+                        const oldestBuy = buyQueue[0];
+                        
+                        if (oldestBuy.remainingShares <= sharesToSell) {
+                            // This buy is completely consumed
+                            sharesToSell -= oldestBuy.remainingShares;
+                            buyQueue.shift();
+                        } else {
+                            // This buy is partially consumed
+                            oldestBuy.remainingShares -= sharesToSell;
+                            sharesToSell = 0;
+                        }
+                    }
+                }
+            });
+            
+            // Mark remaining buy trades as open
+            buyQueue.forEach(buy => {
+                if (buy.remainingShares > 0) {
+                    openTradeIds.add(buy.tradeId);
+                }
+            });
+        });
+    }
+    
     function renderTrades(trades, filterMode) {
         bodyEl.innerHTML = '';
         
@@ -118,8 +179,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         // Sort trades: open positions first, then by timestamp (newest first)
         filteredTrades.sort((a, b) => {
-            const aIsOpen = openPositions.has(a.symbol);
-            const bIsOpen = openPositions.has(b.symbol);
+            const aIsOpen = openTradeIds.has(a.id);
+            const bIsOpen = openTradeIds.has(b.id);
             
             // Open positions always come first
             if (aIsOpen && !bIsOpen) return -1;
@@ -148,8 +209,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             const total = trade.price * trade.quantity;
             
-            // Check if this trade is for an open position
-            const isOpen = openPositions.has(trade.symbol);
+            // Check if this specific trade contributes to an open position
+            const isOpen = openTradeIds.has(trade.id);
             
             // Discrete highlighting for open positions
             const rowBackground = isOpen ? 'rgba(0, 212, 255, 0.05)' : 'transparent';
