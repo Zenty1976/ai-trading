@@ -95,7 +95,7 @@ class RealTradingLedger:
             limit: Maximum number of trades to return (most recent first)
         
         Returns:
-            List of trade records
+            List of trade records (each with unique 'id' field)
         """
         if not self.trades_file.exists():
             return []
@@ -103,10 +103,13 @@ class RealTradingLedger:
         try:
             trades = []
             with open(self.trades_file, 'r', encoding='utf-8') as f:
-                for line in f:
+                for idx, line in enumerate(f):
                     if line.strip():
                         try:
-                            trades.append(json.loads(line))
+                            trade = json.loads(line)
+                            # Add unique ID based on line number (0-indexed)
+                            trade['id'] = idx
+                            trades.append(trade)
                         except json.JSONDecodeError:
                             continue
             
