@@ -54,8 +54,15 @@
 
         <section id="tradeHistorySection">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <h3>Real Trading Transactions</h3>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label for="positionFilter" style="color: var(--text-secondary); font-size: 0.9rem;">Show:</label>
+                        <select id="positionFilter" style="padding: 0.5rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-size: 0.9rem; cursor: pointer;">
+                            <option value="all">All Trades</option>
+                            <option value="open">Open Positions Only</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="card-body">
                     <div id="realTradeHistoryLoading" style="text-align: center; padding: 2rem;">
