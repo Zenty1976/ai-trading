@@ -21,11 +21,34 @@ document.addEventListener('DOMContentLoaded', async function() {
     const sellList = document.getElementById('sellList');
     const holdList = document.getElementById('holdList');
     
+    // Modal elements
+    const buyModal = document.getElementById('buyModal');
+    const buySymbol = document.getElementById('buySymbol');
+    const buyQuantity = document.getElementById('buyQuantity');
+    const buyRecommendedQty = document.getElementById('buyRecommendedQty');
+    const buyPrice = document.getElementById('buyPrice');
+    const buyTotalCost = document.getElementById('buyTotalCost');
+    const buyCancelBtn = document.getElementById('buyCancelBtn');
+    const buyConfirmBtn = document.getElementById('buyConfirmBtn');
+    
+    const sellModal = document.getElementById('sellModal');
+    const sellSymbol = document.getElementById('sellSymbol');
+    const sellCurrentHoldings = document.getElementById('sellCurrentHoldings');
+    const sellQuantity = document.getElementById('sellQuantity');
+    const sellRecommendedQty = document.getElementById('sellRecommendedQty');
+    const sellPrice = document.getElementById('sellPrice');
+    const sellTotalProceeds = document.getElementById('sellTotalProceeds');
+    const sellCancelBtn = document.getElementById('sellCancelBtn');
+    const sellConfirmBtn = document.getElementById('sellConfirmBtn');
+    
     // Recommendation state for tracking cash and pending buys
     let recommendationState = {
         cashBaseline: 0,
         pendingBuys: []  // Array of {symbol, totalCost, element, confirmed}
     };
+    
+    // Portfolio data for sell modal
+    let portfolioData = null;
     
     // Set default date to first day of training period (October 1, 2024)
     dateSelect.value = '2024-10-01';
@@ -66,8 +89,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     try {
         const portfolioResponse = await fetch('/api/real-trading/portfolio');
         if (portfolioResponse.ok) {
-            const portfolio = await portfolioResponse.json();
-            await updatePortfolioStats(portfolio);
+            portfolioData = await portfolioResponse.json();
+            await updatePortfolioStats(portfolioData);
         }
     } catch (error) {
         console.error('Error loading portfolio:', error);
@@ -800,28 +823,187 @@ document.addEventListener('DOMContentLoaded', async function() {
         const btn = e.target;
         const action = btn.dataset.action;
         const symbol = btn.dataset.symbol;
-        const quantity = parseInt(btn.dataset.quantity) || 0;
-        const price = btn.dataset.price;
-        const total = btn.dataset.total;
+        const recommendedQuantity = parseInt(btn.dataset.quantity) || 0;
+        const recommendedPrice = btn.dataset.price ? btn.dataset.price.replace('$', '') : '';
         
-        // If no price is provided, prompt user to enter it
-        let finalPrice = price;
-        if (!price || price === '' || price === '$') {
-            const userInput = prompt(`Enter current price for ${symbol}:`);
-            if (!userInput) return;  // User cancelled
-            finalPrice = `$${parseFloat(userInput).toFixed(2)}`;
+        // Store button reference for later
+        btn._currentModalBtn = btn;
+        
+        if (action === 'buy') {
+            openBuyModal(symbol, recommendedQuantity, recommendedPrice, btn);
+        } else if (action === 'sell') {
+            openSellModal(symbol, recommendedQuantity, recommendedPrice, btn);
+        }
+    }
+    
+    function openBuyModal(symbol, recommendedQty, recommendedPrice, btn) {
+        buySymbol.textContent = symbol;
+        buyRecommendedQty.textContent = recommendedQty;
+        buyQuantity.value = recommendedQty;
+        buyPrice.value = recommendedPrice;
+        
+        // Store button reference
+        buyConfirmBtn._confirmBtn = btn;
+        
+        // Update total cost on input change
+        updateBuyTotal();
+        buyQuantity.addEventListener('input', updateBuyTotal);
+        buyPrice.addEventListener('input', updateBuyTotal);
+        
+        buyModal.style.display = 'flex';
+    }
+    
+    function updateBuyTotal() {
+        const qty = parseInt(buyQuantity.value) || 0;
+        const price = parseFloat(buyPrice.value) || 0;
+        const total = qty * price;
+        buyTotalCost.textContent = '$' + total.toFixed(2);
+    }
+    
+    async function openSellModal(symbol, recommendedQty, recommendedPrice, btn) {
+        sellSymbol.textContent = symbol;
+        sellRecommendedQty.textContent = recommendedQty;
+        sellPrice.value = recommendedPrice;
+        
+        // Store button reference
+        sellConfirmBtn._confirmBtn = btn;
+        
+        // Get current holdings for this symbol
+        if (!portfolioData || !portfolioData.positions || !portfolioData.positions[symbol]) {
+            alert(`Error: You don't own any shares of ${symbol}`);
+            return;
         }
         
-        // Confirm with user
-        const confirmMessage = `Confirm ${action.toUpperCase()}: ${quantity} shares of ${symbol} @ ${finalPrice}?`;
-        if (!confirm(confirmMessage)) return;
+        const currentHoldings = portfolioData.positions[symbol];
+        sellCurrentHoldings.textContent = `${currentHoldings} shares`;
         
-        // Execute the trade
+        // Populate quantity dropdown
+        sellQuantity.innerHTML = '';
+        for (let i = currentHoldings; i >= 1; i--) {
+            const option = document.createElement('option');
+            option.value = i;
+            if (i === recommendedQty && i <= currentHoldings) {
+                option.textContent = `${i} shares (AI recommends)`;
+                option.selected = true;
+            } else if (i === currentHoldings) {
+                option.textContent = `${i} shares (All)`;
+            } else {
+                option.textContent = `${i} shares`;
+            }
+            sellQuantity.appendChild(option);
+        }
+        
+        // Update total proceeds on input change
+        updateSellTotal();
+        sellQuantity.addEventListener('change', updateSellTotal);
+        sellPrice.addEventListener('input', updateSellTotal);
+        
+        sellModal.style.display = 'flex';
+    }
+    
+    function updateSellTotal() {
+        const qty = parseInt(sellQuantity.value) || 0;
+        const price = parseFloat(sellPrice.value) || 0;
+        const total = qty * price;
+        sellTotalProceeds.textContent = '$' + total.toFixed(2);
+    }
+    
+    function closeBuyModal() {
+        buyModal.style.display = 'none';
+        buyQuantity.value = '';
+        buyPrice.value = '';
+        buyTotalCost.textContent = '$0.00';
+    }
+    
+    function closeSellModal() {
+        sellModal.style.display = 'none';
+        sellQuantity.innerHTML = '';
+        sellPrice.value = '';
+        sellTotalProceeds.textContent = '$0.00';
+    }
+    
+    async function executeBuyFromModal() {
+        const symbol = buySymbol.textContent;
+        const quantity = parseInt(buyQuantity.value);
+        const price = parseFloat(buyPrice.value);
+        const btn = buyConfirmBtn._confirmBtn;
+        
+        if (!quantity || quantity < 1) {
+            alert('Please enter a valid quantity');
+            return;
+        }
+        
+        if (!price || price <= 0) {
+            alert('Please enter a valid price');
+            return;
+        }
+        
+        buyConfirmBtn.disabled = true;
+        buyConfirmBtn.textContent = 'Buying...';
+        
         const agent = agentSelect.value;
         const date = dateSelect.value;
         
-        await executeTrade(agent, action, symbol, quantity, finalPrice, date, btn);
+        try {
+            await executeTrade(agent, 'buy', symbol, quantity, `$${price.toFixed(2)}`, date, btn);
+            closeBuyModal();
+        } catch (error) {
+            buyConfirmBtn.disabled = false;
+            buyConfirmBtn.textContent = 'Buy';
+        }
     }
+    
+    async function executeSellFromModal() {
+        const symbol = sellSymbol.textContent;
+        const quantity = parseInt(sellQuantity.value);
+        const price = parseFloat(sellPrice.value);
+        const btn = sellConfirmBtn._confirmBtn;
+        
+        if (!quantity || quantity < 1) {
+            alert('Please select a valid quantity');
+            return;
+        }
+        
+        if (!price || price <= 0) {
+            alert('Please enter a valid price');
+            return;
+        }
+        
+        sellConfirmBtn.disabled = true;
+        sellConfirmBtn.textContent = 'Selling...';
+        
+        const agent = agentSelect.value;
+        const date = dateSelect.value;
+        
+        try {
+            await executeTrade(agent, 'sell', symbol, quantity, `$${price.toFixed(2)}`, date, btn);
+            closeSellModal();
+            
+            // Reload portfolio data after sell
+            const portfolioResponse = await fetch('/api/real-trading/portfolio');
+            if (portfolioResponse.ok) {
+                portfolioData = await portfolioResponse.json();
+                await updatePortfolioStats(portfolioData);
+            }
+        } catch (error) {
+            sellConfirmBtn.disabled = false;
+            sellConfirmBtn.textContent = 'Sell';
+        }
+    }
+    
+    // Modal event listeners
+    buyCancelBtn.addEventListener('click', closeBuyModal);
+    buyConfirmBtn.addEventListener('click', executeBuyFromModal);
+    sellCancelBtn.addEventListener('click', closeSellModal);
+    sellConfirmBtn.addEventListener('click', executeSellFromModal);
+    
+    // Close modals on backdrop click
+    buyModal.addEventListener('click', (e) => {
+        if (e.target === buyModal) closeBuyModal();
+    });
+    sellModal.addEventListener('click', (e) => {
+        if (e.target === sellModal) closeSellModal();
+    });
     
     async function executeTrade(agent, action, symbol, quantity, price, date, btn) {
         const originalText = btn.textContent;
