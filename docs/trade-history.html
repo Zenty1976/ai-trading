@@ -13,6 +13,13 @@
         #positionFilter option:hover {
             background-color: #252938 !important;
         }
+        #closeQuantity option {
+            background-color: #1a1d29 !important;
+            color: #e4e7eb !important;
+        }
+        #closeQuantity option:hover {
+            background-color: #252938 !important;
+        }
     </style>
 </head>
 <body>
@@ -107,8 +114,8 @@
     </main>
 
     <!-- Manual Close Position Modal -->
-    <div id="closePositionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
-        <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 2rem; max-width: 500px; width: 90%;">
+    <div id="closePositionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: #1a1d29; border: 1px solid var(--border-color); border-radius: 12px; padding: 2rem; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
             <h3 style="margin: 0 0 1.5rem 0; color: var(--accent-cyan);">Close Position</h3>
             
             <div style="margin-bottom: 1.5rem;">
