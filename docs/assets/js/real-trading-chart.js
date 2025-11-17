@@ -339,7 +339,7 @@ function createChart(portfolioData, qqqData) {
     
     // Real Trading Portfolio
     datasets.push({
-        label: 'Real Trading Portfolio',
+        label: 'Portfolio',
         data: portfolioData.history.map(h => ({ x: h.date, y: h.value })),
         borderColor: '#00ffcc',
         backgroundColor: 'rgba(0, 255, 204, 0.1)',
@@ -400,6 +400,15 @@ function createChart(portfolioData, qqqData) {
                     padding: 12,
                     displayColors: true,
                     callbacks: {
+                        title: function(context) {
+                            // Show only date, not time
+                            const date = new Date(context[0].parsed.x);
+                            return date.toLocaleDateString('da-DK', { 
+                                year: 'numeric', 
+                                month: 'short', 
+                                day: 'numeric' 
+                            });
+                        },
                         label: function(context) {
                             const value = context.parsed.y;
                             const initialValue = window.portfolioStartingCapital || 10000;
