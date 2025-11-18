@@ -1,5 +1,7 @@
 {
-  "cash": 10958.9,
-  "positions": {},
-  "last_updated": "2025-11-17 13:44:13"
+  "cash": 47.25,
+  "positions": {
+    "AMD": 41
+  },
+  "last_updated": "2025-11-18 19:33:16"
 }

@@ -1,3 +1,1 @@
-{"timestamp": "2025-11-17 13:35:46", "date": "2025-11-17", "agent": "manual", "action": "sell", "symbol": "AAPL", "quantity": 5, "price": 226.78, "total": 1133.9, "cash_after": 7691.1, "positions_snapshot": {"AAPL": 10}}
-{"timestamp": "2025-11-17 13:42:22", "date": "2025-11-17", "agent": "manual", "action": "sell", "symbol": "AAPL", "quantity": 5, "price": 226.78, "total": 1133.9, "cash_after": 8825.0, "positions_snapshot": {"AAPL": 5}}
-{"timestamp": "2025-11-17 13:44:13", "date": "2025-11-17", "agent": "manual", "action": "sell", "symbol": "AAPL", "quantity": 5, "price": 426.78, "total": 2133.8999999999996, "cash_after": 10958.9, "positions_snapshot": {}}
+{"timestamp": "2025-11-18 19:33:16", "date": "2025-11-18", "agent": "gpt-4o", "action": "buy", "symbol": "AMD", "quantity": 41, "price": 242.75, "total": 9952.75, "cash_after": 47.25, "positions_snapshot": {"AMD": 41}}

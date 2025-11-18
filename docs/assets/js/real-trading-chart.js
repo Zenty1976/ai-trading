@@ -188,15 +188,20 @@ async function loadRealTradingData() {
         
         for (const [symbol, quantity] of Object.entries(holdings)) {
             // Get market price for this date (with carry-forward for weekends/holidays)
-            const price = getPrice(symbol, date);
+            let price = getPrice(symbol, date);
+            
+            if (!price) {
+                // Fallback 1: Try to find most recent trade price for this symbol up to this date
+                const recentTrades = trades.filter(t => t.symbol === symbol && t.date <= date);
+                if (recentTrades.length > 0) {
+                    // Use the most recent trade price
+                    const mostRecent = recentTrades[recentTrades.length - 1];
+                    price = mostRecent.price;
+                }
+            }
+            
             if (price) {
                 holdingsValue += price * quantity;
-            } else {
-                // Fallback to last trade price if no market data available
-                const recentBuy = [...trades].reverse().find(t => t.symbol === symbol && t.action === 'buy' && t.date <= date);
-                if (recentBuy) {
-                    holdingsValue += recentBuy.price * quantity;
-                }
             }
         }
         
