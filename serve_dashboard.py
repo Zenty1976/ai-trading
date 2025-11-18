@@ -875,8 +875,12 @@ Return a JSON object with this structure:
                     trade_record['alpaca_sync_error'] = str(e)
                 
                 # Auto-sync back from Alpaca to ensure data consistency
+                # Add delay to let Alpaca fill the order before syncing
                 if alpaca_order_successful:
                     try:
+                        import time
+                        print(f"   ⏳ Waiting 4 seconds for Alpaca to fill order...")
+                        time.sleep(4)
                         print(f"   📥 Auto-syncing data from Alpaca...")
                         sync_result = alpaca_sync.sync_from_alpaca()
                         if sync_result.get("success"):

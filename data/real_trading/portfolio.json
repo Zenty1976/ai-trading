@@ -1,5 +1,8 @@
 {
-  "cash": 10000.0,
-  "positions": {},
-  "last_updated": "2025-11-18 20:49:30"
+  "cash": 98994.16,
+  "positions": {
+    "ASML": 1
+  },
+  "last_updated": "2025-11-18 20:53:46",
+  "synced_from_alpaca": true
 }

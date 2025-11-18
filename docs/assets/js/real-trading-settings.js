@@ -39,8 +39,9 @@ document.addEventListener('DOMContentLoaded', function() {
             syncStatus.textContent = `✅ Successfully synced! Imported ${result.trades_imported} trades and ${result.positions_count} positions from Alpaca.`;
             
             setTimeout(() => {
-                window.location.href = 'real-trading.html';
-            }, 2000);
+                syncAlpacaBtn.disabled = false;
+                syncAlpacaBtn.textContent = 'Sync with Alpaca';
+            }, 3000);
             
         } catch (error) {
             console.error('Error syncing with Alpaca:', error);

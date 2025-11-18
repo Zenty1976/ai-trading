@@ -1,0 +1,2 @@
+{"timestamp": "2025-11-18 20:28:25.140139+00:00", "date": "2025-11-18", "agent": "alpaca_sync", "action": "buy", "symbol": "ASML", "quantity": 2, "price": 1005.09, "total": 2010.18, "alpaca_order_id": "1025d39b-6156-4f88-9620-398f0c62be6c"}
+{"timestamp": "2025-11-18 20:53:11.124432+00:00", "date": "2025-11-18", "agent": "alpaca_sync", "action": "sell", "symbol": "ASML", "quantity": 1, "price": 1004.34, "total": 1004.34, "alpaca_order_id": "1253c457-ec34-44e7-9b0a-aa70b9475c75"}
