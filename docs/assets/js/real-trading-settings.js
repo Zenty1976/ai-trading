@@ -4,6 +4,54 @@ document.addEventListener('DOMContentLoaded', function() {
     const resetCancelBtn = document.getElementById('resetCancelBtn');
     const resetConfirmBtn = document.getElementById('resetConfirmBtn');
     const newCashInput = document.getElementById('newCash');
+    const syncAlpacaBtn = document.getElementById('syncAlpacaBtn');
+    const syncStatus = document.getElementById('syncStatus');
+    
+    // Sync with Alpaca
+    syncAlpacaBtn.addEventListener('click', async () => {
+        syncAlpacaBtn.disabled = true;
+        syncAlpacaBtn.textContent = 'Syncing...';
+        
+        syncStatus.style.display = 'block';
+        syncStatus.style.background = 'rgba(59, 130, 246, 0.1)';
+        syncStatus.style.border = '1px solid rgba(59, 130, 246, 0.3)';
+        syncStatus.style.color = 'var(--text-secondary)';
+        syncStatus.textContent = '🔄 Fetching data from Alpaca Paper Trading...';
+        
+        try {
+            const response = await fetch('/api/real-trading/sync-alpaca', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Failed to sync with Alpaca');
+            }
+            
+            const result = await response.json();
+            
+            syncStatus.style.background = 'rgba(16, 185, 129, 0.1)';
+            syncStatus.style.border = '1px solid var(--success-color)';
+            syncStatus.style.color = 'var(--success-color)';
+            syncStatus.textContent = `✅ Successfully synced! Imported ${result.trades_imported} trades and ${result.positions_count} positions from Alpaca.`;
+            
+            setTimeout(() => {
+                window.location.href = 'real-trading.html';
+            }, 2000);
+            
+        } catch (error) {
+            console.error('Error syncing with Alpaca:', error);
+            syncStatus.style.background = 'rgba(255, 68, 68, 0.1)';
+            syncStatus.style.border = '1px solid var(--error-color)';
+            syncStatus.style.color = 'var(--error-color)';
+            syncStatus.textContent = `❌ Failed to sync: ${error.message}`;
+            syncAlpacaBtn.disabled = false;
+            syncAlpacaBtn.textContent = 'Sync with Alpaca';
+        }
+    });
     
     // Open reset modal
     resetBtn.addEventListener('click', () => {

@@ -854,6 +854,7 @@ Return a JSON object with this structure:
                 print(f"✅ Executed real trade: {action} {quantity} {symbol} @ ${price}")
                 
                 # Sync to Alpaca Paper Trading
+                alpaca_order_successful = False
                 try:
                     if action.lower() == 'buy':
                         alpaca_result = alpaca_sync.submit_buy_order(symbol, quantity, price)
@@ -865,12 +866,29 @@ Return a JSON object with this structure:
                     if alpaca_result.get('success'):
                         print(f"   🔄 Synced to Alpaca Paper Trading - Order ID: {alpaca_result.get('order_id')}")
                         trade_record['alpaca_order_id'] = alpaca_result.get('order_id')
+                        alpaca_order_successful = True
                     else:
                         print(f"   ⚠️  Alpaca sync failed: {alpaca_result.get('error', 'Unknown error')}")
                         trade_record['alpaca_sync_error'] = alpaca_result.get('error')
                 except Exception as e:
                     print(f"   ⚠️  Alpaca sync exception: {str(e)}")
                     trade_record['alpaca_sync_error'] = str(e)
+                
+                # Auto-sync back from Alpaca to ensure data consistency
+                if alpaca_order_successful:
+                    try:
+                        print(f"   📥 Auto-syncing data from Alpaca...")
+                        sync_result = alpaca_sync.sync_from_alpaca()
+                        if sync_result.get("success"):
+                            real_trading_ledger.import_alpaca_data(
+                                trades=sync_result["trades"],
+                                portfolio=sync_result["portfolio"]
+                            )
+                            print(f"   ✅ Data synced with Alpaca - portfolio now matches Alpaca exactly")
+                        else:
+                            print(f"   ⚠️  Auto-sync from Alpaca failed: {sync_result.get('error')}")
+                    except Exception as e:
+                        print(f"   ⚠️  Auto-sync exception: {str(e)}")
                 
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
@@ -933,6 +951,43 @@ Return a JSON object with this structure:
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error resetting Real Trading data: {e}")
+        
+        elif self.path == '/api/real-trading/sync-alpaca':
+            try:
+                sync_result = alpaca_sync.sync_from_alpaca()
+                
+                if not sync_result.get("success"):
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": sync_result.get("error", "Unknown error")}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                updated_portfolio = real_trading_ledger.import_alpaca_data(
+                    trades=sync_result["trades"],
+                    portfolio=sync_result["portfolio"]
+                )
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {
+                    "success": True,
+                    "message": "Successfully synced with Alpaca Paper Trading",
+                    "portfolio": updated_portfolio,
+                    "trades_imported": len(sync_result["trades"]),
+                    "positions_count": len(sync_result["positions"])
+                }
+                self.wfile.write(json.dumps(response).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error syncing with Alpaca: {e}")
         
         else:
             self.send_response(404)

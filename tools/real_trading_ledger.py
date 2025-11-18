@@ -124,6 +124,45 @@ class RealTradingLedger:
             print(f"❌ Error resetting portfolio: {e}")
             raise
     
+    def import_alpaca_data(self, trades: List[Dict], portfolio: Dict) -> Dict:
+        """
+        Import data from Alpaca Paper Trading (replaces all local data)
+        
+        Args:
+            trades: List of trade records from Alpaca
+            portfolio: Portfolio data from Alpaca
+        
+        Returns:
+            Updated portfolio state
+        """
+        try:
+            # Update portfolio
+            updated_portfolio = {
+                "cash": portfolio.get("cash", 0.0),
+                "positions": portfolio.get("positions", {}),
+                "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                "synced_from_alpaca": True
+            }
+            self._write_portfolio(updated_portfolio)
+            
+            # Clear and rewrite trades
+            if self.trades_file.exists():
+                self.trades_file.unlink()
+            self.trades_file.touch()
+            
+            # Write all trades from Alpaca
+            for trade in trades:
+                self._append_trade(trade)
+            
+            print(f"✅ Imported {len(trades)} trades from Alpaca")
+            print(f"✅ Portfolio synced: ${updated_portfolio['cash']:,.2f} cash, {len(updated_portfolio['positions'])} positions")
+            
+            return updated_portfolio
+            
+        except Exception as e:
+            print(f"❌ Error importing Alpaca data: {e}")
+            raise
+    
     def get_trades(self, limit: Optional[int] = None) -> List[Dict]:
         """
         Get trade history

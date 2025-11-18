@@ -1,8 +1,9 @@
 import os
+import json
 from datetime import datetime
 from alpaca.trading.client import TradingClient
-from alpaca.trading.requests import MarketOrderRequest
-from alpaca.trading.enums import OrderSide, TimeInForce
+from alpaca.trading.requests import MarketOrderRequest, GetOrdersRequest
+from alpaca.trading.enums import OrderSide, TimeInForce, QueryOrderStatus
 
 
 class AlpacaPaperTradingSync:
@@ -143,6 +144,119 @@ class AlpacaPaperTradingSync:
             return {"success": True, "positions": position_list}
         except Exception as e:
             error_msg = f"Failed to get positions: {str(e)}"
+            print(f"{self.log_prefix} ❌ {error_msg}")
+            return {"success": False, "error": error_msg}
+    
+    def get_order_history(self, limit=500) -> dict:
+        if not self.enabled:
+            return {"success": False, "message": "Alpaca sync disabled"}
+        
+        try:
+            get_orders_data = GetOrdersRequest(
+                status=QueryOrderStatus.CLOSED,
+                limit=limit,
+                nested=True
+            )
+            
+            orders = self.trading_client.get_orders(filter=get_orders_data)
+            
+            order_list = []
+            for order in orders:
+                if order.filled_qty and order.filled_qty > 0:
+                    order_list.append({
+                        "order_id": str(order.id),
+                        "symbol": order.symbol,
+                        "side": order.side.value if order.side else "unknown",
+                        "qty": float(order.filled_qty),
+                        "filled_avg_price": float(order.filled_avg_price) if order.filled_avg_price else 0.0,
+                        "status": order.status.value if order.status else "unknown",
+                        "filled_at": str(order.filled_at) if order.filled_at else str(order.created_at),
+                        "created_at": str(order.created_at)
+                    })
+            
+            return {"success": True, "orders": order_list}
+        except Exception as e:
+            error_msg = f"Failed to get order history: {str(e)}"
+            print(f"{self.log_prefix} ❌ {error_msg}")
+            return {"success": False, "error": error_msg}
+    
+    def sync_from_alpaca(self) -> dict:
+        if not self.enabled:
+            return {"success": False, "message": "Alpaca sync disabled"}
+        
+        print(f"{self.log_prefix} 📥 Starting sync from Alpaca Paper Trading...")
+        
+        try:
+            account_info = self.get_account_info()
+            if not account_info.get("success"):
+                return account_info
+            
+            positions_info = self.get_positions()
+            if not positions_info.get("success"):
+                return positions_info
+            
+            orders_info = self.get_order_history(limit=500)
+            if not orders_info.get("success"):
+                return orders_info
+            
+            positions_dict = {}
+            for pos in positions_info.get("positions", []):
+                positions_dict[pos["symbol"]] = int(pos["qty"])
+            
+            trades = []
+            for order in orders_info.get("orders", []):
+                filled_at = order.get("filled_at", "")
+                try:
+                    if 'T' in filled_at:
+                        date_part = filled_at.split('T')[0]
+                    else:
+                        date_part = filled_at.split(' ')[0]
+                except:
+                    date_part = datetime.now().strftime('%Y-%m-%d')
+                
+                action = order["side"].lower()
+                symbol = order["symbol"]
+                quantity = int(order["qty"])
+                price = order["filled_avg_price"]
+                total = quantity * price
+                
+                trades.append({
+                    "timestamp": filled_at,
+                    "date": date_part,
+                    "agent": "alpaca_sync",
+                    "action": action,
+                    "symbol": symbol,
+                    "quantity": quantity,
+                    "price": price,
+                    "total": total,
+                    "alpaca_order_id": order["order_id"]
+                })
+            
+            trades.sort(key=lambda x: x["timestamp"])
+            
+            portfolio_data = {
+                "cash": account_info["cash"],
+                "positions": positions_dict,
+                "total_value": account_info["portfolio_value"],
+                "starting_capital": 100000.0,
+                "history": []
+            }
+            
+            print(f"{self.log_prefix} ✅ Sync complete:")
+            print(f"{self.log_prefix}    Account: ${account_info['portfolio_value']:.2f} total, ${account_info['cash']:.2f} cash")
+            print(f"{self.log_prefix}    Positions: {len(positions_dict)} open positions")
+            print(f"{self.log_prefix}    Orders: {len(trades)} filled orders")
+            
+            return {
+                "success": True,
+                "account": account_info,
+                "positions": positions_dict,
+                "trades": trades,
+                "portfolio": portfolio_data
+            }
+            
+        except Exception as e:
+            error_msg = f"Failed to sync from Alpaca: {str(e)}"
             print(f"{self.log_prefix} ❌ {error_msg}")
             return {"success": False, "error": error_msg}
 
