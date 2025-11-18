@@ -144,8 +144,19 @@ async function loadRealTradingData() {
             return exactPrice;
         }
         
-        // If no price for this date (weekend/holiday), use last known price
-        // Only return if we've seen at least one price before (chronological carry-forward)
+        // If no price for this date, look backwards to find most recent price before this date
+        const allDates = Object.keys(prices).sort();
+        for (let i = allDates.length - 1; i >= 0; i--) {
+            if (allDates[i] <= date) {
+                const historicalPrice = prices[allDates[i]]?.close || prices[allDates[i]]?.open;
+                if (historicalPrice) {
+                    lastKnownPrices[symbol] = historicalPrice;
+                    return historicalPrice;
+                }
+            }
+        }
+        
+        // If still no price found, use last known from previous iteration
         return lastKnownPrices[symbol] || null;
     }
     
