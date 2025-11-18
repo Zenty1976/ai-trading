@@ -158,7 +158,9 @@ def get_daily_price_alpaca(SYMBOL: str):
         
         # Get date range from config
         init_date_str, end_date_str = get_date_range()
-        end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
+        # Add 1 day to end_date to ensure we get data for the end_date day
+        # (since datetime defaults to 00:00:00 and market data is timestamped later in the day)
+        end_date = datetime.strptime(end_date_str, '%Y-%m-%d') + timedelta(days=1)
         start_date = datetime.strptime(init_date_str, '%Y-%m-%d') - timedelta(days=250)
         
         request_params = StockBarsRequest(
