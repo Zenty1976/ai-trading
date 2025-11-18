@@ -531,14 +531,48 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     print("   🔒 Market is closed")
                 
-                # Try to get prices for the requested date
-                prices = get_open_prices(date, all_nasdaq_100_symbols)
-                actual_date = date
+                # Merge fresh data into merged.jsonl so get_open_prices() can read it
+                print("📝 Merging fresh data into merged.jsonl...")
+                import subprocess
+                base_dir = Path(__file__).resolve().parent
+                merge_script = base_dir / "data" / "merge_jsonl.py"
+                try:
+                    subprocess.run(
+                        ["python3", str(merge_script)],
+                        cwd=str(base_dir / "data"),
+                        check=True,
+                        capture_output=True,
+                        timeout=60
+                    )
+                    print("   ✅ Data merged successfully")
+                except Exception as e:
+                    print(f"   ⚠️ Warning: Could not merge data - {str(e)}")
                 
-                # If no data for requested date, fallback to most recent available date
+                # Determine which date to use for data
+                # After fetch+merge, check what's actually in merged.jsonl now
+                actual_date = None
+                prices = None
+                
+                # Try to use the most recent available data (which may include fresh today's data)
+                latest_date = get_latest_available_date(from_date=None, max_lookback_days=1)
+                
+                if latest_date:
+                    prices = get_open_prices(latest_date, all_nasdaq_100_symbols)
+                    if prices:
+                        actual_date = latest_date
+                        print(f"   ✅ Using most recent available data: {latest_date}")
+                
+                # If that failed, try requested date specifically
                 if not prices:
-                    print(f"⚠️  No price data available for {date}, searching for most recent data...")
-                    latest_date = get_latest_available_date(from_date=date, max_lookback_days=10, symbols=all_nasdaq_100_symbols)
+                    prices = get_open_prices(date, all_nasdaq_100_symbols)
+                    if prices:
+                        actual_date = date
+                        print(f"   ✅ Using data from requested date: {date}")
+                
+                # If still no data, expand search window
+                if not prices:
+                    print(f"⚠️  No price data available for {date}, searching for older data...")
+                    latest_date = get_latest_available_date(from_date=date, max_lookback_days=10)
                     
                     if not latest_date:
                         self.send_response(400)
@@ -550,7 +584,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     
                     actual_date = latest_date
                     prices = get_open_prices(latest_date, all_nasdaq_100_symbols)
-                    print(f"   ✅ Using data from most recent available date: {latest_date}")
+                    print(f"   ✅ Using data from fallback date: {latest_date}")
                 
                 # Get Real Trading portfolio (NOT Training positions)
                 portfolio = real_trading_ledger.get_portfolio()
@@ -645,13 +679,18 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 # Format current time and price data timestamp
                 from datetime import datetime as dt
                 import pytz
-                now_utc = dt.now(pytz.UTC)
-                current_time_str = now_utc.strftime("%Y-%m-%d %H:%M:%S UTC")
+                eastern = pytz.timezone('US/Eastern')
+                now_eastern = dt.now(eastern)
                 
-                # Include date info in stock prices header
-                price_date_info = f"(Market data from: {actual_date})"
-                if actual_date != date:
-                    price_date_info = f"(Requested: {date}, Using most recent available data from: {actual_date})"
+                # Determine timestamp to show based on actual_date
+                if actual_date == now_eastern.strftime("%Y-%m-%d"):
+                    # Today's data - show current ET time
+                    price_timestamp = now_eastern.strftime("%Y-%m-%d %H:%M ET")
+                    price_date_info = f"(Market prices as of: {price_timestamp})"
+                else:
+                    # Historical data - show market close time (4:00 PM ET)
+                    price_timestamp = f"{actual_date} 16:00 ET"
+                    price_date_info = f"(Market prices as of: {price_timestamp})"
                 
                 stock_info = "\n".join([
                     f"{symbol.replace('_price', '')}: ${price:.2f}"
@@ -672,8 +711,6 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 # Build the actual request message to send to OpenAI
                 request_message = f"""Analyze the market and provide trading recommendations in JSON format.
-
-**Current Time:** {current_time_str}
 
 **Previous Real Trading Decisions:**
 {reasoning_context}
