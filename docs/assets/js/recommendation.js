@@ -89,6 +89,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         agentSelect.innerHTML = '<option value="">Error loading agents</option>';
     }
     
+    // Start market hours checker
+    startMarketStatusUpdater('marketStatusContainer', '.confirm-btn');
+    
     // Load and display portfolio stats
     try {
         const portfolioResponse = await fetch('/api/real-trading/portfolio');
@@ -693,6 +696,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         } else {
             summaryHold.style.display = 'none';
         }
+        
+        // Disable buttons if market is closed
+        disableButtonsWhenMarketClosed('.confirm-btn');
     }
     
     function displaySummary(text) {
@@ -813,6 +819,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         } else {
             summaryHold.style.display = 'none';
         }
+        
+        // Disable buttons if market is closed
+        disableButtonsWhenMarketClosed('.confirm-btn');
     }
     
     function attachConfirmListeners() {
