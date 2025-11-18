@@ -251,8 +251,11 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
             return null;
         }
         
-        const prices = await response.json();
-        const allDates = Object.keys(prices).sort();
+        const rawData = await response.json();
+        
+        // Extract "Time Series (Daily)" from Alpha Vantage format
+        const timeSeries = rawData['Time Series (Daily)'] || rawData;
+        const allDates = Object.keys(timeSeries).sort();
         
         if (allDates.length === 0) {
             console.warn('No QQQ data available');
@@ -264,8 +267,9 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
         let lastKnownPrice = null;
         
         for (const date of allDates) {
-            const price = prices[date].open || prices[date].close;
-            if (date <= portfolioStartDate) {
+            const priceData = timeSeries[date];
+            const price = parseFloat(priceData['1. open'] || priceData.open || priceData['4. close'] || priceData.close);
+            if (!isNaN(price) && date <= portfolioStartDate) {
                 startPrice = price;
                 lastKnownPrice = price;
             }
@@ -274,8 +278,14 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
         if (!startPrice) {
             // No historical data before start date, use first available
             const firstDate = allDates[0];
-            startPrice = prices[firstDate].open || prices[firstDate].close;
+            const priceData = timeSeries[firstDate];
+            startPrice = parseFloat(priceData['1. open'] || priceData.open || priceData['4. close'] || priceData.close);
             lastKnownPrice = startPrice;
+        }
+        
+        if (!startPrice || isNaN(startPrice)) {
+            console.warn('Could not determine QQQ start price');
+            return null;
         }
         
         // Build daily history from portfolio start to end, with carry-forward pricing
@@ -288,9 +298,13 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
             
             // Use exact price if available, otherwise carry forward last known price
             let currentPrice = lastKnownPrice;
-            if (prices[dateStr]) {
-                currentPrice = prices[dateStr].open || prices[dateStr].close;
-                lastKnownPrice = currentPrice;
+            if (timeSeries[dateStr]) {
+                const priceData = timeSeries[dateStr];
+                const price = parseFloat(priceData['1. open'] || priceData.open || priceData['4. close'] || priceData.close);
+                if (!isNaN(price)) {
+                    currentPrice = price;
+                    lastKnownPrice = price;
+                }
             }
             
             const value = (currentPrice / startPrice) * (window.portfolioStartingCapital || 10000);
