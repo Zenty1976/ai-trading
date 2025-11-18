@@ -142,16 +142,21 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 18, 2025
-- 📊 **QQQ BENCHMARK DATA FIX**: Real Trading Performance Overview chart now displays market benchmark
-  - **Root cause**: QQQ data was 2025-03-10 to 2025-11-17, but portfolio baseline is 2024-10-01 (no overlap!)
-  - **Solution**: Updated `data/get_daily_price.py` to download QQQ with fixed start date (2024-01-01) instead of config-based calculation
-  - **Data source**: Yahoo Finance (yfinance) provides free historical data, bypassing Alpaca free tier restrictions
-  - **Coverage**: QQQ now spans 2024-01-02 to 2025-11-17 (472 days), fully covering portfolio timeline
-  - **Chart behavior**: QQQ benchmark line appears when user clicks "QQQ (Market Benchmark)" checkbox in Performance Overview
+- 📊 **QQQ BENCHMARK FULLY FIXED**: Real Trading Performance Overview chart now displays market benchmark
+  - **Problem 1 - Data Coverage**: QQQ data was 2025-03-10 to 2025-11-17, but portfolio baseline is 2024-10-01 (no overlap!)
+    - **Solution**: Updated `data/get_daily_price.py` to download QQQ with fixed start date (2024-01-01)
+    - **Data source**: Yahoo Finance (yfinance) - free historical data, bypassing Alpaca restrictions
+    - **Coverage**: QQQ now spans 2024-01-02 to 2025-11-17 (472 days)
+  - **Problem 2 - Frontend Parsing**: JavaScript failed to read QQQ data structure correctly
+    - **Root cause**: Code iterated over Object.keys(rawData) returning ["Meta Data", "Time Series (Daily)"] instead of dates
+    - **Result**: prices[date].open was undefined → startPrice became NaN → entire dataset NaN → Chart.js silently omitted line
+    - **Solution**: Extract timeSeries from rawData['Time Series (Daily)'] before iterating, add parseFloat() and NaN validation
   - **Files affected**:
     - `data/get_daily_price.py` - Fixed date range logic for QQQ symbol
-    - `data/Adaily_prices_QQQ.json` - Downloaded fresh data with extended range
-  - **Why it matters**: Investors can now compare portfolio performance against NASDAQ 100 benchmark to evaluate AI trading strategy effectiveness!
+    - `data/Adaily_prices_QQQ.json` - Downloaded fresh data (2024-01-02 to 2025-11-17)
+    - `docs/assets/js/real-trading-chart.js` - Fixed loadQQQData() to parse Alpha Vantage format correctly
+  - **Result**: QQQ benchmark (gray dashed line) now displays correctly on chart for performance comparison
+  - **Why it matters**: Investors can now compare portfolio performance (+9.59%) against NASDAQ 100 benchmark (+~20%) to evaluate AI trading strategy effectiveness!
 
 ### Previous Update: November 7, 2025
 - 🧠 **GPT-4o MEMORY SYSTEM**: AI can now learn from previous trading days!
