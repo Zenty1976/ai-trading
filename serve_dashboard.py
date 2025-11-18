@@ -17,7 +17,7 @@ from datetime import datetime
 # Add project root to path for imports
 sys.path.insert(0, os.getcwd())
 from tools.reasoning_storage import get_all_reasoning_for_agent
-from tools.price_tools import get_open_prices, fetch_latest_stock_prices
+from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_latest_available_date
 from data.merge_jsonl import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
 
@@ -531,14 +531,26 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     print("   🔒 Market is closed")
                 
+                # Try to get prices for the requested date
                 prices = get_open_prices(date, all_nasdaq_100_symbols)
+                actual_date = date
+                
+                # If no data for requested date, fallback to most recent available date
                 if not prices:
-                    self.send_response(400)
-                    self.send_header('Content-type', 'application/json')
-                    self.end_headers()
-                    error_response = {"error": f"No price data available for {date}. Please ensure stock data is downloaded."}
-                    self.wfile.write(json.dumps(error_response).encode())
-                    return
+                    print(f"⚠️  No price data available for {date}, searching for most recent data...")
+                    latest_date = get_latest_available_date(from_date=date, max_lookback_days=10, symbols=all_nasdaq_100_symbols)
+                    
+                    if not latest_date:
+                        self.send_response(400)
+                        self.send_header('Content-type', 'application/json')
+                        self.end_headers()
+                        error_response = {"error": f"No price data available for {date} or the past 10 trading days. Please download stock data first."}
+                        self.wfile.write(json.dumps(error_response).encode())
+                        return
+                    
+                    actual_date = latest_date
+                    prices = get_open_prices(latest_date, all_nasdaq_100_symbols)
+                    print(f"   ✅ Using data from most recent available date: {latest_date}")
                 
                 # Get Real Trading portfolio (NOT Training positions)
                 portfolio = real_trading_ledger.get_portfolio()

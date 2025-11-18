@@ -406,6 +406,61 @@ def get_last_trading_day(from_date: str = None) -> str:
     # For simplicity, just return the current trading day
     return check_date.strftime("%Y-%m-%d")
 
+def get_latest_available_date(from_date: str = None, max_lookback_days: int = 10, symbols: List[str] = None) -> Optional[str]:
+    """
+    Find the most recent date that has actual price data in merged.jsonl.
+    
+    Args:
+        from_date: Optional date string (YYYY-MM-DD). If None, uses today.
+        max_lookback_days: Maximum number of days to look back (default 10)
+        symbols: Not used, kept for API compatibility
+        
+    Returns:
+        Latest date with available data as YYYY-MM-DD string, or None if not found
+    """
+    if from_date is None:
+        check_date = datetime.now()
+    else:
+        check_date = datetime.strptime(from_date, "%Y-%m-%d")
+    
+    # Get path to merged.jsonl
+    base_dir = Path(__file__).resolve().parents[1]
+    merged_file = base_dir / "data" / "merged.jsonl"
+    
+    if not merged_file.exists():
+        return None
+    
+    # Check up to max_lookback_days in the past
+    for _ in range(max_lookback_days):
+        # Skip weekends
+        while check_date.weekday() >= 5:  # Saturday=5, Sunday=6
+            check_date -= timedelta(days=1)
+        
+        date_str = check_date.strftime("%Y-%m-%d")
+        
+        # Check if ANY data exists for this date in merged.jsonl
+        has_data = False
+        with merged_file.open("r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    doc = json.loads(line)
+                    series = doc.get("Time Series (Daily)", {})
+                    if isinstance(series, dict) and date_str in series:
+                        has_data = True
+                        break  # Found data for this date
+                except Exception:
+                    continue
+        
+        if has_data:
+            return date_str
+        
+        # Move to previous day
+        check_date -= timedelta(days=1)
+    
+    return None
+
 def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = True) -> Dict[str, any]:
     """
     Fetch the latest available stock prices using Alpaca API.
