@@ -8,25 +8,29 @@
     function isMarketOpen() {
         const now = new Date();
         
-        // Convert to Eastern Time (ET)
+        // Get current time in ET timezone as a string to parse
         const etTimeString = now.toLocaleString('en-US', { 
             timeZone: 'America/New_York',
             hour12: false,
             weekday: 'short',
             hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
+            minute: '2-digit'
         });
         
-        // Parse day and time
-        const parts = etTimeString.split(', ');
-        const dayOfWeek = parts[0]; // Mon, Tue, Wed, Thu, Fri, Sat, Sun
-        const timeParts = parts[1].split(':');
-        const hour = parseInt(timeParts[0]);
-        const minute = parseInt(timeParts[1]);
+        // Parse the string (format: "Mon, 14:30" or similar)
+        const dayMatch = etTimeString.match(/^(\w{3})/);
+        const timeMatch = etTimeString.match(/(\d{1,2}):(\d{2})/);
+        
+        if (!dayMatch || !timeMatch) {
+            return false;  // Safer to disable trading if we can't parse time
+        }
+        
+        const dayOfWeekStr = dayMatch[1];
+        const hour = parseInt(timeMatch[1]);
+        const minute = parseInt(timeMatch[2]);
         
         // Check if weekend
-        if (dayOfWeek === 'Sat' || dayOfWeek === 'Sun') {
+        if (dayOfWeekStr === 'Sat' || dayOfWeekStr === 'Sun') {
             return false;
         }
         
@@ -66,7 +70,7 @@
         if (!banner) {
             banner = document.createElement('div');
             banner.id = 'marketStatusBanner';
-            container.insertBefore(banner, container.firstChild);
+            container.appendChild(banner);
         }
         
         banner.style.cssText = `
@@ -107,7 +111,7 @@
     }
     
     // Auto-initialize when DOM is ready
-    document.addEventListener('DOMContentLoaded', function() {
+    function initialize() {
         // Check if we're on a page with market status container
         const container = document.getElementById('marketStatusContainer');
         if (!container) return;
@@ -120,6 +124,7 @@
         
         // Initial update
         displayMarketStatus('marketStatusContainer');
+        disableButtonsWhenMarketClosed(buttonSelector);
         
         // Set up mutation observer to check for dynamically added buttons
         const observer = new MutationObserver(function() {
@@ -137,5 +142,13 @@
             displayMarketStatus('marketStatusContainer');
             disableButtonsWhenMarketClosed(buttonSelector);
         }, 60000); // 60 seconds
-    });
+    }
+    
+    // Run when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        // DOM already loaded
+        initialize();
+    }
 })();
