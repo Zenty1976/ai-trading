@@ -20,6 +20,7 @@ from tools.reasoning_storage import get_all_reasoning_for_agent
 from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_latest_available_date
 from data.merge_jsonl import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
+from tools.alpaca_sync import alpaca_sync
 
 # Configuration
 PORT = 5000
@@ -851,6 +852,25 @@ Return a JSON object with this structure:
                 trade_record = real_trading_ledger.execute_trade(action, symbol, quantity, price, date, agent)
                 
                 print(f"✅ Executed real trade: {action} {quantity} {symbol} @ ${price}")
+                
+                # Sync to Alpaca Paper Trading
+                try:
+                    if action.lower() == 'buy':
+                        alpaca_result = alpaca_sync.submit_buy_order(symbol, quantity, price)
+                    elif action.lower() == 'sell':
+                        alpaca_result = alpaca_sync.submit_sell_order(symbol, quantity, price)
+                    else:
+                        alpaca_result = {"success": False, "error": f"Unknown action: {action}"}
+                    
+                    if alpaca_result.get('success'):
+                        print(f"   🔄 Synced to Alpaca Paper Trading - Order ID: {alpaca_result.get('order_id')}")
+                        trade_record['alpaca_order_id'] = alpaca_result.get('order_id')
+                    else:
+                        print(f"   ⚠️  Alpaca sync failed: {alpaca_result.get('error', 'Unknown error')}")
+                        trade_record['alpaca_sync_error'] = alpaca_result.get('error')
+                except Exception as e:
+                    print(f"   ⚠️  Alpaca sync exception: {str(e)}")
+                    trade_record['alpaca_sync_error'] = str(e)
                 
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')

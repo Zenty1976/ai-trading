@@ -13,3 +13,4 @@ requests
 yfinance
 alpaca-py
 pytz
+alpaca-py
