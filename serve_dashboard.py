@@ -235,6 +235,17 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
         
+        elif self.path == '/api/real-trading/account-type':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            try:
+                account_type_info = alpaca_sync.get_account_type()
+                self.wfile.write(json.dumps(account_type_info).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        
         else:
             super().do_GET()
     

@@ -11,6 +11,7 @@ class AlpacaPaperTradingSync:
         self.api_key = os.getenv('ALPACA_API_KEY')
         self.secret_key = os.getenv('ALPACA_SECRET_KEY')
         self.log_prefix = "🔄 [Alpaca Sync]"
+        self.is_paper_trading = True
         
         if not self.api_key or not self.secret_key:
             self.enabled = False
@@ -26,6 +27,7 @@ class AlpacaPaperTradingSync:
                 paper=True
             )
             self.enabled = True
+            self.is_paper_trading = True
             print(f"{self.log_prefix} ✅ Enabled - Connected to Alpaca Paper Trading")
         except Exception as e:
             self.enabled = False
@@ -264,6 +266,21 @@ class AlpacaPaperTradingSync:
             error_msg = f"Failed to sync from Alpaca: {str(e)}"
             print(f"{self.log_prefix} ❌ {error_msg}")
             return {"success": False, "error": error_msg}
+    
+    def get_account_type(self) -> dict:
+        """Returns whether this is Paper Trading or Live Trading"""
+        if not self.enabled:
+            return {
+                "success": False,
+                "is_paper": True,
+                "message": "Alpaca sync disabled"
+            }
+        
+        return {
+            "success": True,
+            "is_paper": self.is_paper_trading,
+            "account_type": "Paper Trading" if self.is_paper_trading else "Live Trading"
+        }
 
 
 alpaca_sync = AlpacaPaperTradingSync()
