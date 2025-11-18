@@ -19,9 +19,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     let currentCloseSymbol = null; // Track which symbol we're closing
     let openTradeRemainingShares = new Map(); // Map of trade ID -> remaining shares for open positions
     
-    // Start market hours checker
-    startMarketStatusUpdater('marketStatusContainer', '.close-position-btn');
-    
     // Load portfolio and trades
     try {
         const [portfolioResponse, tradesResponse] = await Promise.all([
@@ -259,9 +256,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         document.querySelectorAll('.close-position-btn').forEach(btn => {
             btn.addEventListener('click', () => openCloseModal(btn.dataset.symbol));
         });
-        
-        // Disable buttons if market is closed
-        disableButtonsWhenMarketClosed('.close-position-btn');
     }
     
     // Modal handling functions
