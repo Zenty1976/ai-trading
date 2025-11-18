@@ -141,7 +141,19 @@ Edit `configs/default_config.json` to:
 
 ## Recent Changes
 
-### Latest Update: November 7, 2025
+### Latest Update: November 18, 2025
+- 📊 **QQQ BENCHMARK DATA FIX**: Real Trading Performance Overview chart now displays market benchmark
+  - **Root cause**: QQQ data was 2025-03-10 to 2025-11-17, but portfolio baseline is 2024-10-01 (no overlap!)
+  - **Solution**: Updated `data/get_daily_price.py` to download QQQ with fixed start date (2024-01-01) instead of config-based calculation
+  - **Data source**: Yahoo Finance (yfinance) provides free historical data, bypassing Alpaca free tier restrictions
+  - **Coverage**: QQQ now spans 2024-01-02 to 2025-11-17 (472 days), fully covering portfolio timeline
+  - **Chart behavior**: QQQ benchmark line appears when user clicks "QQQ (Market Benchmark)" checkbox in Performance Overview
+  - **Files affected**:
+    - `data/get_daily_price.py` - Fixed date range logic for QQQ symbol
+    - `data/Adaily_prices_QQQ.json` - Downloaded fresh data with extended range
+  - **Why it matters**: Investors can now compare portfolio performance against NASDAQ 100 benchmark to evaluate AI trading strategy effectiveness!
+
+### Previous Update: November 7, 2025
 - 🧠 **GPT-4o MEMORY SYSTEM**: AI can now learn from previous trading days!
   - **JSONL file-based storage**: All GPT-4o reasoning, observations, and decisions stored in `data/agent_data/{agent}/reasoning/reasoning.jsonl`
   - **Persistent learning**: GPT-4o receives last 15 days of its own reasoning in system prompt for context
