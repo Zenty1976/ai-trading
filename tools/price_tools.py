@@ -359,6 +359,143 @@ def add_no_trade_record(today_date: str, modelname: str):
         f.write(json.dumps(save_item) + "\n")
     return 
 
+def is_market_open() -> bool:
+    """
+    Check if the US stock market (NYSE) is currently open.
+    Market hours: 09:30-16:00 EST, Monday-Friday
+    
+    Returns:
+        True if market is open, False otherwise
+    """
+    from datetime import datetime
+    import pytz
+    
+    eastern = pytz.timezone('US/Eastern')
+    now_eastern = datetime.now(eastern)
+    
+    # Check if weekend
+    if now_eastern.weekday() >= 5:  # Saturday=5, Sunday=6
+        return False
+    
+    # Check if within trading hours (09:30-16:00 EST)
+    market_open = now_eastern.replace(hour=9, minute=30, second=0, microsecond=0)
+    market_close = now_eastern.replace(hour=16, minute=0, second=0, microsecond=0)
+    
+    return market_open <= now_eastern < market_close
+
+def get_last_trading_day(from_date: str = None) -> str:
+    """
+    Get the most recent trading day (excluding weekends).
+    
+    Args:
+        from_date: Optional date string (YYYY-MM-DD). If None, uses today.
+        
+    Returns:
+        Last trading day as YYYY-MM-DD string
+    """
+    if from_date is None:
+        check_date = datetime.now()
+    else:
+        check_date = datetime.strptime(from_date, "%Y-%m-%d")
+    
+    # If today is a weekend, go back to Friday
+    while check_date.weekday() >= 5:  # Saturday=5, Sunday=6
+        check_date -= timedelta(days=1)
+    
+    # If today is a weekday but before market open, might want yesterday's data
+    # For simplicity, just return the current trading day
+    return check_date.strftime("%Y-%m-%d")
+
+def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = True) -> Dict[str, any]:
+    """
+    Fetch the latest available stock prices using Alpaca API.
+    Returns data for the last trading day and optionally today (if available).
+    
+    Args:
+        symbols: List of stock symbols. If None, uses all_nasdaq_100_symbols
+        include_today: If True, also try to fetch today's data (if market is open or data available)
+        
+    Returns:
+        Dictionary with:
+        {
+            "last_trading_day": "YYYY-MM-DD",
+            "last_trading_day_data_available": bool,
+            "today": "YYYY-MM-DD",
+            "today_data_available": bool,
+            "market_open": bool,
+            "message": str
+        }
+    """
+    import subprocess
+    import pytz
+    
+    if symbols is None:
+        symbols = all_nasdaq_100_symbols
+    
+    eastern = pytz.timezone('US/Eastern')
+    now_eastern = datetime.now(eastern)
+    today_str = now_eastern.strftime("%Y-%m-%d")
+    
+    # Get last trading day
+    last_trading = get_last_trading_day(today_str)
+    
+    # Check if market is open
+    market_is_open = is_market_open()
+    
+    result = {
+        "last_trading_day": last_trading,
+        "last_trading_day_data_available": False,
+        "today": today_str,
+        "today_data_available": False,
+        "market_open": market_is_open,
+        "message": ""
+    }
+    
+    # Update data/get_daily_price.py to fetch latest prices
+    # We'll call the script to update data
+    try:
+        base_dir = Path(__file__).resolve().parents[1]
+        script_path = base_dir / "data" / "get_daily_price.py"
+        
+        # Run the data fetch script
+        print(f"📊 Fetching latest stock prices...")
+        subprocess.run(
+            ["python3", str(script_path)],
+            cwd=str(base_dir / "data"),
+            check=True,
+            capture_output=True,
+            timeout=300  # 5 minutes timeout
+        )
+        
+        # Check if data was successfully fetched by looking at merged.jsonl
+        merged_file = base_dir / "data" / "merged.jsonl"
+        if merged_file.exists():
+            # Try to get prices for last trading day
+            last_day_prices = get_open_prices(last_trading, symbols[:5])  # Test with first 5 symbols
+            if any(price is not None for price in last_day_prices.values()):
+                result["last_trading_day_data_available"] = True
+                result["message"] += f"✅ Data for {last_trading} available. "
+            
+            # Try to get today's prices if different from last trading day
+            if today_str != last_trading and include_today:
+                today_prices = get_open_prices(today_str, symbols[:5])
+                if any(price is not None for price in today_prices.values()):
+                    result["today_data_available"] = True
+                    result["message"] += f"✅ Data for {today_str} available. "
+                else:
+                    result["message"] += f"⏳ Data for {today_str} not yet available. "
+            
+        result["message"] = result["message"].strip() or "Data fetched successfully"
+        
+    except subprocess.TimeoutExpired:
+        result["message"] = "⚠️ Timeout fetching data (took > 5 minutes)"
+    except subprocess.CalledProcessError as e:
+        result["message"] = f"⚠️ Error fetching data: {e.stderr.decode() if e.stderr else str(e)}"
+    except Exception as e:
+        result["message"] = f"⚠️ Unexpected error: {str(e)}"
+    
+    return result
+
 if __name__ == "__main__":
     today_date = get_config_value("TODAY_DATE")
     signature = get_config_value("SIGNATURE")

@@ -17,7 +17,7 @@ from datetime import datetime
 # Add project root to path for imports
 sys.path.insert(0, os.getcwd())
 from tools.reasoning_storage import get_all_reasoning_for_agent
-from tools.price_tools import get_open_prices
+from tools.price_tools import get_open_prices, fetch_latest_stock_prices
 from data.merge_jsonl import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
 
@@ -521,6 +521,15 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     return
                 
                 print(f"🤖 Getting recommendation for {agent} on {date}...")
+                
+                # Fetch latest stock prices before generating recommendation
+                print("📊 Fetching latest stock prices...")
+                price_fetch_result = fetch_latest_stock_prices(all_nasdaq_100_symbols)
+                print(f"   {price_fetch_result['message']}")
+                if price_fetch_result.get('market_open'):
+                    print("   📈 Market is currently open")
+                else:
+                    print("   🔒 Market is closed")
                 
                 prices = get_open_prices(date, all_nasdaq_100_symbols)
                 if not prices:

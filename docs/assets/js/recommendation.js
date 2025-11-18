@@ -50,8 +50,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Portfolio data for sell modal
     let portfolioData = null;
     
-    // Set default date to first day of training period (October 1, 2024)
-    dateSelect.value = '2024-10-01';
+    // Set default date to today
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    dateSelect.value = `${year}-${month}-${day}`;
     
     debugToggle.addEventListener('click', function() {
         const isVisible = debugSection.style.display !== 'none';
