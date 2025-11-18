@@ -954,13 +954,16 @@ Return a JSON object with this structure:
         
         elif self.path == '/api/real-trading/sync-alpaca':
             try:
+                print("🔄 Starting Alpaca sync...")
                 sync_result = alpaca_sync.sync_from_alpaca()
                 
                 if not sync_result.get("success"):
+                    error_msg = sync_result.get("error", "Unknown error")
+                    print(f"❌ Alpaca sync failed: {error_msg}")
                     self.send_response(400)
                     self.send_header('Content-type', 'application/json')
                     self.end_headers()
-                    error_response = {"error": sync_result.get("error", "Unknown error")}
+                    error_response = {"error": error_msg}
                     self.wfile.write(json.dumps(error_response).encode())
                     return
                 

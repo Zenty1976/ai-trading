@@ -1,8 +1,5 @@
 {
-  "cash": 6534.0599999999995,
-  "positions": {
-    "AMD": 6,
-    "ASML": 2
-  },
-  "last_updated": "2025-11-18 20:28:24"
+  "cash": 10000.0,
+  "positions": {},
+  "last_updated": "2025-11-18 20:49:30"
 }

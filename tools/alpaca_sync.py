@@ -162,17 +162,22 @@ class AlpacaPaperTradingSync:
             
             order_list = []
             for order in orders:
-                if order.filled_qty and order.filled_qty > 0:
-                    order_list.append({
-                        "order_id": str(order.id),
-                        "symbol": order.symbol,
-                        "side": order.side.value if order.side else "unknown",
-                        "qty": float(order.filled_qty),
-                        "filled_avg_price": float(order.filled_avg_price) if order.filled_avg_price else 0.0,
-                        "status": order.status.value if order.status else "unknown",
-                        "filled_at": str(order.filled_at) if order.filled_at else str(order.created_at),
-                        "created_at": str(order.created_at)
-                    })
+                try:
+                    filled_qty = float(order.filled_qty) if order.filled_qty else 0.0
+                    if filled_qty > 0:
+                        order_list.append({
+                            "order_id": str(order.id),
+                            "symbol": order.symbol,
+                            "side": order.side.value if order.side else "unknown",
+                            "qty": filled_qty,
+                            "filled_avg_price": float(order.filled_avg_price) if order.filled_avg_price else 0.0,
+                            "status": order.status.value if order.status else "unknown",
+                            "filled_at": str(order.filled_at) if order.filled_at else str(order.created_at),
+                            "created_at": str(order.created_at)
+                        })
+                except (ValueError, TypeError, AttributeError) as e:
+                    print(f"{self.log_prefix} ⚠️  Skipping malformed order: {e}")
+                    continue
             
             return {"success": True, "orders": order_list}
         except Exception as e:
