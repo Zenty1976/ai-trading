@@ -68,11 +68,10 @@ async function loadRealTradingData() {
     }
     
     if (!trades || trades.length === 0) {
-        // No trades yet - show starting capital at a reasonable baseline date
-        // Use October 1, 2024 as the baseline (start of training period)
+        // No trades yet - show starting capital from beginning of current year
         return {
             history: [{
-                date: '2024-10-01',
+                date: '2025-01-01',
                 value: startingCapital,
                 cash: startingCapital,
                 holdingsValue: 0

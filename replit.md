@@ -142,6 +142,10 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 18, 2025 (Session 2)
+- 📊 **QQQ BENCHMARK START DATE FIX**: QQQ data now starts from proper baseline
+  - **With trades**: QQQ starts from first trade date (compares from actual trading start)
+  - **Without trades**: QQQ starts from 2025-01-01 (current year start) instead of 2024-10-01
+  - **Result**: More accurate performance comparison - benchmark only shown for relevant trading period
 - 🎨 **BRANDING UPDATE**: Removed all hyphens from "AI-Trader" → "AI Trader" throughout project
   - **Updated files**: README.md, replit.md, serve_dashboard.py, QUICK_START.md, all HTML files, and more
   - **Result**: Cleaner, more professional branding across entire application
