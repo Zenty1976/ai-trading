@@ -158,10 +158,18 @@ def get_daily_price_alpaca(SYMBOL: str):
         
         # Get date range from config
         init_date_str, end_date_str = get_date_range()
-        # Add 1 day to end_date to ensure we get data for the end_date day
-        # (since datetime defaults to 00:00:00 and market data is timestamped later in the day)
-        end_date = datetime.strptime(end_date_str, '%Y-%m-%d') + timedelta(days=1)
-        start_date = datetime.strptime(init_date_str, '%Y-%m-%d') - timedelta(days=250)
+        
+        # For QQQ (benchmark), use fixed range for Real Trading chart baseline
+        if SYMBOL == "QQQ":
+            end_date = datetime.now() + timedelta(days=1)
+            # Fixed start date for Real Trading baseline (matches portfolio baseline)
+            start_date = datetime(2024, 1, 1)  # Start from Jan 2024 to cover Oct 2024 baseline
+            print(f"  📊 Downloading QQQ benchmark data from {start_date.date()} to {end_date.date()}")
+        else:
+            # Add 1 day to end_date to ensure we get data for the end_date day
+            # (since datetime defaults to 00:00:00 and market data is timestamped later in the day)
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d') + timedelta(days=1)
+            start_date = datetime.strptime(init_date_str, '%Y-%m-%d') - timedelta(days=250)
         
         request_params = StockBarsRequest(
             symbol_or_symbols=SYMBOL,
