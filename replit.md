@@ -142,20 +142,29 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 18, 2025 (Session 3)
-- 🔄 **ALPACA PAPER TRADING SYNC**: Real Trading now syncs every trade to Alpaca's Paper Trading environment
-  - **What it does**: Automatically mirrors all buy/sell trades to Alpaca Paper Trading API
-  - **Coverage**: Both AI recommendations AND manual sells from Trade History sync to Alpaca
-  - **Paper Trading**: $100,000 virtual capital in Alpaca's environment
-  - **Dashboard visibility**: View synced trades on alpaca.markets paper trading dashboard
-  - **Error handling**: Robust try/catch with detailed logging - app continues even if Alpaca API fails
+- 🔄 **ALPACA BI-DIRECTIONAL SYNC**: Real Trading now fully syncs with Alpaca Paper Trading in both directions
+  - **What it does**: Real Trading becomes a frontend to Alpaca Paper Trading with complete data synchronization
+  - **Two-way sync**:
+    1. **Outbound**: All buy/sell trades submitted to Alpaca Paper Trading API
+    2. **Inbound**: Portfolio positions, account balance, and order history synced back from Alpaca to app
+  - **Manual sync**: New "Sync with Alpaca" button in Settings tab (Real Trading > Settings)
+    - Fetches account info, positions, and closed orders from Alpaca
+    - Overwrites local portfolio.json and trades.jsonl with exact Alpaca data
+    - Shows import stats: trades imported, positions count, portfolio value
+  - **Auto-sync**: After every buy/sell trade, app automatically syncs latest data from Alpaca
+    - Ensures local data always matches Alpaca's state
+    - Prevents data drift between systems
   - **Implementation**:
-    - Created `tools/alpaca_sync.py` with AlpacaPaperTradingSync class
-    - Integrated into `/api/real-trading/execute` endpoint in `serve_dashboard.py`
-    - Uses alpaca-py SDK with `paper=True` flag for Paper Trading mode
-    - Market orders with DAY time-in-force (cancel end of day if unfilled)
-  - **Logging**: Each trade shows Alpaca Order ID or error message in console
-  - **Files affected**: `tools/alpaca_sync.py` (new), `serve_dashboard.py`
-  - **Result**: Dual tracking - trades live in both AI Trader app AND Alpaca's professional platform! 🎯
+    - Extended `tools/alpaca_sync.py` with `sync_from_alpaca()` function
+    - Added `import_alpaca_data()` in `tools/real_trading_ledger.py` for atomic file writes
+    - Created `/api/real-trading/sync-alpaca` POST endpoint
+    - Added sync button UI in `docs/real-trading-settings.html`
+    - Auto-sync integrated after trade execution in `serve_dashboard.py`
+  - **Data flow**: Submit order to Alpaca → Auto-sync from Alpaca → Update local files
+  - **Paper Trading**: $100,000 virtual capital in Alpaca's sandbox environment
+  - **Error handling**: Graceful degradation - app continues working even if Alpaca API unavailable
+  - **Files affected**: `tools/alpaca_sync.py`, `tools/real_trading_ledger.py`, `serve_dashboard.py`, `docs/real-trading-settings.html`, `docs/assets/js/real-trading-settings.js`
+  - **Result**: Real Trading portfolio and trades always match Alpaca Paper Trading exactly! 🎯
 
 ### Earlier Update: November 18, 2025 (Session 2)
 - 📊 **REAL TRADING GRAPH FIXES**: Complete Real Trading performance chart overhaul
