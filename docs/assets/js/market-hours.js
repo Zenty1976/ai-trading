@@ -53,7 +53,7 @@
         } else {
             return {
                 isOpen: false,
-                message: '🔴 Market is Closed - Trading Disabled',
+                message: '🔴 Market is Closed',
                 color: '#ef4444'
             };
         }
@@ -65,26 +65,35 @@
         
         const status = getMarketStatusMessage();
         
-        // Create or update market status banner
+        // Only show banner when market is CLOSED
         let banner = document.getElementById('marketStatusBanner');
-        if (!banner) {
-            banner = document.createElement('div');
-            banner.id = 'marketStatusBanner';
-            container.appendChild(banner);
-        }
         
-        banner.style.cssText = `
-            padding: 0.75rem 1rem;
-            margin-bottom: 1.5rem;
-            border-radius: 8px;
-            text-align: center;
-            font-weight: 600;
-            font-size: 0.95rem;
-            border: 2px solid ${status.color};
-            background: ${status.isOpen ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.15)'};
-            color: ${status.color};
-        `;
-        banner.textContent = status.message;
+        if (status.isOpen) {
+            // Market is open - remove banner if it exists
+            if (banner) {
+                banner.remove();
+            }
+        } else {
+            // Market is closed - show banner
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'marketStatusBanner';
+                container.appendChild(banner);
+            }
+            
+            banner.style.cssText = `
+                padding: 0.75rem 1rem;
+                margin-bottom: 1.5rem;
+                border-radius: 8px;
+                text-align: center;
+                font-weight: 600;
+                font-size: 0.95rem;
+                border: 2px solid ${status.color};
+                background: rgba(239, 68, 68, 0.15);
+                color: ${status.color};
+            `;
+            banner.textContent = status.message;
+        }
         
         return status.isOpen;
     }
@@ -100,11 +109,13 @@
                 button.disabled = true;
                 button.style.opacity = '0.5';
                 button.style.cursor = 'not-allowed';
+                button.style.pointerEvents = 'none';
                 button.title = 'Trading disabled - Market is closed';
             } else {
                 button.disabled = false;
                 button.style.opacity = '1';
                 button.style.cursor = 'pointer';
+                button.style.pointerEvents = 'auto';
                 button.title = '';
             }
         });

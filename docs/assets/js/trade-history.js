@@ -254,7 +254,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         // Attach event listeners to Close buttons
         document.querySelectorAll('.close-position-btn').forEach(btn => {
-            btn.addEventListener('click', () => openCloseModal(btn.dataset.symbol));
+            btn.addEventListener('click', () => {
+                // Check if button is disabled before opening modal
+                if (!btn.disabled) {
+                    openCloseModal(btn.dataset.symbol);
+                }
+            });
         });
     }
     
