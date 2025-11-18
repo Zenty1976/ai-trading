@@ -17,7 +17,6 @@ async function displayAccountTypeBadge() {
             const badge = document.createElement('div');
             badge.style.cssText = `
                 display: inline-block;
-                margin-top: 10px;
                 padding: 2px 8px;
                 border-radius: 4px;
                 font-size: 0.6rem;
@@ -46,7 +45,7 @@ async function displayAccountTypeBadge() {
             badgeContainer.style.cssText = `
                 display: flex;
                 justify-content: center;
-                margin-top: 10px;
+                margin-top: 4px;
             `;
             badgeContainer.appendChild(badge);
             
