@@ -9,21 +9,22 @@ async function displayAccountTypeBadge() {
         
         const data = await response.json();
         
-        // Find all page titles with class "page-title"
-        const pageTitles = document.querySelectorAll('.page-title');
+        // Find all page headers with class "page-header"
+        const pageHeaders = document.querySelectorAll('.page-header');
         
-        pageTitles.forEach(titleElement => {
+        pageHeaders.forEach(headerElement => {
             // Create badge element
             const badge = document.createElement('div');
             badge.style.cssText = `
                 display: inline-block;
-                margin-top: 6px;
+                margin-top: 10px;
                 padding: 2px 8px;
                 border-radius: 4px;
                 font-size: 0.6rem;
                 font-weight: 600;
                 text-transform: uppercase;
                 letter-spacing: 0.5px;
+                text-align: center;
             `;
             
             if (data.is_paper) {
@@ -40,29 +41,17 @@ async function displayAccountTypeBadge() {
                 badge.textContent = '🔴 Live Trading';
             }
             
-            // Create container to stack badge below title (centered)
-            const container = document.createElement('div');
-            container.style.cssText = `
+            // Center the badge
+            const badgeContainer = document.createElement('div');
+            badgeContainer.style.cssText = `
                 display: flex;
-                flex-direction: column;
-                align-items: center;
-                width: 100%;
+                justify-content: center;
+                margin-top: 10px;
             `;
+            badgeContainer.appendChild(badge);
             
-            // Clone title content before clearing
-            const titleContent = titleElement.innerHTML;
-            titleElement.innerHTML = '';
-            
-            // Create title text element
-            const titleText = document.createElement('span');
-            titleText.innerHTML = titleContent;
-            
-            // Add title and badge to container
-            container.appendChild(titleText);
-            container.appendChild(badge);
-            
-            // Insert container into title element
-            titleElement.appendChild(container);
+            // Insert badge after the page-header (after subtitle)
+            headerElement.appendChild(badgeContainer);
         });
         
     } catch (error) {
