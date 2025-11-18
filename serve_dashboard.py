@@ -642,6 +642,17 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     for r in reasoning_data[-10:]
                 ]) if reasoning_data else "No previous real trading decisions yet."
                 
+                # Format current time and price data timestamp
+                from datetime import datetime as dt
+                import pytz
+                now_utc = dt.now(pytz.UTC)
+                current_time_str = now_utc.strftime("%Y-%m-%d %H:%M:%S UTC")
+                
+                # Include date info in stock prices header
+                price_date_info = f"(Market data from: {actual_date})"
+                if actual_date != date:
+                    price_date_info = f"(Requested: {date}, Using most recent available data from: {actual_date})"
+                
                 stock_info = "\n".join([
                     f"{symbol.replace('_price', '')}: ${price:.2f}"
                     for symbol, price in list(prices.items())[:20]
@@ -662,10 +673,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 # Build the actual request message to send to OpenAI
                 request_message = f"""Analyze the market and provide trading recommendations in JSON format.
 
+**Current Time:** {current_time_str}
+
 **Previous Real Trading Decisions:**
 {reasoning_context}
 
 **Current Market Prices (Top 20 NASDAQ-100 stocks):**
+{price_date_info}
 {stock_info}
 
 **Your CURRENT Real Trading Portfolio:**
