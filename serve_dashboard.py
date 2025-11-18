@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Simple HTTP server to serve the AI-Trader web dashboard
+Simple HTTP server to serve the AI Trader web dashboard
 """
 import http.server
 import socketserver
@@ -1126,7 +1126,7 @@ def main():
         print(f"Error: Directory '{DIRECTORY}' not found!")
         return
     
-    print(f"🌐 Starting AI-Trader Dashboard Server")
+    print(f"🌐 Starting AI Trader Dashboard Server")
     print(f"📂 Serving directory: {DIRECTORY}/")
     print(f"🔗 Server running at: http://0.0.0.0:{PORT}")
     print(f"📊 Dashboard: http://0.0.0.0:{PORT}/index.html")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Cleanup Script for AI-Trader Data Reset
+Cleanup Script for AI Trader Data Reset
 ========================================
 Dette script fjerner alle tidligere trænings- og simulationsdata,
 så du kan starte på en frisk med nye trading simuleringer.
@@ -165,7 +165,7 @@ class DataCleanup:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Rens AI-Trader data for fresh start",
+        description="Rens AI Trader data for fresh start",
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
@@ -182,7 +182,7 @@ def main():
     args = parser.parse_args()
     
     print("=" * 70)
-    print("🧹 AI-Trader Data Cleanup Script")
+    print("🧹 AI Trader Data Cleanup Script")
     print("=" * 70)
     print()
     

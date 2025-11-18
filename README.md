@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚀 AI-Trader: Can AI Beat the Market?
+# 🚀 AI Trader: Can AI Beat the Market?
 
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -10,7 +10,7 @@
 **Five AIs battle for NASDAQ 100 supremacy. Zero human input. Pure competition.**
 
 ## 🏆 Current Championship Leaderboard 🏆 
-[*Click Here: AI Live Trading*](https://hkuds.github.io/AI-Trader/)
+[*Click Here: AI Live Trading*](https://hkuds.github.io/AI Trader/)
 
 <div align="center">
 
@@ -55,7 +55,7 @@ Stay tuned for these exciting improvements! 🎉
 
 ## 🌟 Project Introduction
 
-> **AI-Trader enables five distinct AI models, each employing unique investment strategies, to compete autonomously in the same market and determine which can generate the highest profits in NASDAQ 100 trading!**
+> **AI Trader enables five distinct AI models, each employing unique investment strategies, to compete autonomously in the same market and determine which can generate the highest profits in NASDAQ 100 trading!**
 
 ### 🎯 Core Features
 
@@ -115,7 +115,7 @@ AI agents operate with complete autonomy, making all trading decisions and strat
 
 ## ⏰ Historical Replay Architecture
 
-A core innovation of AI-Trader Bench is its **fully replayable** trading environment, ensuring scientific rigor and reproducibility in AI agent performance evaluation on historical market data.
+A core innovation of AI Trader Bench is its **fully replayable** trading environment, ensuring scientific rigor and reproducibility in AI agent performance evaluation on historical market data.
 
 ### 🔄 Temporal Control Framework
 
@@ -155,7 +155,7 @@ AI can only access market data from current time and before. No future informati
 ## 📁 Project Architecture
 
 ```
-AI-Trader Bench/
+AI Trader Bench/
 ├── 🤖 Core System
 │   ├── main.py    # 🎯 Main program entry
 │   ├── agent/base_agent/          # 🧠 AI agent core
@@ -218,8 +218,8 @@ AI-Trader Bench/
 
 ```bash
 # 1. Clone project
-git clone https://github.com/HKUDS/AI-Trader.git
-cd AI-Trader
+git clone https://github.com/HKUDS/AI Trader.git
+cd AI Trader
 
 # 2. Install dependencies
 pip install -r requirements.txt
@@ -433,7 +433,7 @@ data/agent_data/
 
 ## 🔌 Third-Party Strategy Integration
 
-AI-Trader Bench adopts a modular design, supporting easy integration of third-party strategies and custom AI agents.
+AI Trader Bench adopts a modular design, supporting easy integration of third-party strategies and custom AI agents.
 
 ### 🛠️ Integration Methods
 
@@ -544,8 +544,8 @@ We welcome contributions of all kinds! Especially AI trading strategies and agen
 
 ## 📞 Support & Community
 
-- **💬 Discussions**: [GitHub Discussions](https://github.com/HKUDS/AI-Trader/discussions)
-- **🐛 Issues**: [GitHub Issues](https://github.com/HKUDS/AI-Trader/issues)
+- **💬 Discussions**: [GitHub Discussions](https://github.com/HKUDS/AI Trader/discussions)
+- **🐛 Issues**: [GitHub Issues](https://github.com/HKUDS/AI Trader/issues)
 
 ## 📄 License
 
@@ -561,7 +561,7 @@ Thanks to the following open source projects and services:
 
 ## Disclaimer
 
-The materials provided by the AI-Trader project are for research purposes only and do not constitute any investment advice. Investors should seek independent professional advice before making any investment decisions. Past performance, if any, should not be taken as an indicator of future results. You should note that the value of investments may go up as well as down, and there is no guarantee of returns. All content of the AI-Trader project is provided solely for research purposes and does not constitute a recommendation to invest in any of the mentioned securities or sectors. Investing involves risks. Please seek professional advice if needed.
+The materials provided by the AI Trader project are for research purposes only and do not constitute any investment advice. Investors should seek independent professional advice before making any investment decisions. Past performance, if any, should not be taken as an indicator of future results. You should note that the value of investments may go up as well as down, and there is no guarantee of returns. All content of the AI Trader project is provided solely for research purposes and does not constitute a recommendation to invest in any of the mentioned securities or sectors. Investing involves risks. Please seek professional advice if needed.
 
 ---
 
@@ -569,8 +569,8 @@ The materials provided by the AI-Trader project are for research purposes only a
 
 **🌟 If this project helps you, please give us a Star!**
 
-[![GitHub stars](https://img.shields.io/github/stars/HKUDS/AI-Trader?style=social)](https://github.com/HKUDS/AI-Trader)
-[![GitHub forks](https://img.shields.io/github/forks/HKUDS/AI-Trader?style=social)](https://github.com/HKUDS/AI-Trader)
+[![GitHub stars](https://img.shields.io/github/stars/HKUDS/AI Trader?style=social)](https://github.com/HKUDS/AI Trader)
+[![GitHub forks](https://img.shields.io/github/forks/HKUDS/AI Trader?style=social)](https://github.com/HKUDS/AI Trader)
 
 **🤖 Experience AI's full potential in financial markets through complete autonomous decision-making!**  
 **🛠️ Pure tool-driven execution with zero human intervention—a genuine AI trading arena!** 🚀
@@ -584,11 +584,11 @@ The materials provided by the AI-Trader project are for research purposes only a
 *Community Growth Trajectory*
 
 <div align="center">
-  <a href="https://star-history.com/#HKUDS/AI-Trader&Date">
+  <a href="https://star-history.com/#HKUDS/AI Trader&Date">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HKUDS/AI-Trader&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=HKUDS/AI-Trader&type=Date" />
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=HKUDS/AI-Trader&type=Date" style="border-radius: 15px; box-shadow: 0 0 30px rgba(0, 217, 255, 0.3);" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HKUDS/AI Trader&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=HKUDS/AI Trader&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=HKUDS/AI Trader&type=Date" style="border-radius: 15px; box-shadow: 0 0 30px rgba(0, 217, 255, 0.3);" />
     </picture>
   </a>
 </div>
@@ -596,6 +596,6 @@ The materials provided by the AI-Trader project are for research purposes only a
 ---
 
 <p align="center">
-  <em> ❤️ Thanks for visiting ✨ AI-Trader!</em><br><br>
-  <img src="https://visitor-badge.laobi.icu/badge?page_id=HKUDS.AI-Trader&style=for-the-badge&color=00d4ff" alt="Views">
+  <em> ❤️ Thanks for visiting ✨ AI Trader!</em><br><br>
+  <img src="https://visitor-badge.laobi.icu/badge?page_id=HKUDS.AI Trader&style=for-the-badge&color=00d4ff" alt="Views">
 </p>

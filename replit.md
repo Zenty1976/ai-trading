@@ -1,8 +1,8 @@
-# AI-Trader: Autonomous AI Trading Competition
+# AI Trader: Autonomous AI Trading Competition
 
 ## Overview
 
-This project is a complete setup of the **AI-Trader** system from HKUDS (HKU Data Intelligence Lab). It's an autonomous trading benchmark where multiple AI models compete to trade NASDAQ 100 stocks using only AI decision-making - no human intervention.
+This project is a complete setup of the **AI Trader** system from HKUDS (HKU Data Intelligence Lab). It's an autonomous trading benchmark where multiple AI models compete to trade NASDAQ 100 stocks using only AI decision-making - no human intervention.
 
 ### What It Does
 
@@ -142,6 +142,9 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 18, 2025 (Session 2)
+- 🎨 **BRANDING UPDATE**: Removed all hyphens from "AI-Trader" → "AI Trader" throughout project
+  - **Updated files**: README.md, replit.md, serve_dashboard.py, QUICK_START.md, all HTML files, and more
+  - **Result**: Cleaner, more professional branding across entire application
 - 🤖 **AI RECOMMENDATION IMPROVEMENTS**: Simplified date display and fixed stale data issue
   - **Problem 1 - Confusing dual dates**: UI showed both "Requested: 2025-11-18" AND "Using data from: 2025-11-17"
     - **Solution**: Display only ONE timestamp - the actual date/time of price data
@@ -327,8 +330,8 @@ Edit `configs/default_config.json` to:
 
 ## Resources
 
-- **Original Repository**: https://github.com/HKUDS/AI-Trader
-- **Live Demo**: https://hkuds.github.io/AI-Trader/
+- **Original Repository**: https://github.com/HKUDS/AI Trader
+- **Live Demo**: https://hkuds.github.io/AI Trader/
 - **Documentation**: See README.md for detailed information
 
 ---

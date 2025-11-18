@@ -1,8 +1,8 @@
-# AI-Trader Quick Start Guide
+# AI Trader Quick Start Guide
 
 ## ✅ Setup Complete!
 
-Your AI-Trader system is ready to run. The web dashboard is already displaying pre-existing trading results from 6 AI models competing in NASDAQ 100 trading.
+Your AI Trader system is ready to run. The web dashboard is already displaying pre-existing trading results from 6 AI models competing in NASDAQ 100 trading.
 
 ## 🎯 What You Can Do Now
 
@@ -110,7 +110,7 @@ All models are configured in `configs/default_config.json`:
 
 - Check `replit.md` for detailed documentation
 - See `README.md` for full project information
-- Visit https://github.com/HKUDS/AI-Trader for the original repository
+- Visit https://github.com/HKUDS/AI Trader for the original repository
 
 ---
 

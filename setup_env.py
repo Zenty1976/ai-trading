@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Setup script to configure AI-Trader environment variables from Replit Secrets
+Setup script to configure AI Trader environment variables from Replit Secrets
 """
 import os
 from pathlib import Path
