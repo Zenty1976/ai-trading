@@ -142,10 +142,18 @@ Edit `configs/default_config.json` to:
 ## Recent Changes
 
 ### Latest Update: November 18, 2025 (Session 2)
-- 📊 **QQQ BENCHMARK START DATE FIX**: QQQ data now starts from proper baseline
-  - **With trades**: QQQ starts from first trade date (compares from actual trading start)
-  - **Without trades**: QQQ starts from 2025-01-01 (current year start) instead of 2024-10-01
-  - **Result**: More accurate performance comparison - benchmark only shown for relevant trading period
+- 📊 **REAL TRADING GRAPH FIXES**: Complete Real Trading performance chart overhaul
+  - **Problem 1 - Training data mixed with Real Trading**: Removed accidental training trade from Real Trading ledger
+  - **Problem 2 - Portfolio value not showing on graph**: Fixed getPrice() to look backwards through price history when today's data unavailable
+  - **Problem 3 - QQQ benchmark not visible**: QQQ now starts same day as portfolio (day before first trade) with same baseline value
+  - **Problem 4 - Hardcoded values**: Removed ALL hardcoded dates ('2025-01-01') and values (10000)
+  - **Solutions**:
+    - QQQ starts from `portfolio.history[0].date` (day before first trade) normalized to same starting capital
+    - Portfolio value uses most recent market close price when today's data unavailable
+    - No-trade baseline uses current year dynamically: `new Date().getFullYear() + '-01-01'`
+    - Starting capital derived from portfolio/trades, never hardcoded
+  - **Files affected**: `docs/assets/js/real-trading-chart.js`, `data/real_trading/trades.jsonl`
+  - **Result**: Graph correctly shows portfolio decline from $10,000 → $9,908.57 with QQQ benchmark comparison
 - 🎨 **BRANDING UPDATE**: Removed all hyphens from "AI-Trader" → "AI Trader" throughout project
   - **Updated files**: README.md, replit.md, serve_dashboard.py, QUICK_START.md, all HTML files, and more
   - **Result**: Cleaner, more professional branding across entire application

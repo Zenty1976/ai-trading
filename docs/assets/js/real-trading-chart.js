@@ -19,10 +19,10 @@ async function init() {
         // Store starting capital globally for QQQ normalization
         window.portfolioStartingCapital = portfolioData.startingCapital;
         
-        // Load QQQ benchmark data starting from first trade date (not one day before)
-        // If no trades, use the baseline date from portfolio
-        const portfolioStartDate = portfolioData.firstTradeDate || portfolioData.history[0].date;
-        const portfolioEndDate = new Date().toISOString().split('T')[0]; // Today, not last history entry
+        // Load QQQ benchmark data starting from SAME date as portfolio history
+        // This ensures QQQ and portfolio both start with same baseline value
+        const portfolioStartDate = portfolioData.history[0].date;
+        const portfolioEndDate = new Date().toISOString().split('T')[0]; // Today
         fullQQQHistory = await loadQQQData(portfolioStartDate, portfolioEndDate);
         
         // Update statistics
@@ -54,7 +54,7 @@ async function loadRealTradingData() {
     ]);
     
     // Get starting capital from first trade or use current cash if no trades
-    let startingCapital = 10000; // default
+    let startingCapital;
     if (trades && trades.length > 0) {
         // Calculate starting capital from first trade
         const firstTrade = trades.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))[0];
@@ -64,15 +64,18 @@ async function loadRealTradingData() {
             startingCapital = firstTrade.cash_after - (firstTrade.price * firstTrade.quantity);
         }
     } else {
-        // No trades yet - use current cash from portfolio
-        startingCapital = portfolio.cash || 10000;
+        // No trades yet - use current cash from portfolio as starting capital
+        startingCapital = portfolio.cash;
     }
     
     if (!trades || trades.length === 0) {
         // No trades yet - show starting capital from beginning of current year
+        const currentYear = new Date().getFullYear();
+        const baselineDate = `${currentYear}-01-01`;
+        
         return {
             history: [{
-                date: '2025-01-01',
+                date: baselineDate,
                 value: startingCapital,
                 cash: startingCapital,
                 holdingsValue: 0
