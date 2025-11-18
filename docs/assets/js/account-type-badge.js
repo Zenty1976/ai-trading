@@ -17,10 +17,10 @@ async function displayAccountTypeBadge() {
             const badge = document.createElement('div');
             badge.style.cssText = `
                 display: inline-block;
-                margin-top: 8px;
-                padding: 3px 10px;
-                border-radius: 5px;
-                font-size: 0.65rem;
+                margin-top: 6px;
+                padding: 2px 8px;
+                border-radius: 4px;
+                font-size: 0.6rem;
                 font-weight: 600;
                 text-transform: uppercase;
                 letter-spacing: 0.5px;
@@ -40,12 +40,13 @@ async function displayAccountTypeBadge() {
                 badge.textContent = '🔴 Live Trading';
             }
             
-            // Create container to stack badge below title
+            // Create container to stack badge below title (centered)
             const container = document.createElement('div');
             container.style.cssText = `
                 display: flex;
                 flex-direction: column;
-                align-items: flex-start;
+                align-items: center;
+                width: 100%;
             `;
             
             // Clone title content before clearing
