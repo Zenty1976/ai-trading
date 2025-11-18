@@ -19,8 +19,9 @@ async function init() {
         // Store starting capital globally for QQQ normalization
         window.portfolioStartingCapital = portfolioData.startingCapital;
         
-        // Load QQQ benchmark data for same timeline as portfolio
-        const portfolioStartDate = portfolioData.history[0].date;
+        // Load QQQ benchmark data starting from first trade date (not one day before)
+        // If no trades, use the baseline date from portfolio
+        const portfolioStartDate = portfolioData.firstTradeDate || portfolioData.history[0].date;
         const portfolioEndDate = new Date().toISOString().split('T')[0]; // Today, not last history entry
         fullQQQHistory = await loadQQQData(portfolioStartDate, portfolioEndDate);
         
@@ -81,7 +82,8 @@ async function loadRealTradingData() {
             totalTrades: 0,
             cash: portfolio.cash,
             holdings: portfolio.positions || {},
-            startingCapital: startingCapital
+            startingCapital: startingCapital,
+            firstTradeDate: null
         };
     }
     
@@ -150,6 +152,7 @@ async function loadRealTradingData() {
     // Build daily history from day before first trade to today
     // Use the 'date' field which contains the simulated trading date
     const tradeDates = [...new Set(trades.map(t => t.date))].sort();
+    const firstTradeDate = tradeDates[0]; // Store first trade date for QQQ alignment
     
     // Start one day before first trade, end today
     const startDate = new Date(tradeDates[0]);
@@ -237,7 +240,8 @@ async function loadRealTradingData() {
         totalTrades: trades.length,
         cash: currentCash,
         holdings: currentHoldings,
-        startingCapital: startingCapital
+        startingCapital: startingCapital,
+        firstTradeDate: firstTradeDate
     };
 }
 
