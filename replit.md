@@ -141,7 +141,21 @@ Edit `configs/default_config.json` to:
 
 ## Recent Changes
 
-### Latest Update: November 18, 2025
+### Latest Update: November 18, 2025 (Session 2)
+- 🤖 **AI RECOMMENDATION IMPROVEMENTS**: Simplified date display and fixed stale data issue
+  - **Problem 1 - Confusing dual dates**: UI showed both "Requested: 2025-11-18" AND "Using data from: 2025-11-17"
+    - **Solution**: Display only ONE timestamp - the actual date/time of price data
+    - **Format**: "Market prices as of: 2025-11-18 14:30 ET" (today) or "2025-11-17 16:00 ET" (historical)
+  - **Problem 2 - Stale data**: System fetched fresh data but didn't use it
+    - **Root cause**: `fetch_latest_stock_prices` wrote to `daily_prices_*.json` files, but `get_open_prices()` reads from `merged.jsonl` which wasn't updated
+    - **Solution**: Added automatic merge step - after fetching, call `merge_jsonl.py` to merge fresh data into `merged.jsonl`
+    - **Data priority**: Today's fresh data > requested date > most recent available (10-day fallback)
+  - **Files affected**:
+    - `serve_dashboard.py` - Added merge step, simplified timestamp display, improved data prioritization
+  - **Result**: AI recommendations now use today's prices when available and show clear, simple timestamp
+  - **Why it matters**: Users get the most current market data for trading decisions with no confusion about which date is being used!
+
+### Earlier Update: November 18, 2025 (Session 1)
 - 📊 **QQQ BENCHMARK FULLY FIXED**: Real Trading Performance Overview chart now displays market benchmark
   - **Problem 1 - Data Coverage**: QQQ data was 2025-03-10 to 2025-11-17, but portfolio baseline is 2024-10-01 (no overlap!)
     - **Solution**: Updated `data/get_daily_price.py` to download QQQ with fixed start date (2024-01-01)
