@@ -53,19 +53,43 @@ async function loadRealTradingData() {
         fetch('/api/real-trading/trades').then(r => r.json())
     ]);
     
-    // Get starting capital from first trade or use current cash if no trades
+    // Calculate starting capital by working backwards from current portfolio state
     let startingCapital;
     if (trades && trades.length > 0) {
-        // Calculate starting capital from first trade
-        const firstTrade = trades.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))[0];
-        if (firstTrade.action === 'buy') {
-            startingCapital = firstTrade.cash_after + (firstTrade.price * firstTrade.quantity);
-        } else {
-            startingCapital = firstTrade.cash_after - (firstTrade.price * firstTrade.quantity);
+        // Start with current portfolio value and work backwards through trades
+        let cash = portfolio.cash;
+        let holdings = {...(portfolio.positions || {})};
+        
+        // Sort trades reverse chronologically (newest first)
+        const reversedTrades = [...trades].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        
+        // Reverse each trade to get back to starting capital
+        for (const trade of reversedTrades) {
+            if (trade.action === 'buy') {
+                // Undo buy: remove from holdings, add cash back
+                cash += trade.total;
+                holdings[trade.symbol] = (holdings[trade.symbol] || 0) - trade.quantity;
+                if (holdings[trade.symbol] <= 0) {
+                    delete holdings[trade.symbol];
+                }
+            } else if (trade.action === 'sell') {
+                // Undo sell: add back to holdings, remove cash
+                cash -= trade.total;
+                holdings[trade.symbol] = (holdings[trade.symbol] || 0) + trade.quantity;
+            }
+        }
+        
+        // Starting capital should be just cash (all holdings should be sold at this point)
+        startingCapital = cash;
+        
+        // If calculation seems wrong, fall back to $100,000 (standard Alpaca Paper Trading amount)
+        if (isNaN(startingCapital) || startingCapital <= 0 || startingCapital > 200000) {
+            console.warn('⚠️ Starting capital calculation failed, using default $100,000');
+            startingCapital = 100000;
         }
     } else {
         // No trades yet - use current cash from portfolio as starting capital
-        startingCapital = portfolio.cash;
+        startingCapital = portfolio.cash || 100000;
     }
     
     if (!trades || trades.length === 0) {

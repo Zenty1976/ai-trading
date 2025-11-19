@@ -232,9 +232,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 transition: background 0.2s;
             `;
             
+            // Format agent name: show "alpaca" instead of "alpaca_sync"
+            const displayAgent = trade.agent === 'alpaca_sync' ? 'alpaca' : trade.agent;
+            
             row.innerHTML = `
                 <td style="padding: 1rem; color: var(--text-secondary);">${new Date(trade.timestamp).toLocaleString('en-US')}</td>
-                <td style="padding: 1rem; color: var(--accent-cyan); font-weight: 500;">${trade.agent}</td>
+                <td style="padding: 1rem; color: var(--accent-cyan); font-weight: 500;">${displayAgent}</td>
                 <td style="padding: 1rem; color: ${actionColor}; font-weight: 600;">${actionIcon} ${trade.action.toUpperCase()}</td>
                 <td style="padding: 1rem; color: var(--text-primary); font-weight: 600;">
                     ${trade.symbol}
