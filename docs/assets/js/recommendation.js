@@ -121,40 +121,146 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Initial visibility
     autoTimeContainer.style.display = autoSettings.frequency === 'daily' ? 'block' : 'none';
     
-    // Toggle auto mode
-    autoToggleBtn.addEventListener('click', function() {
-        autoSettings.enabled = !autoSettings.enabled;
-        autoSettings.agent = autoAgentSelect.value;
-        autoSettings.frequency = autoFrequency.value;
-        autoSettings.time = autoTime.value;
-        
-        saveAutoSettings(autoSettings);
-        
-        // Show status message
-        const statusMsg = autoStatusMessage.querySelector('p');
-        if (autoSettings.enabled) {
-            let freqText = '';
-            switch(autoSettings.frequency) {
-                case 'daily': freqText = `daily at ${autoSettings.time} Danish time`; break;
-                case 'hourly': freqText = 'every hour'; break;
-                case '15min': freqText = 'every 15 minutes'; break;
-                case '1min': freqText = 'every minute'; break;
+    // Countdown timer interval
+    let countdownInterval = null;
+    
+    // Update countdown display
+    async function updateCountdown() {
+        try {
+            const response = await fetch('/api/auto-mode/status');
+            const status = await response.json();
+            
+            const countdownDisplay = document.getElementById('autoCountdownDisplay');
+            const countdownTime = document.getElementById('countdownTime');
+            const nextExecTime = document.getElementById('nextExecTime');
+            const autoLastResult = document.getElementById('autoLastResult');
+            const lastResultText = document.getElementById('lastResultText');
+            const autoRunningStatus = document.getElementById('autoRunningStatus');
+            
+            if (status.enabled) {
+                countdownDisplay.style.display = 'block';
+                countdownTime.textContent = status.countdown_text || '--';
+                nextExecTime.textContent = status.next_execution ? new Date(status.next_execution).toLocaleString('da-DK') : '--';
+                
+                // Show running status
+                autoRunningStatus.style.display = status.is_running ? 'block' : 'none';
+                
+                // Show last result if available
+                if (status.last_result) {
+                    autoLastResult.style.display = 'block';
+                    const result = status.last_result;
+                    if (result.success) {
+                        lastResultText.innerHTML = `✅ ${result.message || `${result.buy_count} BUY, ${result.hold_count} HOLD, ${result.sell_count} SELL`}`;
+                        lastResultText.style.color = 'var(--success-color)';
+                    } else {
+                        lastResultText.innerHTML = `❌ Error: ${result.error || 'Unknown error'}`;
+                        lastResultText.style.color = 'var(--error-color)';
+                    }
+                } else {
+                    autoLastResult.style.display = 'none';
+                }
+            } else {
+                countdownDisplay.style.display = 'none';
             }
-            statusMsg.textContent = `✅ Auto mode enabled! AI will generate recommendations ${freqText} using ${autoSettings.agent || 'selected agent'}`;
-            autoStatusMessage.style.background = 'rgba(76, 175, 80, 0.1)';
-            statusMsg.style.color = '#4caf50';
-        } else {
-            statusMsg.textContent = '⏸️ Auto mode disabled';
-            autoStatusMessage.style.background = 'rgba(255, 68, 68, 0.1)';
-            statusMsg.style.color = '#ff4444';
+        } catch (error) {
+            console.error('Error updating countdown:', error);
         }
-        autoStatusMessage.style.display = 'block';
+    }
+    
+    // Toggle auto mode
+    autoToggleBtn.addEventListener('click', async function() {
+        const currentEnabled = autoSettings.enabled;
+        const newEnabled = !currentEnabled;
         
-        // Hide message after 5 seconds
-        setTimeout(() => {
-            autoStatusMessage.style.display = 'none';
-        }, 5000);
+        try {
+            if (newEnabled) {
+                // Enable auto mode
+                const agent = autoAgentSelect.value;
+                const frequency = autoFrequency.value;
+                const time = autoTime.value;
+                
+                if (!agent) {
+                    alert('Please select an agent');
+                    return;
+                }
+                
+                const response = await fetch('/api/auto-mode/enable', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ agent, frequency, time })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    autoSettings.enabled = true;
+                    autoSettings.agent = agent;
+                    autoSettings.frequency = frequency;
+                    autoSettings.time = time;
+                    saveAutoSettings(autoSettings);
+                    
+                    // Start countdown updates
+                    if (countdownInterval) clearInterval(countdownInterval);
+                    countdownInterval = setInterval(updateCountdown, 1000);
+                    updateCountdown();
+                    
+                    // Show status message
+                    const statusMsg = autoStatusMessage.querySelector('p');
+                    let freqText = '';
+                    switch(frequency) {
+                        case 'daily': freqText = `daily at ${time} Danish time`; break;
+                        case 'hourly': freqText = 'every hour'; break;
+                        case '15min': freqText = 'every 15 minutes'; break;
+                        case '1min': freqText = 'every minute'; break;
+                    }
+                    statusMsg.textContent = `✅ Auto mode enabled! Bot will run ${freqText} using ${agent}`;
+                    autoStatusMessage.style.background = 'rgba(76, 175, 80, 0.1)';
+                    statusMsg.style.color = '#4caf50';
+                    autoStatusMessage.style.display = 'block';
+                    setTimeout(() => autoStatusMessage.style.display = 'none', 5000);
+                } else {
+                    alert(`Error: ${result.error || 'Failed to enable auto mode'}`);
+                }
+            } else {
+                // Disable auto mode
+                const response = await fetch('/api/auto-mode/disable', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                
+                if (response.ok) {
+                    autoSettings.enabled = false;
+                    saveAutoSettings(autoSettings);
+                    
+                    // Stop countdown updates
+                    if (countdownInterval) {
+                        clearInterval(countdownInterval);
+                        countdownInterval = null;
+                    }
+                    
+                    // Hide countdown display
+                    document.getElementById('autoCountdownDisplay').style.display = 'none';
+                    
+                    // Show status message
+                    const statusMsg = autoStatusMessage.querySelector('p');
+                    statusMsg.textContent = '⏸️ Auto mode disabled';
+                    autoStatusMessage.style.background = 'rgba(255, 68, 68, 0.1)';
+                    statusMsg.style.color = '#ff4444';
+                    autoStatusMessage.style.display = 'block';
+                    setTimeout(() => autoStatusMessage.style.display = 'none', 5000);
+                }
+            }
+        } catch (error) {
+            console.error('Error toggling auto mode:', error);
+            alert('Failed to toggle auto mode. Check console for details.');
+        }
     });
+    
+    // Check auto mode status on page load
+    if (autoSettings.enabled) {
+        updateCountdown();
+        countdownInterval = setInterval(updateCountdown, 1000);
+    }
     
     // Initialize to Auto tab (default)
     switchToTab('auto');

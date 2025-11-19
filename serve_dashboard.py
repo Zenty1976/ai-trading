@@ -21,6 +21,7 @@ from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_la
 from data.merge_jsonl import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
 from tools.alpaca_sync import alpaca_sync
+from tools.auto_scheduler import get_scheduler
 
 # Configuration
 PORT = 5000
@@ -1064,6 +1065,59 @@ Return a JSON object with this structure:
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error resetting Real Trading data: {e}")
         
+        elif self.path == '/api/auto-mode/enable':
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            try:
+                request_data = json.loads(post_data.decode('utf-8'))
+                agent = request_data.get('agent')
+                frequency = request_data.get('frequency', 'daily')
+                time = request_data.get('time', '16:00')
+                
+                if not agent:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": "Agent is required"}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                scheduler = get_scheduler()
+                status = scheduler.enable(agent, frequency, time)
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(status).encode())
+                print(f"✅ Auto-mode enabled: {agent}, {frequency}")
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error enabling auto-mode: {e}")
+        
+        elif self.path == '/api/auto-mode/disable':
+            try:
+                scheduler = get_scheduler()
+                status = scheduler.disable()
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(status).encode())
+                print(f"✅ Auto-mode disabled")
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error disabling auto-mode: {e}")
+        
         elif self.path == '/api/real-trading/sync-alpaca':
             try:
                 print("🔄 Starting Alpaca sync...")
@@ -1103,6 +1157,24 @@ Return a JSON object with this structure:
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error syncing with Alpaca: {e}")
+        
+        elif self.path == '/api/auto-mode/status':
+            try:
+                scheduler = get_scheduler()
+                status = scheduler.get_status()
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(status).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error getting auto-mode status: {e}")
         
         else:
             self.send_response(404)
