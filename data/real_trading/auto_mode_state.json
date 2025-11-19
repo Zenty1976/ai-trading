@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "agent": "gpt-4o",
   "frequency": "1min",
   "time": "16:00",
