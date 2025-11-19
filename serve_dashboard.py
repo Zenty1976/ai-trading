@@ -889,12 +889,17 @@ Use the trend indicators and 20-day OHLCV history to identify:
 - Volume patterns: Increasing/decreasing interest
 - Support and resistance levels from price history
 
+**DECISION HORIZON:**
+Decisions are for a short-term horizon (1-5 days). Avoid long-term speculation.
+
 **CRITICAL RULES:**
 1. Look at your CURRENT Real Trading Portfolio - those are the ONLY stocks you own
 2. You can ONLY recommend SELL or HOLD for stocks in your current portfolio
 3. You can BUY any NASDAQ-100 stock if you have sufficient cash
 4. Recommend 3-5 stocks total
 5. Use the 20-day price history to make informed decisions about trends and momentum
+6. Never allocate more than 25% of available cash to a single position
+7. Maintain at least 10% cash reserve after all trades
 
 Return a JSON object with this structure:
 {{
