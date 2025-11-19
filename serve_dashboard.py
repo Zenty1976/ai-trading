@@ -1093,6 +1093,8 @@ Return a JSON object with this structure:
                 time = request_data.get('time', '16:00')
                 override_market_check = request_data.get('override_market_check', False)
                 
+                print(f"📋 Auto-mode enable request: agent={agent}, frequency={frequency}, time={time}, override_market_check={override_market_check}")
+                
                 if not agent:
                     self.send_response(400)
                     self.send_header('Content-type', 'application/json')
@@ -1108,7 +1110,7 @@ Return a JSON object with this structure:
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps(status).encode())
-                print(f"✅ Auto-mode enabled: {agent}, {frequency}")
+                print(f"✅ Auto-mode enabled: {agent}, {frequency}, override={override_market_check}")
                 
             except Exception as e:
                 self.send_response(500)
