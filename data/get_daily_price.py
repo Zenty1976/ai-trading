@@ -303,18 +303,55 @@ def smart_fetch_stock_prices(symbols: list = None, force_today: bool = True) -> 
         }
     """
     from pathlib import Path
+    import pytz
     
     if symbols is None:
         symbols = all_nasdaq_100_symbols + ["QQQ"]
     
     provider = get_stock_data_provider()
-    today = datetime.now().strftime('%Y-%m-%d')
+    
+    # Check market status
+    eastern = pytz.timezone('US/Eastern')
+    now_eastern = datetime.now(eastern)
+    market_open_time = now_eastern.replace(hour=9, minute=30, second=0, microsecond=0)
+    market_close_time = now_eastern.replace(hour=16, minute=0, second=0, microsecond=0)
+    is_weekday = now_eastern.weekday() < 5
+    is_market_currently_open = is_weekday and market_open_time <= now_eastern <= market_close_time
+    
+    today = now_eastern.strftime('%Y-%m-%d')
     
     # Get the data directory path (same directory as this script)
     data_dir = Path(__file__).resolve().parent
     
+    # CRITICAL: If market is closed and we're asking for "today", use last trading day instead
+    # This prevents Alpaca API errors when trying to fetch same-day data before market opens
+    if not is_market_currently_open and force_today:
+        # Get last trading day (yesterday if weekday, Friday if weekend)
+        last_trading = today  # Start with today
+        check_date = now_eastern
+        
+        # If weekend, go back to Friday
+        while check_date.weekday() >= 5:
+            check_date -= timedelta(days=1)
+        
+        # If weekday but before market open, use yesterday's close
+        if check_date.weekday() < 5 and now_eastern < market_open_time:
+            check_date -= timedelta(days=1)
+            # Skip weekend if we land on Saturday/Sunday
+            while check_date.weekday() >= 5:
+                check_date -= timedelta(days=1)
+        
+        last_trading = check_date.strftime('%Y-%m-%d')
+        end_date = last_trading
+        print(f"\n🔒 Market is closed - using last trading day data: {last_trading}")
+        print(f"   Current time: {now_eastern.strftime('%Y-%m-%d %H:%M:%S %Z')}")
+        print(f"   Market opens: {market_open_time.strftime('%H:%M %Z')}")
+    else:
+        end_date = today
+        if is_market_currently_open:
+            print(f"\n📈 Market is OPEN - fetching real-time data")
+    
     # Calculate date range: last 30 days if no data, or fill gaps
-    end_date = today
     default_start = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
     
     fetched_symbols = []
@@ -323,7 +360,7 @@ def smart_fetch_stock_prices(symbols: list = None, force_today: bool = True) -> 
     
     print(f"\n🔍 Smart Fetching Stock Prices for {len(symbols)} symbols...")
     print(f"   Provider: {provider}")
-    print(f"   Today: {today}\n")
+    print(f"   Target date: {end_date}\n")
     
     for symbol in symbols:
         existing = check_existing_data(symbol)

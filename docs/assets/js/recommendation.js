@@ -241,10 +241,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const overrideCheckbox = document.getElementById('overrideMarketCheckbox');
                 const override_market_check = overrideCheckbox ? overrideCheckbox.checked : false;
                 
-                console.log('🔍 Override checkbox element:', overrideCheckbox);
-                console.log('🔍 Override checkbox checked:', override_market_check);
-                console.log('🔍 Sending to API:', { agent, frequency, time, override_market_check });
-                
                 if (!agent) {
                     alert('Please select an agent');
                     autoToggleBtn.disabled = false;
