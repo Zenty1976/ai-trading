@@ -605,46 +605,54 @@ Return a JSON object with this structure:
             self.state['execution_progress']['steps'][1]['status'] = 'completed'
             self._update_progress(1)
             
-            # Step 9: Execute ALL trades automatically (no manual confirmation)
+            # Step 9: Execute ALL trades automatically (only if market is open)
+            print("💼 Executing trades...")
             self.state['execution_progress']['steps'][2]['status'] = 'in_progress'
             self._update_progress(2)
             
             executed_trades = 0
             failed_trades = 0
             
-            for rec in recommendation_json.get('recommendations', []):
-                action = rec.get('action', '').upper()
-                symbol = rec.get('symbol', '')
-                quantity = int(rec.get('quantity', 0))
-                price = float(rec.get('price', 0))
-                
-                if action in ['BUY', 'SELL'] and symbol and quantity > 0 and price > 0:
-                    try:
-                        # Validate trade
-                        is_valid, validation_error = real_trading_ledger.validate_trade(action.lower(), symbol, quantity, price)
-                        
-                        if is_valid:
-                            # Execute trade
-                            trade_result = real_trading_ledger.execute_trade(
-                                action.lower(),
-                                symbol,
-                                quantity,
-                                price,
-                                date,
-                                agent="auto_" + agent.lower().replace(' ', '-')
-                            )
-                            
-                            executed_trades += 1
-                            print(f"   ✅ Executed {action}: {quantity} x {symbol} @ ${price:.2f}")
-                        else:
-                            failed_trades += 1
-                            print(f"   ❌ Invalid trade {action} {symbol}: {validation_error}")
-                    
-                    except Exception as trade_error:
-                        failed_trades += 1
-                        print(f"   ❌ Failed to execute {action} {symbol}: {str(trade_error)}")
+            # Check if market is actually open before executing trades
+            market_actually_open = self._is_market_open()
             
-            print(f"📊 Auto-execution complete: {executed_trades} executed, {failed_trades} failed")
+            if market_actually_open:
+                for rec in recommendation_json.get('recommendations', []):
+                    action = rec.get('action', '').upper()
+                    symbol = rec.get('symbol', '')
+                    quantity = int(rec.get('quantity', 0))
+                    price = float(rec.get('price', 0))
+                    
+                    if action in ['BUY', 'SELL'] and symbol and quantity > 0 and price > 0:
+                        try:
+                            # Validate trade
+                            is_valid, validation_error = real_trading_ledger.validate_trade(action.lower(), symbol, quantity, price)
+                            
+                            if is_valid:
+                                # Execute trade
+                                trade_result = real_trading_ledger.execute_trade(
+                                    action.lower(),
+                                    symbol,
+                                    quantity,
+                                    price,
+                                    date,
+                                    agent="auto_" + agent.lower().replace(' ', '-')
+                                )
+                                
+                                executed_trades += 1
+                                print(f"   ✅ Executed {action}: {quantity} x {symbol} @ ${price:.2f}")
+                            else:
+                                failed_trades += 1
+                                print(f"   ❌ Invalid trade {action} {symbol}: {validation_error}")
+                        
+                        except Exception as trade_error:
+                            failed_trades += 1
+                            print(f"   ❌ Failed to execute {action} {symbol}: {str(trade_error)}")
+                
+                print(f"📊 Auto-execution complete: {executed_trades} executed, {failed_trades} failed")
+            else:
+                print("   ⏸️  Trade execution disabled - market is closed")
+                print("   💡 AI recommendations generated but not executed (no trades or Alpaca orders)")
             
             # Mark step 2 complete
             self.state['execution_progress']['steps'][2]['status'] = 'completed'
