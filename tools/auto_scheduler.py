@@ -1,0 +1,640 @@
+"""
+Auto-Scheduler for AI Trading
+Handles automatic AI recommendation execution with countdown timers and market hours awareness
+"""
+
+import json
+import threading
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+import pytz
+
+class AutoScheduler:
+    def __init__(self):
+        self.state_file = Path("data/real_trading/auto_mode_state.json")
+        self.state_file.parent.mkdir(parents=True, exist_ok=True)
+        
+        # Initialize state
+        self.state = self._load_state()
+        
+        # Scheduler thread
+        self.scheduler_thread = None
+        self.stop_event = threading.Event()
+        
+    def _load_state(self):
+        """Load auto-mode state from disk"""
+        if self.state_file.exists():
+            with open(self.state_file, 'r') as f:
+                return json.load(f)
+        
+        # Default state
+        return {
+            "enabled": False,
+            "agent": "",
+            "frequency": "daily",  # daily, hourly, 15min, 1min
+            "time": "16:00",  # For daily schedule (Danish time)
+            "next_execution": None,
+            "last_execution": None,
+            "last_result": None,
+            "is_running": False
+        }
+    
+    def _save_state(self):
+        """Save auto-mode state to disk"""
+        with open(self.state_file, 'w') as f:
+            json.dump(self.state, f, indent=2)
+    
+    def _is_market_open(self):
+        """Check if US stock market is currently open (NYSE/NASDAQ hours)"""
+        eastern = pytz.timezone('US/Eastern')
+        now = datetime.now(eastern)
+        
+        # Market hours: Monday-Friday, 9:30 AM - 4:00 PM ET
+        if now.weekday() >= 5:  # Saturday=5, Sunday=6
+            return False
+        
+        market_open = now.replace(hour=9, minute=30, second=0, microsecond=0)
+        market_close = now.replace(hour=16, minute=0, second=0, microsecond=0)
+        
+        return market_open <= now <= market_close
+    
+    def _get_next_market_open(self):
+        """Get the next time the market will open"""
+        eastern = pytz.timezone('US/Eastern')
+        now = datetime.now(eastern)
+        
+        # Start with tomorrow
+        next_day = now + timedelta(days=1)
+        next_day = next_day.replace(hour=9, minute=30, second=0, microsecond=0)
+        
+        # Skip weekends
+        while next_day.weekday() >= 5:  # Saturday or Sunday
+            next_day += timedelta(days=1)
+        
+        return next_day
+    
+    def _calculate_next_execution(self):
+        """Calculate next execution time based on frequency and market hours"""
+        frequency = self.state['frequency']
+        danish = pytz.timezone('Europe/Copenhagen')
+        eastern = pytz.timezone('US/Eastern')
+        now_danish = datetime.now(danish)
+        now_eastern = datetime.now(eastern)
+        
+        if frequency == 'daily':
+            # Execute at specific time (Danish time) but only if market is open
+            target_time = self.state.get('time', '16:00')
+            hour, minute = map(int, target_time.split(':'))
+            
+            # Create target datetime in Danish timezone
+            next_exec = now_danish.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            
+            # If time has passed today, schedule for tomorrow
+            if next_exec <= now_danish:
+                next_exec += timedelta(days=1)
+            
+            # Convert to Eastern time to check market hours
+            next_exec_eastern = next_exec.astimezone(eastern)
+            
+            # If not market hours, move to next market open
+            if not self._is_market_open_at_time(next_exec_eastern):
+                next_exec_eastern = self._get_next_market_open()
+                next_exec = next_exec_eastern.astimezone(danish)
+            
+            return next_exec.isoformat()
+        
+        elif frequency == 'hourly':
+            # Execute every hour during market hours
+            next_exec = now_danish + timedelta(hours=1)
+            next_exec = next_exec.replace(minute=0, second=0, microsecond=0)
+            
+            # Convert to Eastern and check market hours
+            next_exec_eastern = next_exec.astimezone(eastern)
+            if not self._is_market_open_at_time(next_exec_eastern):
+                next_exec_eastern = self._get_next_market_open()
+                next_exec = next_exec_eastern.astimezone(danish)
+            
+            return next_exec.isoformat()
+        
+        elif frequency == '15min':
+            # Execute every 15 minutes during market hours
+            next_exec = now_danish + timedelta(minutes=15)
+            
+            # Round to nearest 15-minute mark
+            minute = (next_exec.minute // 15 + 1) * 15
+            next_exec = next_exec.replace(minute=minute % 60, second=0, microsecond=0)
+            if minute >= 60:
+                next_exec += timedelta(hours=1)
+            
+            # Check market hours
+            next_exec_eastern = next_exec.astimezone(eastern)
+            if not self._is_market_open_at_time(next_exec_eastern):
+                next_exec_eastern = self._get_next_market_open()
+                next_exec = next_exec_eastern.astimezone(danish)
+            
+            return next_exec.isoformat()
+        
+        elif frequency == '1min':
+            # Execute every minute during market hours (for testing)
+            next_exec = now_danish + timedelta(minutes=1)
+            next_exec = next_exec.replace(second=0, microsecond=0)
+            
+            # Check market hours
+            next_exec_eastern = next_exec.astimezone(eastern)
+            if not self._is_market_open_at_time(next_exec_eastern):
+                next_exec_eastern = self._get_next_market_open()
+                next_exec = next_exec_eastern.astimezone(danish)
+            
+            return next_exec.isoformat()
+        
+        return None
+    
+    def _is_market_open_at_time(self, dt):
+        """Check if market is open at a specific datetime (must be in ET timezone)"""
+        if dt.weekday() >= 5:  # Saturday or Sunday
+            return False
+        
+        market_open = dt.replace(hour=9, minute=30, second=0, microsecond=0)
+        market_close = dt.replace(hour=16, minute=0, second=0, microsecond=0)
+        
+        return market_open <= dt <= market_close
+    
+    def get_status(self):
+        """Get current auto-mode status including countdown"""
+        if not self.state['enabled']:
+            return {
+                "enabled": False,
+                "message": "Auto mode is disabled"
+            }
+        
+        now = datetime.now(pytz.timezone('Europe/Copenhagen'))
+        
+        if not self.state.get('next_execution'):
+            # Calculate initial next execution
+            self.state['next_execution'] = self._calculate_next_execution()
+            self._save_state()
+        
+        next_exec_iso = self.state['next_execution']
+        next_exec = datetime.fromisoformat(next_exec_iso)
+        
+        # Calculate time remaining
+        time_remaining = (next_exec - now).total_seconds()
+        
+        # Format countdown
+        if time_remaining < 0:
+            countdown_text = "Executing now..."
+        elif time_remaining < 60:
+            countdown_text = f"{int(time_remaining)} seconds"
+        elif time_remaining < 3600:
+            minutes = int(time_remaining // 60)
+            seconds = int(time_remaining % 60)
+            countdown_text = f"{minutes}m {seconds}s"
+        elif time_remaining < 86400:
+            hours = int(time_remaining // 3600)
+            minutes = int((time_remaining % 3600) // 60)
+            countdown_text = f"{hours}h {minutes}m"
+        else:
+            days = int(time_remaining // 86400)
+            hours = int((time_remaining % 86400) // 3600)
+            countdown_text = f"{days}d {hours}h"
+        
+        return {
+            "enabled": True,
+            "agent": self.state['agent'],
+            "frequency": self.state['frequency'],
+            "time": self.state.get('time'),
+            "next_execution": next_exec_iso,
+            "countdown_seconds": max(0, int(time_remaining)),
+            "countdown_text": countdown_text,
+            "last_execution": self.state.get('last_execution'),
+            "last_result": self.state.get('last_result'),
+            "is_running": self.state.get('is_running', False),
+            "market_open": self._is_market_open()
+        }
+    
+    def enable(self, agent, frequency='daily', time='16:00'):
+        """Enable auto-mode with specified settings"""
+        self.state['enabled'] = True
+        self.state['agent'] = agent
+        self.state['frequency'] = frequency
+        self.state['time'] = time
+        self.state['next_execution'] = self._calculate_next_execution()
+        self._save_state()
+        
+        # Start scheduler thread if not running
+        if not self.scheduler_thread or not self.scheduler_thread.is_alive():
+            self._start_scheduler()
+        
+        return self.get_status()
+    
+    def disable(self):
+        """Disable auto-mode"""
+        self.state['enabled'] = False
+        self._save_state()
+        
+        # Stop scheduler thread
+        self.stop_event.set()
+        if self.scheduler_thread:
+            self.scheduler_thread.join(timeout=5)
+        
+        return {"enabled": False, "message": "Auto mode disabled"}
+    
+    def _start_scheduler(self):
+        """Start background scheduler thread"""
+        self.stop_event.clear()
+        self.scheduler_thread = threading.Thread(target=self._scheduler_loop, daemon=True)
+        self.scheduler_thread.start()
+        print("🤖 Auto-scheduler thread started")
+    
+    def _scheduler_loop(self):
+        """Background loop that checks if it's time to execute"""
+        while not self.stop_event.is_set():
+            try:
+                if self.state['enabled']:
+                    now = datetime.now(pytz.timezone('Europe/Copenhagen'))
+                    
+                    if self.state.get('next_execution'):
+                        next_exec = datetime.fromisoformat(self.state['next_execution'])
+                        
+                        # Check if it's time to execute
+                        if now >= next_exec and not self.state.get('is_running'):
+                            print(f"⏰ Auto-execution triggered at {now.isoformat()}")
+                            self._execute_auto_trading()
+                    
+                # Sleep for 10 seconds before next check
+                time.sleep(10)
+                
+            except Exception as e:
+                print(f"❌ Scheduler error: {e}")
+                time.sleep(10)
+    
+    def _execute_auto_trading(self):
+        """Execute automatic trading (fetch prices, call AI, execute trades, sync Alpaca)"""
+        print("🤖 Auto-trading execution started...")
+        
+        self.state['is_running'] = True
+        self.state['last_execution'] = datetime.now(pytz.timezone('Europe/Copenhagen')).isoformat()
+        self._save_state()
+        
+        try:
+            # Import modules locally to avoid circular dependencies
+            import sys
+            import subprocess
+            import openai
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+            
+            from tools.price_tools import fetch_latest_stock_prices, get_open_prices, get_latest_available_date, get_ohlcv_last_n_days
+            from tools.real_trading_ledger import RealTradingLedger
+            from tools.reasoning_storage import get_real_trading_reasoning, save_real_trading_reasoning
+            from tools.alpaca_sync import alpaca_sync
+            from data.merge_jsonl import all_nasdaq_100_symbols
+            
+            eastern = pytz.timezone('US/Eastern')
+            danish = pytz.timezone('Europe/Copenhagen')
+            now_danish = datetime.now(danish)
+            
+            agent = self.state['agent']
+            date = now_danish.strftime("%Y-%m-%d")
+            
+            print(f"📅 Auto-execution for {agent} on {date}")
+            
+            # Step 1: Fetch latest stock prices
+            print("📈 Fetching latest stock prices...")
+            price_fetch_result = fetch_latest_stock_prices(all_nasdaq_100_symbols)
+            
+            if price_fetch_result.get('market_open'):
+                print("   📈 Market is currently open")
+            else:
+                print("   🔒 Market is closed")
+            
+            # Step 2: Merge fresh data into merged.jsonl
+            print("📝 Merging fresh data into merged.jsonl...")
+            base_dir = Path(__file__).resolve().parent.parent
+            merge_script = base_dir / "data" / "merge_jsonl.py"
+            try:
+                subprocess.run(
+                    ["python3", str(merge_script)],
+                    cwd=str(base_dir / "data"),
+                    check=True,
+                    capture_output=True,
+                    timeout=60
+                )
+                print("   ✅ Data merged successfully")
+            except Exception as e:
+                print(f"   ⚠️ Warning: Could not merge data - {str(e)}")
+            
+            # Step 3: Get price data
+            latest_date = get_latest_available_date(from_date=None, max_lookback_days=1)
+            if not latest_date:
+                raise Exception("No price data available")
+            
+            prices = get_open_prices(latest_date, all_nasdaq_100_symbols)
+            if not prices:
+                raise Exception(f"Failed to load prices for {latest_date}")
+            
+            actual_date = latest_date
+            print(f"   ✅ Using price data from: {actual_date}")
+            
+            # Step 4: Get portfolio and positions
+            real_trading_ledger = RealTradingLedger()
+            portfolio = real_trading_ledger.get_portfolio()
+            trades = real_trading_ledger.get_trades()
+            trades_sorted = sorted(trades, key=lambda t: t['timestamp'])
+            
+            # Build position details
+            position_details = {}
+            for symbol, current_quantity in portfolio['positions'].items():
+                symbol_trades = [t for t in trades_sorted if t['symbol'] == symbol]
+                
+                if symbol_trades:
+                    lots = []
+                    for trade in symbol_trades:
+                        if trade['action'] == 'buy':
+                            lots.append({
+                                'quantity': trade['quantity'],
+                                'price': trade['price'],
+                                'date': trade['date'],
+                                'timestamp': trade['timestamp']
+                            })
+                        elif trade['action'] == 'sell':
+                            remaining_to_sell = trade['quantity']
+                            while remaining_to_sell > 0 and lots:
+                                if lots[0]['quantity'] <= remaining_to_sell:
+                                    remaining_to_sell -= lots[0]['quantity']
+                                    lots.pop(0)
+                                else:
+                                    lots[0]['quantity'] -= remaining_to_sell
+                                    remaining_to_sell = 0
+                    
+                    if lots:
+                        total_cost = sum(lot['quantity'] * lot['price'] for lot in lots)
+                        total_quantity = sum(lot['quantity'] for lot in lots)
+                        avg_price = total_cost / total_quantity if total_quantity > 0 else 0
+                        earliest_held_timestamp = min(lot['timestamp'] for lot in lots)
+                        
+                        position_details[symbol] = {
+                            'quantity': current_quantity,
+                            'avg_price': avg_price,
+                            'purchase_timestamp': earliest_held_timestamp
+                        }
+            
+            # Step 5: Get reasoning history
+            real_trading_history = get_real_trading_reasoning(agent.lower().replace(' ', '-'))
+            reasoning_data = [r for r in real_trading_history if r['date'] < date]
+            reasoning_context = "\n".join([
+                f"Date {r['date']}: {r.get('reasoning_summary', 'No reasoning available')}"
+                for r in reasoning_data[-10:]
+            ]) if reasoning_data else "No previous real trading decisions yet."
+            
+            # Step 6: Get OHLCV data
+            print("📊 Fetching 20-day OHLCV data...")
+            ohlcv_data = get_ohlcv_last_n_days(all_nasdaq_100_symbols, n_days=20)
+            
+            # Format market data
+            stock_info_lines = []
+            for symbol, price in list(prices.items())[:20]:
+                if price is None:
+                    continue
+                
+                symbol_clean = symbol.replace('_price', '')
+                ohlcv_history = ohlcv_data.get(symbol_clean, [])
+                
+                if ohlcv_history:
+                    latest_bar = ohlcv_history[-1]
+                    today_ohlv = f"Open: ${latest_bar['open']:.2f} | High: ${latest_bar['high']:.2f} | Low: ${latest_bar['low']:.2f} | Volume: {latest_bar['volume']:,}"
+                    
+                    history_lines = [
+                        f"    {bar['date']}: Open ${bar['open']:.2f} | High ${bar['high']:.2f} | Low ${bar['low']:.2f} | Close ${bar['close']:.2f} | Volume {bar['volume']:,}"
+                        for bar in ohlcv_history
+                    ]
+                    history_str = "\n".join(history_lines)
+                    
+                    stock_info_lines.append(
+                        f"{symbol_clean}:\n"
+                        f"  Current Price: ${price:.2f}\n"
+                        f"  Today's Data: {today_ohlv}\n"
+                        f"  20-Day OHLCV History:\n{history_str}"
+                    )
+                else:
+                    stock_info_lines.append(f"{symbol_clean}: Current ${price:.2f}")
+            
+            stock_info = "\n".join(stock_info_lines)
+            
+            # Build position info
+            position_info_lines = [f"Cash: ${portfolio['cash']:.2f}"]
+            for symbol, details in position_details.items():
+                timestamp = details.get('purchase_timestamp', 'Unknown')
+                position_info_lines.append(
+                    f"{symbol}: {details['quantity']} shares (bought @ ${details['avg_price']:.2f} at {timestamp} UTC)"
+                )
+            position_info = "\n".join(position_info_lines)
+            
+            cash_available = portfolio['cash']
+            
+            # Step 7: Build AI request
+            request_message = f"""Analyze the market and provide trading recommendations in JSON format.
+
+**Previous Real Trading Decisions:**
+{reasoning_context}
+
+**Current Market Data (Top 20 NASDAQ-100 stocks with 20-Day OHLCV History):**
+Each stock includes:
+- Current Price: Most recent closing price
+- Today's Data: Open, High, Low, Volume for latest trading day
+- 20-Day OHLCV History: Complete daily data (Open, High, Low, Close, Volume) for past 20 trading days
+
+{stock_info}
+
+**Your CURRENT Real Trading Portfolio:**
+{position_info}
+
+**Available Cash:** ${cash_available:.2f}
+
+**ANALYSIS GUIDELINES:**
+Use the 20-day OHLCV history to identify:
+- Price trends (uptrend, downtrend, sideways)
+- Volatility (high/low range variations)
+- Volume patterns (increasing/decreasing interest)
+- Support and resistance levels
+- Momentum indicators
+
+**CRITICAL RULES:**
+1. Look at your CURRENT Real Trading Portfolio - those are the ONLY stocks you own
+2. You can ONLY recommend SELL or HOLD for stocks in your current portfolio
+3. You can BUY any NASDAQ-100 stock if you have sufficient cash
+4. Recommend 3-5 stocks total
+5. Use the 20-day price history to make informed decisions about trends and momentum
+
+Return a JSON object with this structure:
+{{
+  "market_overview": "Brief 2-3 sentence market analysis based on recent trends",
+  "recommendations": [
+    {{
+      "company": "Company Name",
+      "symbol": "SYMBOL",
+      "action": "BUY/SELL/HOLD",
+      "quantity": 15,
+      "price": 229.52,
+      "total_cost": 3442.80,
+      "reasoning": "Brief explanation including recent price action/trends"
+    }}
+  ]
+}}"""
+            
+            # Step 8: Call AI
+            print(f"🤖 Calling AI agent: {agent}...")
+            openai_client = openai.OpenAI()
+            response_text = openai_client.chat.completions.create(
+                model=agent,
+                messages=[{
+                    "role": "user", 
+                    "content": request_message
+                }],
+                temperature=0.7,
+                response_format={"type": "json_object"}
+            )
+            
+            recommendation_json = json.loads(response_text.choices[0].message.content)
+            
+            # Generate markdown
+            markdown_parts = []
+            markdown_parts.append(recommendation_json.get('market_overview', 'Market analysis not available.'))
+            markdown_parts.append('\n')
+            
+            for idx, rec in enumerate(recommendation_json.get('recommendations', []), 1):
+                markdown_parts.append(f"\n{idx}. **{rec.get('company', 'Unknown')} ({rec.get('symbol', 'N/A')})**: ")
+                markdown_parts.append(f"\n   - **Current Price**: ${rec.get('price', 0):.2f}")
+                markdown_parts.append(f"\n   - **Reasoning**: {rec.get('reasoning', 'No reasoning provided')}")
+                markdown_parts.append(f"\n   - **Action**: {rec.get('action', 'N/A')}")
+                markdown_parts.append(f"\n   - **Quantity**: {rec.get('quantity', 0)} shares")
+                markdown_parts.append(f"\n   - **Total Cost**: ${rec.get('total_cost', 0):.2f}")
+            
+            recommendation = ''.join(markdown_parts)
+            
+            # Save reasoning
+            if recommendation:
+                save_real_trading_reasoning(
+                    agent.lower().replace(' ', '-'),
+                    date,
+                    recommendation,
+                    reasoning_summary=recommendation[:500]
+                )
+            
+            # Save to history
+            history_entry = {
+                "timestamp": now_danish.isoformat(),
+                "type": "Auto",
+                "agent": agent,
+                "date": date,
+                "request": request_message,
+                "response": recommendation,
+                "structured_data": recommendation_json
+            }
+            
+            # Count recommendations
+            buy_count = sum(1 for r in recommendation_json.get('recommendations', []) if r.get('action', '').upper() == 'BUY')
+            sell_count = sum(1 for r in recommendation_json.get('recommendations', []) if r.get('action', '').upper() == 'SELL')
+            hold_count = sum(1 for r in recommendation_json.get('recommendations', []) if r.get('action', '').upper() == 'HOLD')
+            
+            history_entry['buy_count'] = buy_count
+            history_entry['sell_count'] = sell_count
+            history_entry['hold_count'] = hold_count
+            
+            # Save to history file
+            history_file = Path("data/real_trading/ai_recommendation_history.jsonl")
+            history_file.parent.mkdir(parents=True, exist_ok=True)
+            with open(history_file, 'a') as f:
+                f.write(json.dumps(history_entry) + '\n')
+            
+            print(f"✅ AI recommendation generated: {buy_count} BUY, {hold_count} HOLD, {sell_count} SELL")
+            
+            # Step 9: Execute ALL trades automatically (no manual confirmation)
+            executed_trades = 0
+            failed_trades = 0
+            
+            for rec in recommendation_json.get('recommendations', []):
+                action = rec.get('action', '').upper()
+                symbol = rec.get('symbol', '')
+                quantity = int(rec.get('quantity', 0))
+                price = float(rec.get('price', 0))
+                
+                if action in ['BUY', 'SELL'] and symbol and quantity > 0 and price > 0:
+                    try:
+                        # Validate trade
+                        is_valid, validation_error = real_trading_ledger.validate_trade(action.lower(), symbol, quantity, price)
+                        
+                        if is_valid:
+                            # Execute trade
+                            trade_result = real_trading_ledger.execute_trade(
+                                action.lower(),
+                                symbol,
+                                quantity,
+                                price,
+                                date,
+                                agent="auto_" + agent.lower().replace(' ', '-')
+                            )
+                            
+                            executed_trades += 1
+                            print(f"   ✅ Executed {action}: {quantity} x {symbol} @ ${price:.2f}")
+                        else:
+                            failed_trades += 1
+                            print(f"   ❌ Invalid trade {action} {symbol}: {validation_error}")
+                    
+                    except Exception as trade_error:
+                        failed_trades += 1
+                        print(f"   ❌ Failed to execute {action} {symbol}: {str(trade_error)}")
+            
+            print(f"📊 Auto-execution complete: {executed_trades} executed, {failed_trades} failed")
+            
+            # Step 10: Sync with Alpaca
+            print("🔄 Syncing with Alpaca Paper Trading...")
+            try:
+                alpaca_sync()
+                print("   ✅ Alpaca sync completed")
+            except Exception as sync_error:
+                print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
+            
+            # Prepare result
+            result = {
+                "success": True,
+                "timestamp": now_danish.isoformat(),
+                "agent": agent,
+                "buy_count": buy_count,
+                "hold_count": hold_count,
+                "sell_count": sell_count,
+                "executed_trades": executed_trades,
+                "failed_trades": failed_trades,
+                "message": f"Executed {executed_trades} trades ({buy_count} BUY, {sell_count} SELL, {hold_count} HOLD)"
+            }
+            
+            self.state['last_result'] = result
+            print(f"✅ Auto-trading execution completed successfully!")
+            
+        except Exception as e:
+            print(f"❌ Auto-trading execution failed: {e}")
+            import traceback
+            traceback.print_exc()
+            
+            self.state['last_result'] = {
+                "success": False,
+                "error": str(e),
+                "timestamp": datetime.now(pytz.timezone('Europe/Copenhagen')).isoformat()
+            }
+        
+        finally:
+            self.state['is_running'] = False
+            # Calculate next execution
+            self.state['next_execution'] = self._calculate_next_execution()
+            self._save_state()
+            print("🏁 Auto-trading execution cycle finished")
+
+# Global instance
+_scheduler_instance = None
+
+def get_scheduler():
+    """Get singleton scheduler instance"""
+    global _scheduler_instance
+    if _scheduler_instance is None:
+        _scheduler_instance = AutoScheduler()
+    return _scheduler_instance
