@@ -1416,6 +1416,35 @@ document.addEventListener('DOMContentLoaded', async function() {
                 historyList.appendChild(entryElement);
             });
             
+            // Expand first entry by default (most recent)
+            if (history.length > 0) {
+                setTimeout(() => {
+                    // Expand main content
+                    const firstContent = document.getElementById('historyContent0');
+                    const firstExpandIcon = document.getElementById('expandIcon0');
+                    if (firstContent && firstExpandIcon) {
+                        firstContent.style.display = 'block';
+                        firstExpandIcon.textContent = '▼';
+                        
+                        // Expand request section
+                        const requestContent = document.getElementById('requestContent0');
+                        const requestIcon = document.getElementById('requestIcon0');
+                        if (requestContent && requestIcon) {
+                            requestContent.style.display = 'block';
+                            requestIcon.textContent = '▼';
+                        }
+                        
+                        // Expand recommendation section
+                        const recommendationContent = document.getElementById('recommendationContent0');
+                        const recommendationIcon = document.getElementById('recommendationIcon0');
+                        if (recommendationContent && recommendationIcon) {
+                            recommendationContent.style.display = 'block';
+                            recommendationIcon.textContent = '▼';
+                        }
+                    }
+                }, 100);
+            }
+            
         } catch (error) {
             console.error('Error loading recommendation history:', error);
             historyLoading.innerHTML = '<span style="color: var(--error-color);">Failed to load history</span>';
@@ -1707,7 +1736,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             max-height: 500px;
             overflow-y: auto;
         `;
-        recommendationContent.innerHTML = `<div style="white-space: pre-wrap; line-height: 1.6; color: var(--text-primary); font-family: 'Courier New', monospace;">${entry.response || 'No recommendation data'}</div>`;
+        recommendationContent.innerHTML = `<div style="white-space: pre-wrap; line-height: 1.6; color: var(--text-secondary); font-size: 0.85rem; font-family: 'Courier New', monospace;">${entry.response || 'No recommendation data'}</div>`;
         
         recommendationHeader.addEventListener('click', (e) => {
             e.stopPropagation();
