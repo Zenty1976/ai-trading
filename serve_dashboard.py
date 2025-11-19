@@ -246,6 +246,30 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
         
+        elif self.path == '/api/real-trading/ai-recommendation-history':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            try:
+                history_file = Path("data/real_trading/ai_recommendation_history.jsonl")
+                history = []
+                
+                if history_file.exists():
+                    with open(history_file, 'r') as f:
+                        for line in f:
+                            line = line.strip()
+                            if line:
+                                history.append(json.loads(line))
+                
+                # Sort by timestamp (newest first)
+                history.sort(key=lambda x: x.get('timestamp', ''), reverse=True)
+                
+                self.wfile.write(json.dumps(history).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error fetching AI recommendation history: {e}")
+        
         else:
             super().do_GET()
     
