@@ -2,6 +2,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     const sectionLabels = document.querySelectorAll('.nav-section-label');
     const sectionLinks = document.querySelectorAll('.nav-section-links');
+    const sectionSettings = document.querySelectorAll('.nav-section-settings');
     
     // Determine which section should be active based on current page
     const currentPage = window.location.pathname.split('/').pop() || 'index.html';
@@ -27,6 +28,13 @@ document.addEventListener('DOMContentLoaded', function() {
         const section = links.getAttribute('data-section');
         if (section === activeSection) {
             links.classList.add('active');
+        }
+    });
+    
+    sectionSettings.forEach(settings => {
+        const section = settings.getAttribute('data-section');
+        if (section === activeSection) {
+            settings.classList.add('active');
         }
     });
     

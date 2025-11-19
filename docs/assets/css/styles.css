@@ -152,7 +152,8 @@ body {
 
 .nav-bottom {
     display: flex;
-    justify-content: center;
+    align-items: center;
+    gap: 1rem;
 }
 
 .nav-section-links {
@@ -166,6 +167,15 @@ body {
 
 .nav-section-links.active {
     display: flex;
+}
+
+.nav-section-settings {
+    display: none;
+    margin-left: auto;
+}
+
+.nav-section-settings.active {
+    display: block;
 }
 
 .nav-link {
@@ -207,11 +217,6 @@ body {
     box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
 }
 
-/* Settings - push to the right */
-.nav-link[href="settings.html"],
-.nav-link[href="real-trading-settings.html"] {
-    margin-left: auto;
-}
 
 /* GitHub Link */
 .github-link {
