@@ -50,7 +50,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             enabled: settings.enabled || false,
             agent: settings.agent || '',
             frequency: settings.frequency || 'daily',
-            time: settings.time || '16:00'
+            time: settings.time || '16:00',
+            override_market_check: settings.override_market_check || false
         };
     }
     
@@ -111,6 +112,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     autoAgentSelect.value = autoSettings.agent;
     autoFrequency.value = autoSettings.frequency;
     autoTime.value = autoSettings.time;
+    const overrideCheckbox = document.getElementById('overrideMarketCheckbox');
+    if (overrideCheckbox) {
+        overrideCheckbox.checked = autoSettings.override_market_check || false;
+    }
     updateAutoIndicators(autoSettings.enabled);
     
     // Show/hide time picker based on frequency
@@ -256,6 +261,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     autoSettings.agent = agent;
                     autoSettings.frequency = frequency;
                     autoSettings.time = time;
+                    autoSettings.override_market_check = override_market_check;
                     saveAutoSettings(autoSettings);
                     
                     // Start countdown updates

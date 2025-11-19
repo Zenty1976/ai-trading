@@ -81,6 +81,7 @@ class AutoScheduler:
     def _calculate_next_execution(self):
         """Calculate next execution time based on frequency and market hours"""
         frequency = self.state['frequency']
+        override_market_check = self.state.get('override_market_check', False)
         danish = pytz.timezone('Europe/Copenhagen')
         eastern = pytz.timezone('US/Eastern')
         now_danish = datetime.now(danish)
@@ -101,28 +102,28 @@ class AutoScheduler:
             # Convert to Eastern time to check market hours
             next_exec_eastern = next_exec.astimezone(eastern)
             
-            # If not market hours, move to next market open
-            if not self._is_market_open_at_time(next_exec_eastern):
+            # If not market hours and override is not enabled, move to next market open
+            if not override_market_check and not self._is_market_open_at_time(next_exec_eastern):
                 next_exec_eastern = self._get_next_market_open()
                 next_exec = next_exec_eastern.astimezone(danish)
             
             return next_exec.isoformat()
         
         elif frequency == 'hourly':
-            # Execute every hour during market hours
+            # Execute every hour during market hours (or anytime if override enabled)
             next_exec = now_danish + timedelta(hours=1)
             next_exec = next_exec.replace(minute=0, second=0, microsecond=0)
             
             # Convert to Eastern and check market hours
             next_exec_eastern = next_exec.astimezone(eastern)
-            if not self._is_market_open_at_time(next_exec_eastern):
+            if not override_market_check and not self._is_market_open_at_time(next_exec_eastern):
                 next_exec_eastern = self._get_next_market_open()
                 next_exec = next_exec_eastern.astimezone(danish)
             
             return next_exec.isoformat()
         
         elif frequency == '15min':
-            # Execute every 15 minutes during market hours
+            # Execute every 15 minutes (during market hours or anytime if override enabled)
             next_exec = now_danish + timedelta(minutes=15)
             
             # Round to nearest 15-minute mark
@@ -133,22 +134,23 @@ class AutoScheduler:
             
             # Check market hours
             next_exec_eastern = next_exec.astimezone(eastern)
-            if not self._is_market_open_at_time(next_exec_eastern):
+            if not override_market_check and not self._is_market_open_at_time(next_exec_eastern):
                 next_exec_eastern = self._get_next_market_open()
                 next_exec = next_exec_eastern.astimezone(danish)
             
             return next_exec.isoformat()
         
         elif frequency == '1min':
-            # Execute every minute during market hours (for testing)
+            # Execute every minute (during market hours or anytime if override enabled)
             next_exec = now_danish + timedelta(minutes=1)
             next_exec = next_exec.replace(second=0, microsecond=0)
             
-            # Check market hours
-            next_exec_eastern = next_exec.astimezone(eastern)
-            if not self._is_market_open_at_time(next_exec_eastern):
-                next_exec_eastern = self._get_next_market_open()
-                next_exec = next_exec_eastern.astimezone(danish)
+            # Check market hours only if override is not enabled
+            if not override_market_check:
+                next_exec_eastern = next_exec.astimezone(eastern)
+                if not self._is_market_open_at_time(next_exec_eastern):
+                    next_exec_eastern = self._get_next_market_open()
+                    next_exec = next_exec_eastern.astimezone(danish)
             
             return next_exec.isoformat()
         

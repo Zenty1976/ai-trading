@@ -1,11 +1,11 @@
 {
   "enabled": true,
   "agent": "gpt-4o",
-  "frequency": "daily",
+  "frequency": "1min",
   "time": "16:00",
-  "next_execution": "2025-11-19T16:00:00+01:00",
+  "next_execution": "2025-11-20T15:30:00+01:00",
   "last_execution": null,
   "last_result": null,
   "is_running": false,
-  "override_market_check": true
+  "override_market_check": false
 }
