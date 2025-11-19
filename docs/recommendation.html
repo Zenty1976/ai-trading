@@ -214,14 +214,16 @@
                                 <div id="autoNextExec" style="font-size: 0.9rem; color: var(--text-secondary); text-align: center; margin-bottom: 1rem;">
                                     Next execution: <span id="nextExecTime">--</span>
                                 </div>
+                                
+                                <!-- Progress Tracker -->
+                                <div id="autoProgressTracker" style="display: none; padding: 1rem; background: rgba(0, 0, 0, 0.3); border-radius: 8px; margin-top: 1rem;">
+                                    <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem; font-weight: 600;">🤖 Execution Progress:</div>
+                                    <div id="progressStepsList" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+                                </div>
+                                
                                 <div id="autoLastResult" style="display: none; padding: 1rem; background: rgba(0, 0, 0, 0.3); border-radius: 8px; margin-top: 1rem;">
                                     <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Last Execution:</div>
                                     <div id="lastResultText" style="font-size: 1rem; color: var(--text-primary); font-weight: 600;"></div>
-                                </div>
-                                <div id="autoRunningStatus" style="display: none; padding: 1rem; background: rgba(255, 165, 0, 0.1); border: 1px solid orange; border-radius: 8px; margin-top: 1rem;">
-                                    <div style="font-size: 1rem; color: orange; font-weight: 600; text-align: center;">
-                                        🤖 Bot is running... Fetching prices, calling AI, executing trades
-                                    </div>
                                 </div>
                             </div>
                         </div>

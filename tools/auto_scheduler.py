@@ -37,7 +37,11 @@ class AutoScheduler:
             "next_execution": None,
             "last_execution": None,
             "last_result": None,
-            "is_running": False
+            "is_running": False,
+            "execution_progress": {
+                "steps": [],
+                "current_step": -1
+            }
         }
     
     def _save_state(self):
@@ -210,6 +214,7 @@ class AutoScheduler:
             "last_execution": self.state.get('last_execution'),
             "last_result": self.state.get('last_result'),
             "is_running": self.state.get('is_running', False),
+            "execution_progress": self.state.get('execution_progress', {}),
             "market_open": self._is_market_open()
         }
     
@@ -269,12 +274,27 @@ class AutoScheduler:
                 print(f"❌ Scheduler error: {e}")
                 time.sleep(10)
     
+    def _update_progress(self, step_index):
+        """Update execution progress"""
+        self.state['execution_progress']['current_step'] = step_index
+        self._save_state()
+    
     def _execute_auto_trading(self):
         """Execute automatic trading (fetch prices, call AI, execute trades, sync Alpaca)"""
         print("🤖 Auto-trading execution started...")
         
+        # Initialize progress tracking
         self.state['is_running'] = True
         self.state['last_execution'] = datetime.now(pytz.timezone('Europe/Copenhagen')).isoformat()
+        self.state['execution_progress'] = {
+            "steps": [
+                {"name": "Fetching stock data", "status": "pending"},
+                {"name": "Asking AI agent", "status": "pending"},
+                {"name": "Executing trades", "status": "pending"},
+                {"name": "Syncing with Alpaca", "status": "pending"}
+            ],
+            "current_step": -1
+        }
         self._save_state()
         
         try:
@@ -301,6 +321,9 @@ class AutoScheduler:
             
             # Step 1: Fetch latest stock prices (including QQQ benchmark)
             print("📈 Fetching latest stock prices...")
+            self.state['execution_progress']['steps'][0]['status'] = 'in_progress'
+            self._update_progress(0)
+            
             price_fetch_result = fetch_latest_stock_prices(all_nasdaq_100_symbols + ['QQQ'])
             
             if price_fetch_result.get('market_open'):
@@ -335,6 +358,10 @@ class AutoScheduler:
             
             actual_date = latest_date
             print(f"   ✅ Using price data from: {actual_date}")
+            
+            # Mark step 0 complete
+            self.state['execution_progress']['steps'][0]['status'] = 'completed'
+            self._update_progress(0)
             
             # Step 4: Get portfolio and positions
             real_trading_ledger = RealTradingLedger()
@@ -484,6 +511,9 @@ Return a JSON object with this structure:
             
             # Step 8: Call AI
             print(f"🤖 Calling AI agent: {agent}...")
+            self.state['execution_progress']['steps'][1]['status'] = 'in_progress'
+            self._update_progress(1)
+            
             openai_client = openai.OpenAI()
             response_text = openai_client.chat.completions.create(
                 model=agent,
@@ -549,7 +579,14 @@ Return a JSON object with this structure:
             
             print(f"✅ AI recommendation generated: {buy_count} BUY, {hold_count} HOLD, {sell_count} SELL")
             
+            # Mark step 1 complete
+            self.state['execution_progress']['steps'][1]['status'] = 'completed'
+            self._update_progress(1)
+            
             # Step 9: Execute ALL trades automatically (no manual confirmation)
+            self.state['execution_progress']['steps'][2]['status'] = 'in_progress'
+            self._update_progress(2)
+            
             executed_trades = 0
             failed_trades = 0
             
@@ -587,13 +624,24 @@ Return a JSON object with this structure:
             
             print(f"📊 Auto-execution complete: {executed_trades} executed, {failed_trades} failed")
             
+            # Mark step 2 complete
+            self.state['execution_progress']['steps'][2]['status'] = 'completed'
+            self._update_progress(2)
+            
             # Step 10: Sync with Alpaca
             print("🔄 Syncing with Alpaca Paper Trading...")
+            self.state['execution_progress']['steps'][3]['status'] = 'in_progress'
+            self._update_progress(3)
+            
             try:
                 alpaca_sync()
                 print("   ✅ Alpaca sync completed")
             except Exception as sync_error:
                 print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
+            
+            # Mark step 3 complete
+            self.state['execution_progress']['steps'][3]['status'] = 'completed'
+            self._update_progress(3)
             
             # Prepare result
             result = {

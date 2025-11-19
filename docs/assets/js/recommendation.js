@@ -124,6 +124,49 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Countdown timer interval
     let countdownInterval = null;
     
+    // Update progress tracker display
+    function updateProgressTracker(executionProgress) {
+        const progressTracker = document.getElementById('autoProgressTracker');
+        const progressStepsList = document.getElementById('progressStepsList');
+        
+        if (!executionProgress || !executionProgress.steps || executionProgress.steps.length === 0) {
+            progressTracker.style.display = 'none';
+            return;
+        }
+        
+        progressTracker.style.display = 'block';
+        progressStepsList.innerHTML = '';
+        
+        executionProgress.steps.forEach((step, index) => {
+            const stepDiv = document.createElement('div');
+            stepDiv.style.cssText = 'display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem; background: rgba(0, 0, 0, 0.2); border-radius: 6px;';
+            
+            const isCompleted = step.status === 'completed';
+            const isCurrent = index === executionProgress.current_step && !isCompleted;
+            
+            let icon = '';
+            let textColor = 'var(--text-secondary)';
+            
+            if (isCompleted) {
+                icon = '✅';
+                textColor = '#4caf50';
+            } else if (isCurrent) {
+                icon = '⏳';
+                textColor = '#ffa500';
+            } else {
+                icon = '⏹️';
+                textColor = 'var(--text-secondary)';
+            }
+            
+            stepDiv.innerHTML = `
+                <span style="font-size: 1.2rem;">${icon}</span>
+                <span style="color: ${textColor}; font-size: 0.9rem; font-weight: ${isCurrent ? '600' : '400'};">${step.name}</span>
+            `;
+            
+            progressStepsList.appendChild(stepDiv);
+        });
+    }
+    
     // Update countdown display
     async function updateCountdown() {
         try {
@@ -135,15 +178,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             const nextExecTime = document.getElementById('nextExecTime');
             const autoLastResult = document.getElementById('autoLastResult');
             const lastResultText = document.getElementById('lastResultText');
-            const autoRunningStatus = document.getElementById('autoRunningStatus');
+            const autoProgressTracker = document.getElementById('autoProgressTracker');
             
             if (status.enabled) {
                 countdownDisplay.style.display = 'block';
                 countdownTime.textContent = status.countdown_text || '--';
                 nextExecTime.textContent = status.next_execution ? new Date(status.next_execution).toLocaleString('da-DK') : '--';
                 
-                // Show running status
-                autoRunningStatus.style.display = status.is_running ? 'block' : 'none';
+                // Update progress tracker when running
+                if (status.is_running && status.execution_progress) {
+                    updateProgressTracker(status.execution_progress);
+                } else {
+                    autoProgressTracker.style.display = 'none';
+                }
                 
                 // Show last result if available
                 if (status.last_result) {
