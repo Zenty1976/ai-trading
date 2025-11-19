@@ -1,6 +1,6 @@
 {
     "Meta Data": {
-        "1. Information": "Daily Prices (yfinance)",
+        "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "NVDA",
         "3. Last Refreshed": "2025-11-19",
         "4. Output Size": "Compact",
@@ -1751,11 +1751,11 @@
             "5. volume": "341755500"
         },
         "2025-11-18": {
-            "1. open": "183.3800048828125",
-            "2. high": "184.8000030517578",
-            "3. low": "179.64999389648438",
-            "4. close": "181.36000061035156",
-            "5. volume": "212533500"
+            "1. open": "183.375",
+            "2. high": "184.8",
+            "3. low": "179.65",
+            "4. close": "181.36",
+            "5. volume": "213598877"
         }
     }
 }

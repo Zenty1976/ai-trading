@@ -1,6 +1,6 @@
 {
     "Meta Data": {
-        "1. Information": "Daily Prices (yfinance)",
+        "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MSFT",
         "3. Last Refreshed": "2025-11-19",
         "4. Output Size": "Compact",
@@ -1751,11 +1751,11 @@
             "5. volume": "22034100"
         },
         "2025-11-18": {
-            "1. open": "495.3699951171875",
-            "2. high": "502.9800109863281",
-            "3. low": "486.7799987792969",
-            "4. close": "493.7900085449219",
-            "5. volume": "33782700"
+            "1. open": "495.365",
+            "2. high": "502.98",
+            "3. low": "486.78",
+            "4. close": "493.79",
+            "5. volume": "33815114"
         }
     }
 }

@@ -1,6 +1,6 @@
 {
     "Meta Data": {
-        "1. Information": "Daily Prices (yfinance)",
+        "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "AAPL",
         "3. Last Refreshed": "2025-11-19",
         "4. Output Size": "Compact",
@@ -1751,11 +1751,11 @@
             "5. volume": "46273600"
         },
         "2025-11-18": {
-            "1. open": "269.989990234375",
-            "2. high": "270.7099914550781",
-            "3. low": "265.32000732421875",
-            "4. close": "267.44000244140625",
-            "5. volume": "45634800"
+            "1. open": "269.99",
+            "2. high": "270.71",
+            "3. low": "265.32",
+            "4. close": "267.44",
+            "5. volume": "45677278"
         }
     }
 }

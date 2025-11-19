@@ -165,7 +165,9 @@ def get_daily_price_alpaca(SYMBOL: str, start_date_str: str = None, end_date_str
         
         # For QQQ (benchmark), use fixed range for Real Trading chart baseline
         if SYMBOL == "QQQ":
-            end_date = datetime.now() + timedelta(days=1)
+            # Use provided end_date_str instead of hardcoded tomorrow
+            # This ensures we don't try to fetch future data when market is closed
+            end_date = datetime.strptime(config_end_date_str, '%Y-%m-%d') + timedelta(days=1)
             # Fixed start date for Real Trading baseline (matches portfolio baseline)
             start_date = datetime(2024, 1, 1)  # Start from Jan 2024 to cover Oct 2024 baseline
             print(f"  📊 Downloading QQQ benchmark data from {start_date.date()} to {end_date.date()}")
