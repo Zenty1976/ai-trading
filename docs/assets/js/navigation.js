@@ -36,17 +36,12 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const targetSection = this.getAttribute('data-section');
             
-            // Remove active from all labels and links
-            sectionLabels.forEach(l => l.classList.remove('active'));
-            sectionLinks.forEach(l => l.classList.remove('active'));
-            
-            // Add active to clicked label and corresponding links
-            this.classList.add('active');
-            sectionLinks.forEach(links => {
-                if (links.getAttribute('data-section') === targetSection) {
-                    links.classList.add('active');
-                }
-            });
+            // Redirect to performance overview page for the selected section
+            if (targetSection === 'training') {
+                window.location.href = 'index.html';
+            } else if (targetSection === 'real-trading') {
+                window.location.href = 'real-trading.html';
+            }
         });
     });
     
