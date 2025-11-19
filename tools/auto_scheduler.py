@@ -218,12 +218,13 @@ class AutoScheduler:
             "market_open": self._is_market_open()
         }
     
-    def enable(self, agent, frequency='daily', time='16:00'):
+    def enable(self, agent, frequency='daily', time='16:00', override_market_check=False):
         """Enable auto-mode with specified settings"""
         self.state['enabled'] = True
         self.state['agent'] = agent
         self.state['frequency'] = frequency
         self.state['time'] = time
+        self.state['override_market_check'] = override_market_check
         self.state['next_execution'] = self._calculate_next_execution()
         self._save_state()
         
@@ -262,10 +263,16 @@ class AutoScheduler:
                     if self.state.get('next_execution'):
                         next_exec = datetime.fromisoformat(self.state['next_execution'])
                         
-                        # Check if it's time to execute
+                        # Check if it's time to execute (allow override for testing)
+                        override_enabled = self.state.get('override_market_check', False)
                         if now >= next_exec and not self.state.get('is_running'):
-                            print(f"⏰ Auto-execution triggered at {now.isoformat()}")
-                            self._execute_auto_trading()
+                            if override_enabled or self._is_market_open():
+                                print(f"⏰ Auto-execution triggered at {now.isoformat()}")
+                                if override_enabled and not self._is_market_open():
+                                    print("⚠️  Override enabled: Running in test mode (no Alpaca orders)")
+                                self._execute_auto_trading()
+                            else:
+                                print(f"⏸️  Execution skipped - market is closed")
                     
                 # Sleep for 10 seconds before next check
                 time.sleep(10)
@@ -628,16 +635,22 @@ Return a JSON object with this structure:
             self.state['execution_progress']['steps'][2]['status'] = 'completed'
             self._update_progress(2)
             
-            # Step 10: Sync with Alpaca
+            # Step 10: Sync with Alpaca (only if market is actually open)
             print("🔄 Syncing with Alpaca Paper Trading...")
             self.state['execution_progress']['steps'][3]['status'] = 'in_progress'
             self._update_progress(3)
             
-            try:
-                alpaca_sync()
-                print("   ✅ Alpaca sync completed")
-            except Exception as sync_error:
-                print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
+            # Check if market is actually open before syncing
+            market_actually_open = self._is_market_open()
+            
+            if market_actually_open:
+                try:
+                    alpaca_sync()
+                    print("   ✅ Alpaca sync completed")
+                except Exception as sync_error:
+                    print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
+            else:
+                print("   ⏸️  Market is closed - Alpaca sync skipped (no orders will be sent)")
             
             # Mark step 3 complete
             self.state['execution_progress']['steps'][3]['status'] = 'completed'

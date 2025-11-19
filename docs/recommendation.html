@@ -192,6 +192,21 @@
                     <div class="card-body">
                         <!-- Toggle Button at Top -->
                         <div style="text-align: center; margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border-color);">
+                            
+                            <!-- Override Market Check Checkbox -->
+                            <div style="margin-bottom: 1.5rem; padding: 1rem; background: rgba(255, 184, 0, 0.1); border: 2px solid #ffb800; border-radius: 8px; display: inline-block;">
+                                <label style="display: flex; align-items: center; justify-content: center; cursor: pointer; gap: 0.5rem;">
+                                    <input type="checkbox" id="overrideMarketCheckbox" style="
+                                        width: 20px;
+                                        height: 20px;
+                                        cursor: pointer;
+                                    ">
+                                    <span style="font-size: 1rem; color: #ffb800;">
+                                        Override market hours check (test mode - no Alpaca orders when market closed)
+                                    </span>
+                                </label>
+                            </div>
+                            
                             <button id="autoToggleBtn" style="
                                 padding: 1.5rem 3rem;
                                 font-size: 1.2rem;

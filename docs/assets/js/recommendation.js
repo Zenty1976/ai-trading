@@ -233,6 +233,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const agent = autoAgentSelect.value;
                 const frequency = autoFrequency.value;
                 const time = autoTime.value;
+                const overrideCheckbox = document.getElementById('overrideMarketCheckbox');
+                const override_market_check = overrideCheckbox ? overrideCheckbox.checked : false;
                 
                 if (!agent) {
                     alert('Please select an agent');
@@ -244,7 +246,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const response = await fetch('/api/auto-mode/enable', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ agent, frequency, time })
+                    body: JSON.stringify({ agent, frequency, time, override_market_check })
                 });
                 
                 const result = await response.json();

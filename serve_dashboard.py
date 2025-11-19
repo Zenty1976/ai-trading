@@ -1091,6 +1091,7 @@ Return a JSON object with this structure:
                 agent = request_data.get('agent')
                 frequency = request_data.get('frequency', 'daily')
                 time = request_data.get('time', '16:00')
+                override_market_check = request_data.get('override_market_check', False)
                 
                 if not agent:
                     self.send_response(400)
@@ -1101,7 +1102,7 @@ Return a JSON object with this structure:
                     return
                 
                 scheduler = get_scheduler()
-                status = scheduler.enable(agent, frequency, time)
+                status = scheduler.enable(agent, frequency, time, override_market_check)
                 
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
