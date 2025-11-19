@@ -1182,9 +1182,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         const stats = document.createElement('div');
         stats.style.cssText = 'display: flex; gap: 1rem; font-size: 0.9rem;';
         stats.innerHTML = `
-            <span style="color: var(--success-color);">📈 Buy: ${entry.buy_count || 0}</span>
-            <span style="color: var(--accent-cyan);">✋ Hold: ${entry.hold_count || 0}</span>
-            <span style="color: var(--error-color);">📉 Sell: ${entry.sell_count || 0}</span>
+            <span style="color: var(--success-color);">Buy: ${entry.buy_count || 0}</span>
+            <span style="color: var(--accent-cyan);">Hold: ${entry.hold_count || 0}</span>
+            <span style="color: var(--error-color);">Sell: ${entry.sell_count || 0}</span>
         `;
         
         const typeBadge = document.createElement('span');
@@ -1250,6 +1250,144 @@ document.addEventListener('DOMContentLoaded', async function() {
         requestSection.appendChild(requestHeader);
         requestSection.appendChild(requestContent);
         
+        // Trading Summary section
+        const tradingSummarySection = document.createElement('div');
+        tradingSummarySection.style.marginBottom = '1.5rem';
+        
+        const tradingSummaryTitle = document.createElement('h4');
+        tradingSummaryTitle.style.cssText = 'color: var(--accent-blue); margin-bottom: 1rem; font-size: 1rem;';
+        tradingSummaryTitle.textContent = 'Trading Summary';
+        
+        const tradingSummaryContainer = document.createElement('div');
+        tradingSummaryContainer.style.cssText = 'background: rgba(0, 0, 0, 0.2); border-radius: 8px; padding: 1.5rem;';
+        
+        // Parse structured data to get recommendations
+        const structuredData = entry.structured_data || {};
+        const recommendations = structuredData.recommendations || [];
+        
+        const buyRecs = recommendations.filter(r => r.action && r.action.toUpperCase() === 'BUY');
+        const sellRecs = recommendations.filter(r => r.action && r.action.toUpperCase() === 'SELL');
+        const holdRecs = recommendations.filter(r => r.action && r.action.toUpperCase() === 'HOLD');
+        
+        // Display buy recommendations
+        if (buyRecs.length > 0) {
+            const buySection = document.createElement('div');
+            buySection.style.marginBottom = '1rem';
+            
+            const buyTitle = document.createElement('h5');
+            buyTitle.style.cssText = 'color: var(--success-color); margin-bottom: 0.5rem; font-size: 1rem;';
+            buyTitle.textContent = 'Buy Recommendations';
+            
+            const buyList = document.createElement('ul');
+            buyList.style.cssText = 'list-style: none; padding: 0; margin: 0;';
+            
+            buyRecs.forEach((rec, recIdx) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                
+                const priceNum = Number(rec.price) || 0;
+                const quantityNum = parseInt(rec.quantity) || 0;
+                const total = priceNum * quantityNum;
+                const detailsText = `${quantityNum} shares @ $${priceNum.toFixed(2)} = $${total.toFixed(2)}`;
+                
+                li.innerHTML = `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--success-color);">${rec.symbol}</span>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
+                        </div>
+                        ${rec.reasoning ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.reasoning}</div>` : ''}
+                    </div>
+                `;
+                buyList.appendChild(li);
+            });
+            
+            buySection.appendChild(buyTitle);
+            buySection.appendChild(buyList);
+            tradingSummaryContainer.appendChild(buySection);
+        }
+        
+        // Display sell recommendations
+        if (sellRecs.length > 0) {
+            const sellSection = document.createElement('div');
+            sellSection.style.marginBottom = '1rem';
+            
+            const sellTitle = document.createElement('h5');
+            sellTitle.style.cssText = 'color: var(--error-color); margin-bottom: 0.5rem; font-size: 1rem;';
+            sellTitle.textContent = 'Sell Recommendations';
+            
+            const sellList = document.createElement('ul');
+            sellList.style.cssText = 'list-style: none; padding: 0; margin: 0;';
+            
+            sellRecs.forEach((rec, recIdx) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                
+                const priceNum = Number(rec.price) || 0;
+                const quantityNum = parseInt(rec.quantity) || 0;
+                const total = priceNum * quantityNum;
+                const detailsText = `${quantityNum} shares @ $${priceNum.toFixed(2)} = $${total.toFixed(2)}`;
+                
+                li.innerHTML = `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--error-color);">${rec.symbol}</span>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
+                        </div>
+                        ${rec.reasoning ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.reasoning}</div>` : ''}
+                    </div>
+                `;
+                sellList.appendChild(li);
+            });
+            
+            sellSection.appendChild(sellTitle);
+            sellSection.appendChild(sellList);
+            tradingSummaryContainer.appendChild(sellSection);
+        }
+        
+        // Display hold recommendations
+        if (holdRecs.length > 0) {
+            const holdSection = document.createElement('div');
+            
+            const holdTitle = document.createElement('h5');
+            holdTitle.style.cssText = 'color: var(--accent-cyan); margin-bottom: 0.5rem; font-size: 1rem;';
+            holdTitle.textContent = 'Hold Recommendations';
+            
+            const holdList = document.createElement('ul');
+            holdList.style.cssText = 'list-style: none; padding: 0; margin: 0;';
+            
+            holdRecs.forEach((rec, recIdx) => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem; background: rgba(0, 212, 255, 0.1); border-left: 3px solid var(--accent-cyan); margin-bottom: 0.5rem; border-radius: 4px;';
+                
+                const quantityNum = parseInt(rec.quantity) || 0;
+                const detailsText = `${quantityNum} shares`;
+                
+                li.innerHTML = `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-weight: 600; color: var(--accent-cyan);">${rec.symbol}</span>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem;">${detailsText}</span>
+                        </div>
+                        ${rec.reasoning ? `<div style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; opacity: 0.9; margin-top: 0.25rem;">${rec.reasoning}</div>` : ''}
+                    </div>
+                `;
+                holdList.appendChild(li);
+            });
+            
+            holdSection.appendChild(holdTitle);
+            holdSection.appendChild(holdList);
+            tradingSummaryContainer.appendChild(holdSection);
+        }
+        
+        // Show empty message if no recommendations
+        if (buyRecs.length === 0 && sellRecs.length === 0 && holdRecs.length === 0) {
+            tradingSummaryContainer.innerHTML = '<div style="color: var(--text-secondary); text-align: center;">No specific trading actions identified</div>';
+        }
+        
+        tradingSummarySection.appendChild(tradingSummaryTitle);
+        tradingSummarySection.appendChild(tradingSummaryContainer);
+        
         // Recommendation section
         const recommendationSection = document.createElement('div');
         
@@ -1289,6 +1427,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         recommendationSection.appendChild(recommendationHeader);
         recommendationSection.appendChild(recommendationContent);
         
+        content.appendChild(tradingSummarySection);
         content.appendChild(requestSection);
         content.appendChild(recommendationSection);
         
