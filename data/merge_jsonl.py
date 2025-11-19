@@ -27,8 +27,8 @@ output_file = os.path.join(current_dir, 'merged.jsonl')
 with open(output_file, 'w', encoding='utf-8') as fout:
     for fp in files:
         basename = os.path.basename(fp)
-        # 仅当文件名包含任一纳指100成分符号时才写入
-        if not any(symbol in basename for symbol in all_nasdaq_100_symbols):
+        # Include NASDAQ 100 symbols + QQQ benchmark
+        if not any(symbol in basename for symbol in all_nasdaq_100_symbols + ['QQQ']):
             continue
         with open(fp, 'r', encoding='utf-8') as f:
             data = json.load(f)

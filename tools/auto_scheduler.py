@@ -299,9 +299,9 @@ class AutoScheduler:
             
             print(f"📅 Auto-execution for {agent} on {date}")
             
-            # Step 1: Fetch latest stock prices
+            # Step 1: Fetch latest stock prices (including QQQ benchmark)
             print("📈 Fetching latest stock prices...")
-            price_fetch_result = fetch_latest_stock_prices(all_nasdaq_100_symbols)
+            price_fetch_result = fetch_latest_stock_prices(all_nasdaq_100_symbols + ['QQQ'])
             
             if price_fetch_result.get('market_open'):
                 print("   📈 Market is currently open")
