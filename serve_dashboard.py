@@ -271,6 +271,24 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error fetching AI recommendation history: {e}")
         
+        elif self.path == '/api/auto-mode/status':
+            try:
+                scheduler = get_scheduler()
+                status = scheduler.get_status()
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(status).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error getting auto-mode status: {e}")
+        
         else:
             super().do_GET()
     
@@ -1157,24 +1175,6 @@ Return a JSON object with this structure:
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error syncing with Alpaca: {e}")
-        
-        elif self.path == '/api/auto-mode/status':
-            try:
-                scheduler = get_scheduler()
-                status = scheduler.get_status()
-                
-                self.send_response(200)
-                self.send_header('Content-type', 'application/json')
-                self.end_headers()
-                self.wfile.write(json.dumps(status).encode())
-                
-            except Exception as e:
-                self.send_response(500)
-                self.send_header('Content-type', 'application/json')
-                self.end_headers()
-                error_response = {"error": str(e)}
-                self.wfile.write(json.dumps(error_response).encode())
-                print(f"❌ Error getting auto-mode status: {e}")
         
         else:
             self.send_response(404)

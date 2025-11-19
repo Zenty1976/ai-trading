@@ -173,6 +173,14 @@ document.addEventListener('DOMContentLoaded', async function() {
         const newEnabled = !currentEnabled;
         
         try {
+            // Show loading state
+            autoToggleBtn.disabled = true;
+            const statusMsg = autoStatusMessage.querySelector('p');
+            statusMsg.textContent = newEnabled ? '⏳ Starting auto mode...' : '⏳ Stopping auto mode...';
+            autoStatusMessage.style.background = 'rgba(255, 165, 0, 0.1)';
+            statusMsg.style.color = 'orange';
+            autoStatusMessage.style.display = 'block';
+            
             if (newEnabled) {
                 // Enable auto mode
                 const agent = autoAgentSelect.value;
@@ -181,6 +189,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 
                 if (!agent) {
                     alert('Please select an agent');
+                    autoToggleBtn.disabled = false;
+                    autoStatusMessage.style.display = 'none';
                     return;
                 }
                 
@@ -242,7 +252,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                     document.getElementById('autoCountdownDisplay').style.display = 'none';
                     
                     // Show status message
-                    const statusMsg = autoStatusMessage.querySelector('p');
                     statusMsg.textContent = '⏸️ Auto mode disabled';
                     autoStatusMessage.style.background = 'rgba(255, 68, 68, 0.1)';
                     statusMsg.style.color = '#ff4444';
@@ -253,6 +262,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         } catch (error) {
             console.error('Error toggling auto mode:', error);
             alert('Failed to toggle auto mode. Check console for details.');
+        } finally {
+            // Re-enable button
+            autoToggleBtn.disabled = false;
         }
     });
     
