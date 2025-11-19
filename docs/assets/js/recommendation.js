@@ -34,6 +34,120 @@ document.addEventListener('DOMContentLoaded', async function() {
     tabManual.addEventListener('click', () => switchToTab('manual'));
     tabAuto.addEventListener('click', () => switchToTab('auto'));
     
+    // Auto mode configuration
+    const autoAgentSelect = document.getElementById('autoAgentSelect');
+    const autoFrequency = document.getElementById('autoFrequency');
+    const autoTime = document.getElementById('autoTime');
+    const autoTimeContainer = document.getElementById('autoTimeContainer');
+    const autoToggleBtn = document.getElementById('autoToggleBtn');
+    const autoToggleText = document.getElementById('autoToggleText');
+    const autoStatusMessage = document.getElementById('autoStatusMessage');
+    
+    // Load auto settings from localStorage
+    function loadAutoSettings() {
+        const settings = JSON.parse(localStorage.getItem('autoModeSettings') || '{}');
+        return {
+            enabled: settings.enabled || false,
+            agent: settings.agent || '',
+            frequency: settings.frequency || 'daily',
+            time: settings.time || '16:00'
+        };
+    }
+    
+    // Save auto settings to localStorage
+    function saveAutoSettings(settings) {
+        localStorage.setItem('autoModeSettings', JSON.stringify(settings));
+        updateAutoIndicators(settings.enabled);
+    }
+    
+    // Update UI indicators based on auto mode status
+    function updateAutoIndicators(isEnabled) {
+        // Update Auto tab title
+        tabAuto.textContent = isEnabled ? 'Auto (active)' : 'Auto';
+        
+        // Update navigation bar
+        const navLink = document.querySelector('a[href="recommendation.html"]');
+        if (navLink) {
+            const existingIndicator = navLink.querySelector('.auto-indicator');
+            if (existingIndicator) {
+                existingIndicator.remove();
+            }
+            
+            if (isEnabled) {
+                const indicator = document.createElement('div');
+                indicator.className = 'auto-indicator';
+                indicator.style.cssText = 'font-size: 0.75rem; color: #ff4444; margin-top: 0.25rem; font-weight: 600;';
+                indicator.textContent = 'Auto enabled';
+                navLink.appendChild(indicator);
+            }
+        }
+        
+        // Update toggle button
+        if (isEnabled) {
+            autoToggleBtn.style.background = 'linear-gradient(135deg, #4caf50, #45a049)';
+            autoToggleBtn.style.color = '#ffffff';
+            autoToggleBtn.style.borderColor = '#4caf50';
+            autoToggleBtn.style.boxShadow = '0 0 20px rgba(76, 175, 80, 0.5)';
+            autoToggleText.textContent = '✓ Auto Mode Active';
+        } else {
+            autoToggleBtn.style.background = 'var(--bg-secondary)';
+            autoToggleBtn.style.color = 'var(--text-secondary)';
+            autoToggleBtn.style.borderColor = 'var(--border-color)';
+            autoToggleBtn.style.boxShadow = 'none';
+            autoToggleText.textContent = 'Start Auto Mode';
+        }
+    }
+    
+    // Initialize auto settings
+    let autoSettings = loadAutoSettings();
+    autoAgentSelect.value = autoSettings.agent;
+    autoFrequency.value = autoSettings.frequency;
+    autoTime.value = autoSettings.time;
+    updateAutoIndicators(autoSettings.enabled);
+    
+    // Show/hide time picker based on frequency
+    autoFrequency.addEventListener('change', function() {
+        autoTimeContainer.style.display = this.value === 'daily' ? 'block' : 'none';
+    });
+    
+    // Initial visibility
+    autoTimeContainer.style.display = autoSettings.frequency === 'daily' ? 'block' : 'none';
+    
+    // Toggle auto mode
+    autoToggleBtn.addEventListener('click', function() {
+        autoSettings.enabled = !autoSettings.enabled;
+        autoSettings.agent = autoAgentSelect.value;
+        autoSettings.frequency = autoFrequency.value;
+        autoSettings.time = autoTime.value;
+        
+        saveAutoSettings(autoSettings);
+        
+        // Show status message
+        const statusMsg = autoStatusMessage.querySelector('p');
+        if (autoSettings.enabled) {
+            let freqText = '';
+            switch(autoSettings.frequency) {
+                case 'daily': freqText = `daily at ${autoSettings.time} Danish time`; break;
+                case 'hourly': freqText = 'every hour'; break;
+                case '15min': freqText = 'every 15 minutes'; break;
+                case '1min': freqText = 'every minute'; break;
+            }
+            statusMsg.textContent = `✅ Auto mode enabled! AI will generate recommendations ${freqText} using ${autoSettings.agent || 'selected agent'}`;
+            autoStatusMessage.style.background = 'rgba(76, 175, 80, 0.1)';
+            statusMsg.style.color = '#4caf50';
+        } else {
+            statusMsg.textContent = '⏸️ Auto mode disabled';
+            autoStatusMessage.style.background = 'rgba(255, 68, 68, 0.1)';
+            statusMsg.style.color = '#ff4444';
+        }
+        autoStatusMessage.style.display = 'block';
+        
+        // Hide message after 5 seconds
+        setTimeout(() => {
+            autoStatusMessage.style.display = 'none';
+        }, 5000);
+    });
+    
     // Initialize to Auto tab (default)
     switchToTab('auto');
     
@@ -115,6 +229,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         const agents = await response.json();
         
+        // Populate manual agent select
         agentSelect.innerHTML = '';
         agents.forEach(agent => {
             const option = document.createElement('option');
@@ -122,9 +237,24 @@ document.addEventListener('DOMContentLoaded', async function() {
             option.textContent = agent;
             agentSelect.appendChild(option);
         });
+        
+        // Populate auto agent select
+        autoAgentSelect.innerHTML = '';
+        agents.forEach(agent => {
+            const option = document.createElement('option');
+            option.value = agent;
+            option.textContent = agent;
+            autoAgentSelect.appendChild(option);
+        });
+        
+        // Restore auto agent selection from settings
+        if (autoSettings.agent && agents.includes(autoSettings.agent)) {
+            autoAgentSelect.value = autoSettings.agent;
+        }
     } catch (error) {
         console.error('Error loading agents:', error);
         agentSelect.innerHTML = '<option value="">Error loading agents</option>';
+        autoAgentSelect.innerHTML = '<option value="">Error loading agents</option>';
     }
     
     // Load and display portfolio stats

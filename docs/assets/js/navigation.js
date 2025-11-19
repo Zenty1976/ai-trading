@@ -49,4 +49,39 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+    
+    // Check for Auto mode status and add indicator to AI Recommendation link
+    function updateAutoModeIndicator() {
+        try {
+            const settings = JSON.parse(localStorage.getItem('autoModeSettings') || '{}');
+            const navLink = document.querySelector('a[href="recommendation.html"]');
+            
+            if (navLink) {
+                const existingIndicator = navLink.querySelector('.auto-indicator');
+                if (existingIndicator) {
+                    existingIndicator.remove();
+                }
+                
+                if (settings.enabled) {
+                    const indicator = document.createElement('div');
+                    indicator.className = 'auto-indicator';
+                    indicator.style.cssText = 'font-size: 0.75rem; color: #ff4444; margin-top: 0.25rem; font-weight: 600;';
+                    indicator.textContent = 'Auto enabled';
+                    navLink.appendChild(indicator);
+                }
+            }
+        } catch (error) {
+            console.error('Error updating auto mode indicator:', error);
+        }
+    }
+    
+    // Update indicator on page load
+    updateAutoModeIndicator();
+    
+    // Listen for storage changes (when auto mode is toggled on another tab)
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'autoModeSettings') {
+            updateAutoModeIndicator();
+        }
+    });
 });
