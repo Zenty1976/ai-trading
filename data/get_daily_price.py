@@ -145,7 +145,7 @@ def get_daily_price_yfinance(SYMBOL: str):
         print(f"Error fetching yfinance data for {SYMBOL}: {e}")
         return None
 
-def get_daily_price_alpaca(SYMBOL: str):
+def get_daily_price_alpaca(SYMBOL: str, start_date_str: str = None, end_date_str: str = None):
     try:
         api_key = os.getenv("ALPACA_API_KEY")
         secret_key = os.getenv("ALPACA_SECRET_KEY")
@@ -156,8 +156,12 @@ def get_daily_price_alpaca(SYMBOL: str):
         
         client = StockHistoricalDataClient(api_key, secret_key)
         
-        # Get date range from config
-        init_date_str, end_date_str = get_date_range()
+        # If dates not provided, get from config
+        if start_date_str is None or end_date_str is None:
+            init_date_str, config_end_date_str = get_date_range()
+        else:
+            init_date_str = start_date_str
+            config_end_date_str = end_date_str
         
         # For QQQ (benchmark), use fixed range for Real Trading chart baseline
         if SYMBOL == "QQQ":
@@ -168,8 +172,8 @@ def get_daily_price_alpaca(SYMBOL: str):
         else:
             # Add 1 day to end_date to ensure we get data for the end_date day
             # (since datetime defaults to 00:00:00 and market data is timestamped later in the day)
-            end_date = datetime.strptime(end_date_str, '%Y-%m-%d') + timedelta(days=1)
-            start_date = datetime.strptime(init_date_str, '%Y-%m-%d') - timedelta(days=250)
+            end_date = datetime.strptime(config_end_date_str, '%Y-%m-%d') + timedelta(days=1)
+            start_date = datetime.strptime(init_date_str, '%Y-%m-%d')
         
         request_params = StockBarsRequest(
             symbol_or_symbols=SYMBOL,
@@ -214,6 +218,203 @@ def get_daily_price_alpaca(SYMBOL: str):
     except Exception as e:
         print(f"Error fetching Alpaca data for {SYMBOL}: {e}")
         return None
+
+def check_existing_data(symbol: str) -> dict:
+    """
+    Check what price data already exists for a symbol.
+    
+    Returns:
+        {
+            "has_data": bool,
+            "dates": set of date strings,
+            "latest_date": str or None,
+            "oldest_date": str or None
+        }
+    """
+    from pathlib import Path
+    
+    # Get the data directory path (same directory as this script)
+    data_dir = Path(__file__).resolve().parent
+    filename = data_dir / f'daily_prices_{symbol}.json'
+    
+    if not filename.exists():
+        return {"has_data": False, "dates": set(), "latest_date": None, "oldest_date": None}
+    
+    try:
+        with open(filename, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        
+        time_series = data.get('Time Series (Daily)', {})
+        dates = set(time_series.keys())
+        
+        if not dates:
+            return {"has_data": False, "dates": set(), "latest_date": None, "oldest_date": None}
+        
+        sorted_dates = sorted(dates)
+        return {
+            "has_data": True,
+            "dates": dates,
+            "latest_date": sorted_dates[-1],
+            "oldest_date": sorted_dates[0]
+        }
+    except Exception as e:
+        print(f"Error reading existing data for {symbol}: {e}")
+        return {"has_data": False, "dates": set(), "latest_date": None, "oldest_date": None}
+
+def get_trading_days_between(start_date: str, end_date: str) -> list:
+    """
+    Get all trading days (Monday-Friday) between start and end date.
+    
+    Args:
+        start_date: Date string in YYYY-MM-DD format
+        end_date: Date string in YYYY-MM-DD format
+    
+    Returns:
+        List of date strings in YYYY-MM-DD format
+    """
+    start = datetime.strptime(start_date, '%Y-%m-%d')
+    end = datetime.strptime(end_date, '%Y-%m-%d')
+    
+    trading_days = []
+    current = start
+    
+    while current <= end:
+        # Only include weekdays (Monday=0, Friday=4)
+        if current.weekday() < 5:
+            trading_days.append(current.strftime('%Y-%m-%d'))
+        current += timedelta(days=1)
+    
+    return trading_days
+
+def smart_fetch_stock_prices(symbols: list = None, force_today: bool = True) -> dict:
+    """
+    Smart fetch stock prices - only fetch missing days, always fetch today.
+    
+    Args:
+        symbols: List of symbols to fetch. If None, uses all_nasdaq_100_symbols + QQQ
+        force_today: If True, always fetch/update today's data
+    
+    Returns:
+        {
+            "fetched_symbols": list,
+            "skipped_symbols": list,
+            "dates_fetched": dict,  # {symbol: [dates]}
+            "message": str
+        }
+    """
+    from pathlib import Path
+    
+    if symbols is None:
+        symbols = all_nasdaq_100_symbols + ["QQQ"]
+    
+    provider = get_stock_data_provider()
+    today = datetime.now().strftime('%Y-%m-%d')
+    
+    # Get the data directory path (same directory as this script)
+    data_dir = Path(__file__).resolve().parent
+    
+    # Calculate date range: last 30 days if no data, or fill gaps
+    end_date = today
+    default_start = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
+    
+    fetched_symbols = []
+    skipped_symbols = []
+    dates_fetched = {}
+    
+    print(f"\n🔍 Smart Fetching Stock Prices for {len(symbols)} symbols...")
+    print(f"   Provider: {provider}")
+    print(f"   Today: {today}\n")
+    
+    for symbol in symbols:
+        existing = check_existing_data(symbol)
+        
+        # Determine what to fetch
+        if not existing['has_data']:
+            # No data - fetch last 30 days
+            print(f"📥 {symbol}: No existing data, fetching last 30 days ({default_start} to {today})")
+            start_date = default_start
+            needs_fetch = True
+        else:
+            latest = existing['latest_date']
+            
+            # Check if we need to update today's data
+            if latest == today and not force_today:
+                print(f"✅ {symbol}: Up to date (latest: {latest})")
+                skipped_symbols.append(symbol)
+                needs_fetch = False
+            elif latest == today and force_today:
+                print(f"🔄 {symbol}: Refreshing today's data ({today})")
+                start_date = today
+                needs_fetch = True
+            else:
+                # Calculate missing days
+                start_date = (datetime.strptime(latest, '%Y-%m-%d') + timedelta(days=1)).strftime('%Y-%m-%d')
+                trading_days = get_trading_days_between(start_date, today)
+                missing_days = [d for d in trading_days if d not in existing['dates']]
+                
+                if missing_days:
+                    print(f"📥 {symbol}: Fetching {len(missing_days)} missing days ({start_date} to {today})")
+                    needs_fetch = True
+                else:
+                    print(f"✅ {symbol}: Up to date (latest: {latest})")
+                    skipped_symbols.append(symbol)
+                    needs_fetch = False
+        
+        if needs_fetch:
+            # Fetch data for the calculated date range
+            if provider == 'alpaca':
+                data = get_daily_price_alpaca(symbol, start_date, end_date)
+            elif provider == 'yfinance':
+                data = get_daily_price_yfinance(symbol)
+            elif provider == 'finnhub':
+                data = get_daily_price_finnhub(symbol)
+            else:
+                data = get_daily_price_alphavantage(symbol)
+            
+            if data:
+                # Merge with existing data if we have any
+                if existing['has_data']:
+                    try:
+                        filename = data_dir / f'daily_prices_{symbol}.json'
+                        with open(filename, 'r', encoding='utf-8') as f:
+                            old_data = json.load(f)
+                        
+                        # Merge time series
+                        old_series = old_data.get('Time Series (Daily)', {})
+                        new_series = data.get('Time Series (Daily)', {})
+                        merged_series = {**old_series, **new_series}
+                        
+                        # Update data with merged series
+                        data['Time Series (Daily)'] = merged_series
+                        print(f"   ✅ Merged with existing data (total: {len(merged_series)} days)")
+                    except Exception as e:
+                        print(f"   ⚠️ Could not merge with existing data: {e}")
+                
+                # Save to file
+                filename = data_dir / f'daily_prices_{symbol}.json'
+                with open(filename, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, ensure_ascii=False, indent=4)
+                
+                # Also save QQQ to Adaily_prices_QQQ.json
+                if symbol == "QQQ":
+                    qqq_filename = data_dir / f'Adaily_prices_{symbol}.json'
+                    with open(qqq_filename, 'w', encoding='utf-8') as f:
+                        json.dump(data, f, ensure_ascii=False, indent=4)
+                
+                fetched_symbols.append(symbol)
+                dates_fetched[symbol] = list(data.get('Time Series (Daily)', {}).keys())
+            else:
+                print(f"   ❌ Failed to fetch data for {symbol}")
+    
+    message = f"✅ Fetched {len(fetched_symbols)} symbols, skipped {len(skipped_symbols)} (already up-to-date)"
+    print(f"\n{message}")
+    
+    return {
+        "fetched_symbols": fetched_symbols,
+        "skipped_symbols": skipped_symbols,
+        "dates_fetched": dates_fetched,
+        "message": message
+    }
 
 def get_daily_price(SYMBOL: str):
     provider = get_stock_data_provider()

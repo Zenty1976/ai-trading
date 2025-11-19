@@ -1,53 +1,53 @@
 {
-  "agent_type": "BaseAgent",
-  "stock_data_provider": "alpaca",
-  "date_range": {
-    "init_date": "2025-11-15",
-    "end_date": "2025-11-17"
-  },
-  "models": [
-    {
-      "name": "claude-3.7-sonnet",
-      "basemodel": "anthropic/claude-3.7-sonnet",
-      "signature": "claude-3.7-sonnet",
-      "enabled": false,
-      "openai_base_url": "Optional: YOUR_OPENAI_BASE_URL,you can write them in .env file",
-      "openai_api_key": "Optional: YOUR_OPENAI_API_KEY,you can write them in .env file"
+    "agent_type": "BaseAgent",
+    "stock_data_provider": "alpaca",
+    "date_range": {
+        "init_date": "2025-11-15",
+        "end_date": "2025-11-17"
     },
-    {
-      "name": "deepseek-chat",
-      "basemodel": "deepseek-chat",
-      "signature": "deepseek-chat",
-      "enabled": false,
-      "openai_base_url": "https://api.deepseek.com"
+    "models": [
+        {
+            "name": "claude-3.7-sonnet",
+            "basemodel": "anthropic/claude-3.7-sonnet",
+            "signature": "claude-3.7-sonnet",
+            "enabled": false,
+            "openai_base_url": "Optional: YOUR_OPENAI_BASE_URL,you can write them in .env file",
+            "openai_api_key": "Optional: YOUR_OPENAI_API_KEY,you can write them in .env file"
+        },
+        {
+            "name": "deepseek-chat",
+            "basemodel": "deepseek-chat",
+            "signature": "deepseek-chat",
+            "enabled": false,
+            "openai_base_url": "https://api.deepseek.com"
+        },
+        {
+            "name": "qwen3-max",
+            "basemodel": "qwen/qwen-2.5-72b-instruct",
+            "signature": "qwen3-max",
+            "enabled": false,
+            "openai_base_url": "https://openrouter.ai/api/v1"
+        },
+        {
+            "name": "gemini-2.5-flash",
+            "basemodel": "google/gemini-2.5-flash",
+            "signature": "gemini-2.5-flash",
+            "enabled": false
+        },
+        {
+            "name": "gpt-4o",
+            "basemodel": "gpt-4o",
+            "signature": "gpt-4o",
+            "enabled": true
+        }
+    ],
+    "agent_config": {
+        "max_steps": 30,
+        "max_retries": 3,
+        "base_delay": 1,
+        "initial_cash": 10000
     },
-    {
-      "name": "qwen3-max",
-      "basemodel": "qwen/qwen-2.5-72b-instruct",
-      "signature": "qwen3-max",
-      "enabled": false,
-      "openai_base_url": "https://openrouter.ai/api/v1"
-    },
-    {
-      "name": "gemini-2.5-flash",
-      "basemodel": "google/gemini-2.5-flash",
-      "signature": "gemini-2.5-flash",
-      "enabled": false
-    },
-    {
-      "name": "gpt-4o",
-      "basemodel": "gpt-4o",
-      "signature": "gpt-4o",
-      "enabled": true
+    "log_config": {
+        "log_path": "./data/agent_data"
     }
-  ],
-  "agent_config": {
-    "max_steps": 30,
-    "max_retries": 3,
-    "base_delay": 1,
-    "initial_cash": 10000
-  },
-  "log_config": {
-    "log_path": "./data/agent_data"
-  }
 }

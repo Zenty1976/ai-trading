@@ -463,12 +463,18 @@ def get_latest_available_date(from_date: str = None, max_lookback_days: int = 10
 
 def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = True) -> Dict[str, any]:
     """
-    Fetch the latest available stock prices using Alpaca API.
-    Returns data for the last trading day and optionally today (if available).
+    Smart fetch latest stock prices - only fetches missing days and always fetches today.
+    
+    This function:
+    1. Checks existing price data for each symbol
+    2. Only fetches missing days (gaps between last data and today)
+    3. Always fetches/updates today's data
+    4. If no data exists, fetches last 30 days
+    5. Never refetches data that's already up-to-date
     
     Args:
         symbols: List of stock symbols. If None, uses all_nasdaq_100_symbols
-        include_today: If True, also try to fetch today's data (if market is open or data available)
+        include_today: If True, always fetch/update today's data (default True)
         
     Returns:
         Dictionary with:
@@ -478,10 +484,12 @@ def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = T
             "today": "YYYY-MM-DD",
             "today_data_available": bool,
             "market_open": bool,
-            "message": str
+            "message": str,
+            "fetched_symbols": list,
+            "skipped_symbols": list
         }
     """
-    import subprocess
+    import sys
     import pytz
     
     if symbols is None:
@@ -503,24 +511,28 @@ def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = T
         "today": today_str,
         "today_data_available": False,
         "market_open": market_is_open,
-        "message": ""
+        "message": "",
+        "fetched_symbols": [],
+        "skipped_symbols": []
     }
     
-    # Update data/get_daily_price.py to fetch latest prices
-    # We'll call the script to update data
+    # Use smart fetching from get_daily_price module
     try:
         base_dir = Path(__file__).resolve().parents[1]
-        script_path = base_dir / "data" / "get_daily_price.py"
+        data_dir = base_dir / "data"
         
-        # Run the data fetch script
-        print(f"📊 Fetching latest stock prices...")
-        subprocess.run(
-            ["python3", str(script_path)],
-            cwd=str(base_dir / "data"),
-            check=True,
-            capture_output=True,
-            timeout=300  # 5 minutes timeout
-        )
+        # Add data directory to path so we can import the module
+        sys.path.insert(0, str(data_dir))
+        
+        # Import and call smart_fetch_stock_prices
+        from get_daily_price import smart_fetch_stock_prices
+        
+        # Smart fetch - only fetches missing days and today
+        fetch_result = smart_fetch_stock_prices(symbols=symbols, force_today=include_today)
+        
+        result["fetched_symbols"] = fetch_result.get("fetched_symbols", [])
+        result["skipped_symbols"] = fetch_result.get("skipped_symbols", [])
+        result["message"] = fetch_result.get("message", "Data fetched successfully")
         
         # Check if data was successfully fetched by looking at merged.jsonl
         merged_file = base_dir / "data" / "merged.jsonl"
@@ -529,25 +541,18 @@ def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = T
             last_day_prices = get_open_prices(last_trading, symbols[:5])  # Test with first 5 symbols
             if any(price is not None for price in last_day_prices.values()):
                 result["last_trading_day_data_available"] = True
-                result["message"] += f"✅ Data for {last_trading} available. "
             
             # Try to get today's prices if different from last trading day
             if today_str != last_trading and include_today:
                 today_prices = get_open_prices(today_str, symbols[:5])
                 if any(price is not None for price in today_prices.values()):
                     result["today_data_available"] = True
-                    result["message"] += f"✅ Data for {today_str} available. "
-                else:
-                    result["message"] += f"⏳ Data for {today_str} not yet available. "
-            
-        result["message"] = result["message"].strip() or "Data fetched successfully"
         
-    except subprocess.TimeoutExpired:
-        result["message"] = "⚠️ Timeout fetching data (took > 5 minutes)"
-    except subprocess.CalledProcessError as e:
-        result["message"] = f"⚠️ Error fetching data: {e.stderr.decode() if e.stderr else str(e)}"
     except Exception as e:
-        result["message"] = f"⚠️ Unexpected error: {str(e)}"
+        result["message"] = f"⚠️ Error during smart fetch: {str(e)}"
+        print(f"Error during smart fetch: {e}")
+        import traceback
+        traceback.print_exc()
     
     return result
 
