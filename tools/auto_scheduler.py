@@ -371,9 +371,8 @@ class AutoScheduler:
                 print(f"   ⚠️ Warning: Could not merge data - {str(e)}")
             
             # Step 3: Get price data
-            latest_date = get_latest_available_date(from_date=None, max_lookback_days=1)
-            if not latest_date:
-                raise Exception("No price data available")
+            # Use the date we already calculated above (2025-11-18 when market is closed)
+            latest_date = date  # Already set to get_latest_available_date(today_str) above
             
             prices = get_open_prices(latest_date, all_nasdaq_100_symbols)
             if not prices:

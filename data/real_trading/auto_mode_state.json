@@ -1,16 +1,16 @@
 {
-  "enabled": false,
+  "enabled": true,
   "agent": "gpt-4o",
   "frequency": "1min",
   "time": "16:00",
-  "next_execution": "2025-11-19T13:03:00+01:00",
-  "last_execution": "2025-11-19T13:02:00.693132+01:00",
+  "next_execution": "2025-11-19T13:06:00+01:00",
+  "last_execution": "2025-11-19T13:06:02.339812+01:00",
   "last_result": {
     "success": false,
     "error": "No price data available",
-    "timestamp": "2025-11-19T13:02:12.512086+01:00"
+    "timestamp": "2025-11-19T13:05:12.337637+01:00"
   },
-  "is_running": false,
+  "is_running": true,
   "override_market_check": true,
   "execution_progress": {
     "steps": [
