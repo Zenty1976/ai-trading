@@ -1182,9 +1182,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         const stats = document.createElement('div');
         stats.style.cssText = 'display: flex; gap: 1rem; font-size: 0.9rem;';
         stats.innerHTML = `
-            <span style="color: var(--success-color);">Buy: ${entry.buy_count || 0}</span>
-            <span style="color: var(--accent-cyan);">Hold: ${entry.hold_count || 0}</span>
-            <span style="color: var(--error-color);">Sell: ${entry.sell_count || 0}</span>
+            <span style="color: #4caf50;">Buy: ${entry.buy_count || 0}</span>
+            <span style="color: #ffffff;">Hold: ${entry.hold_count || 0}</span>
+            <span style="color: #ff4444;">Sell: ${entry.sell_count || 0}</span>
         `;
         
         const typeBadge = document.createElement('span');
