@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // Check for Auto mode status and add indicator to AI Recommendation link
+    // Check for Auto mode status and add indicator to AI Trading link
     function updateAutoModeIndicator() {
         try {
             const settings = JSON.parse(localStorage.getItem('autoModeSettings') || '{}');
@@ -65,9 +65,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Reset link text to default
                 const linkTextNode = Array.from(navLink.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
                 if (linkTextNode) {
-                    linkTextNode.textContent = 'AI Recommendation';
+                    linkTextNode.textContent = 'AI Trading';
                 } else {
-                    navLink.textContent = 'AI Recommendation';
+                    navLink.textContent = 'AI Trading';
                 }
                 
                 if (settings.enabled) {

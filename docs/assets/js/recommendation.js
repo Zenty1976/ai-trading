@@ -76,9 +76,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Reset link text to default
             const linkTextNode = Array.from(navLink.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
             if (linkTextNode) {
-                linkTextNode.textContent = 'AI Recommendation';
+                linkTextNode.textContent = 'AI Trading';
             } else {
-                navLink.textContent = 'AI Recommendation';
+                navLink.textContent = 'AI Trading';
             }
             
             if (isEnabled) {
@@ -1266,7 +1266,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     
     // ============================================
-    // AI Recommendation History
+    // AI Trading History
     // ============================================
     
     async function loadRecommendationHistory() {
