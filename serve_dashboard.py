@@ -796,6 +796,32 @@ Return a JSON object with this structure:
                         reasoning_summary=recommendation[:500]  # Save first 500 chars as summary
                     )
                 
+                # Save to AI recommendation history
+                history_entry = {
+                    "timestamp": dt.now(eastern).isoformat(),
+                    "type": "Manual",  # Manual request from user (vs Auto in the future)
+                    "agent": agent,
+                    "date": date,
+                    "request": request_message,
+                    "response": recommendation,
+                    "structured_data": recommendation_json
+                }
+                
+                # Count buy/hold/sell recommendations
+                buy_count = sum(1 for r in recommendation_json.get('recommendations', []) if r.get('action', '').upper() == 'BUY')
+                sell_count = sum(1 for r in recommendation_json.get('recommendations', []) if r.get('action', '').upper() == 'SELL')
+                hold_count = sum(1 for r in recommendation_json.get('recommendations', []) if r.get('action', '').upper() == 'HOLD')
+                
+                history_entry['buy_count'] = buy_count
+                history_entry['sell_count'] = sell_count
+                history_entry['hold_count'] = hold_count
+                
+                # Save to history file (JSONL format)
+                history_file = Path("data/real_trading/ai_recommendation_history.jsonl")
+                history_file.parent.mkdir(parents=True, exist_ok=True)
+                with open(history_file, 'a') as f:
+                    f.write(json.dumps(history_entry) + '\n')
+                
                 print(f"✅ Generated recommendation for {agent}")
                 
                 self.send_response(200)
