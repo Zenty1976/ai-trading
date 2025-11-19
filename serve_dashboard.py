@@ -727,7 +727,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 # Format reasoning context (Real Trading decisions only)
                 reasoning_context = "\n".join([
-                    f"Date {r['date']}: {r.get('reasoning_summary', 'No reasoning available')}"
+                    f"{r.get('created_at', r['date'])}: {r.get('reasoning_summary', 'No reasoning available')}"
                     for r in reasoning_data[-10:]
                 ]) if reasoning_data else "No previous real trading decisions yet."
                 

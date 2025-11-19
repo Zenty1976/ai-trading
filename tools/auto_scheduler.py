@@ -410,7 +410,7 @@ class AutoScheduler:
             real_trading_history = get_real_trading_reasoning(agent.lower().replace(' ', '-'))
             reasoning_data = [r for r in real_trading_history if r['date'] < date]
             reasoning_context = "\n".join([
-                f"Date {r['date']}: {r.get('reasoning_summary', 'No reasoning available')}"
+                f"{r.get('created_at', r['date'])}: {r.get('reasoning_summary', 'No reasoning available')}"
                 for r in reasoning_data[-10:]
             ]) if reasoning_data else "No previous real trading decisions yet."
             
