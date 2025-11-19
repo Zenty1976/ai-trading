@@ -221,11 +221,29 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (status.last_result) {
                     autoLastResult.style.display = 'block';
                     const result = status.last_result;
+                    
+                    // Format timestamp in Danish time
+                    let timestampStr = '';
+                    if (result.timestamp) {
+                        const timestamp = new Date(result.timestamp);
+                        timestampStr = timestamp.toLocaleString('da-DK', {
+                            timeZone: 'Europe/Copenhagen',
+                            hour12: false,
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                        });
+                        timestampStr = ` (${timestampStr})`;
+                    }
+                    
                     if (result.success) {
-                        lastResultText.innerHTML = `✅ ${result.message || `${result.buy_count} BUY, ${result.hold_count} HOLD, ${result.sell_count} SELL`}`;
+                        lastResultText.innerHTML = `✅ ${result.message || `${result.buy_count} BUY, ${result.hold_count} HOLD, ${result.sell_count} SELL`}${timestampStr}`;
                         lastResultText.style.color = 'var(--success-color)';
                     } else {
-                        lastResultText.innerHTML = `❌ Error: ${result.error || 'Unknown error'}`;
+                        lastResultText.innerHTML = `❌ Error: ${result.error || 'Unknown error'}${timestampStr}`;
                         lastResultText.style.color = 'var(--error-color)';
                     }
                 } else {
