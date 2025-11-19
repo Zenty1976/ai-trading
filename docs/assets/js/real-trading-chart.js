@@ -415,8 +415,8 @@ function createChart(portfolioData, qqqData) {
         datasets.push({
             label: 'QQQ (Market Benchmark)',
             data: qqqData.history.map(h => ({ x: h.date, y: h.value })),
-            borderColor: '#888888',
-            backgroundColor: 'rgba(136, 136, 136, 0.05)',
+            borderColor: '#ff9500',
+            backgroundColor: 'rgba(255, 149, 0, 0.05)',
             borderWidth: 2,
             pointRadius: 0,
             pointHoverRadius: 6,
