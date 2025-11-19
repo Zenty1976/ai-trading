@@ -1,4 +1,42 @@
 document.addEventListener('DOMContentLoaded', async function() {
+    // Tab switching logic
+    const tabManual = document.getElementById('tabManual');
+    const tabAuto = document.getElementById('tabAuto');
+    const manualTabContent = document.getElementById('manualTabContent');
+    const autoTabContent = document.getElementById('autoTabContent');
+    
+    function switchToTab(tab) {
+        if (tab === 'manual') {
+            // Show manual tab
+            manualTabContent.style.display = 'block';
+            autoTabContent.style.display = 'none';
+            // Update tab styles
+            tabManual.style.borderBottomColor = 'var(--accent-cyan)';
+            tabManual.style.color = 'var(--accent-cyan)';
+            tabManual.style.fontWeight = '600';
+            tabAuto.style.borderBottomColor = 'transparent';
+            tabAuto.style.color = 'var(--text-secondary)';
+            tabAuto.style.fontWeight = '400';
+        } else {
+            // Show auto tab
+            manualTabContent.style.display = 'none';
+            autoTabContent.style.display = 'block';
+            // Update tab styles
+            tabAuto.style.borderBottomColor = 'var(--accent-cyan)';
+            tabAuto.style.color = 'var(--accent-cyan)';
+            tabAuto.style.fontWeight = '600';
+            tabManual.style.borderBottomColor = 'transparent';
+            tabManual.style.color = 'var(--text-secondary)';
+            tabManual.style.fontWeight = '400';
+        }
+    }
+    
+    tabManual.addEventListener('click', () => switchToTab('manual'));
+    tabAuto.addEventListener('click', () => switchToTab('auto'));
+    
+    // Initialize to Auto tab (default)
+    switchToTab('auto');
+    
     const agentSelect = document.getElementById('agentSelect');
     const dateSelect = document.getElementById('dateSelect');
     const getRecommendationBtn = document.getElementById('getRecommendationBtn');
@@ -1163,15 +1201,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             header.style.background = 'rgba(0, 0, 0, 0.1)';
         });
         
-        // Left side: Date & Time
+        // Left side: Date & Time & Agent on same line
         const leftSide = document.createElement('div');
         leftSide.innerHTML = `
             <div style="display: flex; align-items: center; gap: 0.75rem;">
                 <span id="expandIcon${index}" style="color: var(--text-secondary); font-size: 0.9rem;">▶</span>
-                <div>
-                    <div style="color: var(--text-primary); font-weight: 600;">${dateStr} ${timeStr}</div>
-                    <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">${entry.agent}</div>
-                </div>
+                <div style="color: var(--text-primary); font-weight: 600;">${dateStr} ${timeStr}</div>
+                <div style="color: var(--accent-cyan); font-size: 0.85rem;">${entry.agent}</div>
             </div>
         `;
         
