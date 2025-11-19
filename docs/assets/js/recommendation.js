@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             autoToggleBtn.style.color = '#ffffff';
             autoToggleBtn.style.borderColor = '#4caf50';
             autoToggleBtn.style.boxShadow = '0 0 20px rgba(76, 175, 80, 0.5)';
-            autoToggleText.textContent = '✓ Auto Mode Active';
+            autoToggleText.textContent = 'Auto Mode Active';
         } else {
             autoToggleBtn.style.background = 'var(--bg-secondary)';
             autoToggleBtn.style.color = 'var(--text-secondary)';

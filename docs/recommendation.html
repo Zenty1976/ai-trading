@@ -206,27 +206,31 @@
                         <!-- Configuration Section -->
                         <h3 style="color: var(--text-primary); margin-bottom: 1.5rem; font-size: 1.1rem;">Configuration</h3>
                         
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 800px;">
-                            <div class="form-group">
+                        <div style="max-width: 800px;">
+                            <!-- Agent - Full Width -->
+                            <div class="form-group" style="margin-bottom: 1.5rem;">
                                 <label for="autoAgentSelect" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600; font-size: 0.9rem;">Agent</label>
                                 <select id="autoAgentSelect" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.95rem;">
                                     <option value="">Loading agents...</option>
                                 </select>
                             </div>
                             
-                            <div class="form-group">
-                                <label for="autoFrequency" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600; font-size: 0.9rem;">Frequency</label>
-                                <select id="autoFrequency" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.95rem;">
-                                    <option value="daily">Daily</option>
-                                    <option value="hourly">Hourly</option>
-                                    <option value="15min">Every 15 minutes</option>
-                                    <option value="1min">Every minute</option>
-                                </select>
-                            </div>
-                            
-                            <div id="autoTimeContainer" class="form-group" style="display: block;">
-                                <label for="autoTime" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600; font-size: 0.9rem;">Daily Time (Danish)</label>
-                                <input type="time" id="autoTime" value="16:00" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.95rem;">
+                            <!-- Frequency and Time - Same Line -->
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                                <div class="form-group">
+                                    <label for="autoFrequency" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600; font-size: 0.9rem;">Frequency</label>
+                                    <select id="autoFrequency" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.95rem;">
+                                        <option value="daily">Daily</option>
+                                        <option value="hourly">Hourly</option>
+                                        <option value="15min">Every 15 minutes</option>
+                                        <option value="1min">Every minute</option>
+                                    </select>
+                                </div>
+                                
+                                <div id="autoTimeContainer" class="form-group" style="display: block;">
+                                    <label for="autoTime" style="display: block; margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600; font-size: 0.9rem;">Daily Time (Danish)</label>
+                                    <input type="time" id="autoTime" value="16:00" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.95rem;">
+                                </div>
                             </div>
                         </div>
                         
@@ -336,6 +340,6 @@
     <script src="assets/js/training-status.js"></script>
     <script src="assets/js/account-type-badge.js"></script>
     <script src="assets/js/market-hours.js?v=7"></script>
-    <script src="assets/js/recommendation.js?v=17"></script>
+    <script src="assets/js/recommendation.js?v=18"></script>
 </body>
 </html>
