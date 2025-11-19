@@ -191,7 +191,15 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (status.enabled) {
                 countdownDisplay.style.display = 'block';
                 countdownTime.textContent = status.countdown_text || '--';
-                nextExecTime.textContent = status.next_execution ? new Date(status.next_execution).toLocaleString('da-DK') : '--';
+                nextExecTime.textContent = status.next_execution ? new Date(status.next_execution).toLocaleString('da-DK', {
+                    timeZone: 'Europe/Copenhagen',
+                    hour12: false,
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }) : '--';
                 
                 // Update progress tracker when running
                 if (status.is_running && status.execution_progress) {
@@ -591,7 +599,12 @@ document.addEventListener('DOMContentLoaded', async function() {
             recommendationEmpty.style.display = 'none';
             recommendationResult.style.display = 'block';
             resultAgent.textContent = agent;
-            resultDate.textContent = new Date(date).toLocaleDateString('en-US');
+            resultDate.textContent = new Date(date).toLocaleDateString('da-DK', {
+                timeZone: 'Europe/Copenhagen',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
             recommendationText.textContent = data.recommendation;
             
             // Display the request message (prompt) in debug section
@@ -1530,10 +1543,20 @@ document.addEventListener('DOMContentLoaded', async function() {
             overflow: hidden;
         `;
         
-        // Parse timestamp
+        // Parse timestamp - use Danish timezone and 24-hour format
         const timestamp = new Date(entry.timestamp);
-        const dateStr = timestamp.toLocaleDateString('en-US');
-        const timeStr = timestamp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = timestamp.toLocaleDateString('da-DK', { 
+            timeZone: 'Europe/Copenhagen',
+            day: '2-digit',
+            month: '2-digit', 
+            year: 'numeric'
+        });
+        const timeStr = timestamp.toLocaleTimeString('da-DK', { 
+            timeZone: 'Europe/Copenhagen',
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: false
+        });
         
         // Create header (always visible, clickable)
         const header = document.createElement('div');
