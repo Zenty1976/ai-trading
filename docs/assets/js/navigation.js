@@ -62,11 +62,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     existingIndicator.remove();
                 }
                 
+                // Reset link text to default
+                const linkTextNode = Array.from(navLink.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
+                if (linkTextNode) {
+                    linkTextNode.textContent = 'AI Recommendation';
+                } else {
+                    navLink.textContent = 'AI Recommendation';
+                }
+                
                 if (settings.enabled) {
-                    const indicator = document.createElement('div');
+                    const indicator = document.createElement('span');
                     indicator.className = 'auto-indicator';
-                    indicator.style.cssText = 'font-size: 0.75rem; color: #ff4444; margin-top: 0.25rem; font-weight: 600;';
-                    indicator.textContent = 'Auto enabled';
+                    indicator.style.cssText = 'margin-left: 0.5rem; font-size: 0.7rem; color: #ff4444; font-weight: 700; padding: 0.15rem 0.4rem; background: rgba(255, 68, 68, 0.15); border-radius: 4px; vertical-align: middle;';
+                    indicator.textContent = 'AUTO';
                     navLink.appendChild(indicator);
                 }
             }
