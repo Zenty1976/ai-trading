@@ -17,7 +17,7 @@ from datetime import datetime
 # Add project root to path for imports
 sys.path.insert(0, os.getcwd())
 from tools.reasoning_storage import get_all_reasoning_for_agent
-from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_latest_available_date
+from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_latest_available_date, get_ohlcv_last_n_days
 from data.merge_jsonl import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
 from tools.alpaca_sync import alpaca_sync
@@ -728,11 +728,38 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     price_timestamp = f"{actual_date} 16:00 ET"
                     price_date_info = f"(Market prices as of: {price_timestamp})"
                 
-                stock_info = "\n".join([
-                    f"{symbol.replace('_price', '')}: ${price:.2f}"
-                    for symbol, price in list(prices.items())[:20]
-                    if price is not None
-                ])
+                # Get OHLCV data for last 20 days for better market analysis
+                print("📊 Fetching 20-day OHLCV data for market analysis...")
+                ohlcv_data = get_ohlcv_last_n_days(all_nasdaq_100_symbols, n_days=20)
+                
+                # Format market data with current price + 20-day OHLCV history
+                stock_info_lines = []
+                for symbol, price in list(prices.items())[:20]:
+                    if price is None:
+                        continue
+                    
+                    symbol_clean = symbol.replace('_price', '')
+                    
+                    # Get 20-day OHLCV history for this symbol
+                    ohlcv_history = ohlcv_data.get(symbol_clean, [])
+                    
+                    if ohlcv_history:
+                        # Format: Symbol: Current $X.XX | 20-Day History: [Date: O/H/L/C/V, ...]
+                        history_str = " | ".join([
+                            f"{bar['date']}: O${bar['open']:.2f} H${bar['high']:.2f} L${bar['low']:.2f} C${bar['close']:.2f} V{bar['volume']:,}"
+                            for bar in ohlcv_history[-5:]  # Show last 5 days inline for readability
+                        ])
+                        
+                        stock_info_lines.append(
+                            f"{symbol_clean}: Current ${price:.2f}\n"
+                            f"  Last 5 Days: {history_str}\n"
+                            f"  ({len(ohlcv_history)} days of OHLCV data available)"
+                        )
+                    else:
+                        # Fallback if no OHLCV data available
+                        stock_info_lines.append(f"{symbol_clean}: ${price:.2f}")
+                
+                stock_info = "\n".join(stock_info_lines)
                 
                 # Build enhanced position info with purchase details including timestamp
                 position_info_lines = [f"Cash: ${portfolio['cash']:.2f}"]
@@ -751,8 +778,13 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 **Previous Real Trading Decisions:**
 {reasoning_context}
 
-**Current Market Prices (Top 20 NASDAQ-100 stocks):**
+**Current Market Data (Top 20 NASDAQ-100 stocks with 20-Day OHLCV History):**
 {price_date_info}
+Each stock includes:
+- Current price (most recent available)
+- Last 5 days of OHLCV data (Open, High, Low, Close, Volume)
+- 20 days of complete trading history available for trend analysis
+
 {stock_info}
 
 **Your CURRENT Real Trading Portfolio:**
@@ -760,15 +792,24 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 **Available Cash:** ${cash_available:.2f}
 
+**ANALYSIS GUIDELINES:**
+Use the 20-day OHLCV history to identify:
+- Price trends (uptrend, downtrend, sideways)
+- Volatility (high/low range variations)
+- Volume patterns (increasing/decreasing interest)
+- Support and resistance levels
+- Momentum indicators
+
 **CRITICAL RULES:**
 1. Look at your CURRENT Real Trading Portfolio - those are the ONLY stocks you own
 2. You can ONLY recommend SELL or HOLD for stocks in your current portfolio
 3. You can BUY any NASDAQ-100 stock if you have sufficient cash
 4. Recommend 3-5 stocks total
+5. Use the 20-day price history to make informed decisions about trends and momentum
 
 Return a JSON object with this structure:
 {{
-  "market_overview": "Brief 2-3 sentence market analysis",
+  "market_overview": "Brief 2-3 sentence market analysis based on recent trends",
   "recommendations": [
     {{
       "company": "Company Name",
@@ -777,7 +818,7 @@ Return a JSON object with this structure:
       "quantity": 15,
       "price": 229.52,
       "total_cost": 3442.80,
-      "reasoning": "Brief explanation"
+      "reasoning": "Brief explanation including recent price action/trends"
     }}
   ]
 }}"""

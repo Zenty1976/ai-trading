@@ -556,6 +556,84 @@ def fetch_latest_stock_prices(symbols: List[str] = None, include_today: bool = T
     
     return result
 
+def get_ohlcv_last_n_days(symbols: List[str], n_days: int = 20) -> Dict[str, List[Dict[str, any]]]:
+    """
+    Get OHLCV (Open, High, Low, Close, Volume) data for the last N days for given symbols.
+    Uses existing daily_prices_*.json files - does NOT fetch new data.
+    
+    Args:
+        symbols: List of stock symbols to get data for
+        n_days: Number of recent days to include (default 20)
+        
+    Returns:
+        Dictionary mapping symbol to list of OHLCV dictionaries:
+        {
+            "AAPL": [
+                {
+                    "date": "2025-11-19",
+                    "open": 229.52,
+                    "high": 231.45,
+                    "low": 228.10,
+                    "close": 230.25,
+                    "volume": 45123456
+                },
+                ...
+            ],
+            ...
+        }
+    """
+    import json
+    from pathlib import Path
+    
+    base_dir = Path(__file__).resolve().parents[1]
+    data_dir = base_dir / "data"
+    
+    result = {}
+    
+    for symbol in symbols:
+        price_file = data_dir / f"daily_prices_{symbol}.json"
+        
+        if not price_file.exists():
+            result[symbol] = []
+            continue
+        
+        try:
+            with open(price_file, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            
+            time_series = data.get('Time Series (Daily)', {})
+            
+            # Get all dates and sort in descending order (most recent first)
+            all_dates = sorted(time_series.keys(), reverse=True)
+            
+            # Take last n_days
+            recent_dates = all_dates[:n_days]
+            
+            # Build OHLCV list
+            ohlcv_list = []
+            for date in reversed(recent_dates):  # Reverse to get chronological order
+                bar = time_series[date]
+                
+                # Handle both Alpha Vantage format and standard format
+                ohlcv = {
+                    "date": date,
+                    "open": float(bar.get('1. open') or bar.get('open') or bar.get('1. buy price') or 0),
+                    "high": float(bar.get('2. high') or bar.get('high') or 0),
+                    "low": float(bar.get('3. low') or bar.get('low') or 0),
+                    "close": float(bar.get('4. close') or bar.get('close') or bar.get('4. sell price') or 0),
+                    "volume": int(float(bar.get('5. volume') or bar.get('volume') or 0))
+                }
+                
+                ohlcv_list.append(ohlcv)
+            
+            result[symbol] = ohlcv_list
+            
+        except Exception as e:
+            print(f"Error reading OHLCV data for {symbol}: {e}")
+            result[symbol] = []
+    
+    return result
+
 if __name__ == "__main__":
     today_date = get_config_value("TODAY_DATE")
     signature = get_config_value("SIGNATURE")
