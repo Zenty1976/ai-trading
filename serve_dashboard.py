@@ -744,20 +744,26 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     ohlcv_history = ohlcv_data.get(symbol_clean, [])
                     
                     if ohlcv_history:
-                        # Format: Symbol: Current $X.XX | 20-Day History: [Date: O/H/L/C/V, ...]
-                        history_str = " | ".join([
-                            f"{bar['date']}: O${bar['open']:.2f} H${bar['high']:.2f} L${bar['low']:.2f} C${bar['close']:.2f} V{bar['volume']:,}"
-                            for bar in ohlcv_history[-5:]  # Show last 5 days inline for readability
-                        ])
+                        # Get today's OHLV data (latest bar)
+                        latest_bar = ohlcv_history[-1]
+                        today_ohlv = f"Open: ${latest_bar['open']:.2f} | High: ${latest_bar['high']:.2f} | Low: ${latest_bar['low']:.2f} | Volume: {latest_bar['volume']:,}"
+                        
+                        # Format all 20 days of OHLCV history
+                        history_lines = [
+                            f"    {bar['date']}: Open ${bar['open']:.2f} | High ${bar['high']:.2f} | Low ${bar['low']:.2f} | Close ${bar['close']:.2f} | Volume {bar['volume']:,}"
+                            for bar in ohlcv_history
+                        ]
+                        history_str = "\n".join(history_lines)
                         
                         stock_info_lines.append(
-                            f"{symbol_clean}: Current ${price:.2f}\n"
-                            f"  Last 5 Days: {history_str}\n"
-                            f"  ({len(ohlcv_history)} days of OHLCV data available)"
+                            f"{symbol_clean}:\n"
+                            f"  Current Price: ${price:.2f}\n"
+                            f"  Today's Data: {today_ohlv}\n"
+                            f"  20-Day OHLCV History:\n{history_str}"
                         )
                     else:
                         # Fallback if no OHLCV data available
-                        stock_info_lines.append(f"{symbol_clean}: ${price:.2f}")
+                        stock_info_lines.append(f"{symbol_clean}: Current ${price:.2f}")
                 
                 stock_info = "\n".join(stock_info_lines)
                 
@@ -781,9 +787,9 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 **Current Market Data (Top 20 NASDAQ-100 stocks with 20-Day OHLCV History):**
 {price_date_info}
 Each stock includes:
-- Current price (most recent available)
-- Last 5 days of OHLCV data (Open, High, Low, Close, Volume)
-- 20 days of complete trading history available for trend analysis
+- Current Price: Most recent closing price
+- Today's Data: Open, High, Low, Volume for latest trading day
+- 20-Day OHLCV History: Complete daily data (Open, High, Low, Close, Volume) for past 20 trading days
 
 {stock_info}
 
