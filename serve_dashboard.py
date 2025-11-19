@@ -725,11 +725,16 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 import openai
                 openai_client = openai.OpenAI()
                 
-                # Format reasoning context (Real Trading decisions only)
-                reasoning_context = "\n".join([
-                    f"{r.get('created_at', r['date'])}: {r.get('reasoning_summary', 'No reasoning available')}"
-                    for r in reasoning_data[-10:]
-                ]) if reasoning_data else "No previous real trading decisions yet."
+                # Format reasoning context (Real Trading decisions only) - compact summary
+                if reasoning_data:
+                    summary_lines = []
+                    for r in reasoning_data[-5:]:  # Last 5 days only
+                        timestamp = r.get('created_at', r['date'])
+                        summary = r.get('reasoning_summary', 'No reasoning available')
+                        summary_lines.append(f"• {timestamp}: {summary}")
+                    reasoning_context = "\n".join(summary_lines)
+                else:
+                    reasoning_context = "No previous real trading decisions yet."
                 
                 # ============================================
                 # Helper functions for trend indicators
@@ -948,11 +953,13 @@ Return a JSON object with this structure:
                 
                 # Save reasoning for future Real Trading recommendations
                 if recommendation:
+                    # Extract just market_overview for compact summary
+                    market_overview = recommendation_json.get('market_overview', recommendation[:200])
                     save_real_trading_reasoning(
                         agent.lower().replace(' ', '-'),
                         date,
                         recommendation,
-                        reasoning_summary=recommendation[:500]  # Save first 500 chars as summary
+                        reasoning_summary=market_overview  # Save only market overview as summary
                     )
                 
                 # Save to AI recommendation history
