@@ -160,6 +160,8 @@ body {
     list-style: none;
     gap: 0.75rem;
     justify-content: center;
+    align-items: center;
+    flex: 1;
 }
 
 .nav-section-links.active {
@@ -205,24 +207,10 @@ body {
     box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
 }
 
-/* Settings separator - add space and divider before Settings link */
+/* Settings - push to the right */
 .nav-link[href="settings.html"],
 .nav-link[href="real-trading-settings.html"] {
-    margin-left: 2rem;
-    padding-left: 2rem;
-    position: relative;
-}
-
-.nav-link[href="settings.html"]::before,
-.nav-link[href="real-trading-settings.html"]::before {
-    content: '';
-    position: absolute;
-    left: 0.75rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 24px;
-    background: var(--border-color);
+    margin-left: auto;
 }
 
 /* GitHub Link */
