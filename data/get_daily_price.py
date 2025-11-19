@@ -368,29 +368,29 @@ def smart_fetch_stock_prices(symbols: list = None, force_today: bool = True) -> 
         # Determine what to fetch
         if not existing['has_data']:
             # No data - fetch last 30 days
-            print(f"📥 {symbol}: No existing data, fetching last 30 days ({default_start} to {today})")
+            print(f"📥 {symbol}: No existing data, fetching last 30 days ({default_start} to {end_date})")
             start_date = default_start
             needs_fetch = True
         else:
             latest = existing['latest_date']
             
-            # Check if we need to update today's data
-            if latest == today and not force_today:
+            # Check if we need to update end_date's data
+            if latest == end_date and not force_today:
                 print(f"✅ {symbol}: Up to date (latest: {latest})")
                 skipped_symbols.append(symbol)
                 needs_fetch = False
-            elif latest == today and force_today:
-                print(f"🔄 {symbol}: Refreshing today's data ({today})")
-                start_date = today
+            elif latest == end_date and force_today:
+                print(f"🔄 {symbol}: Refreshing {end_date} data")
+                start_date = end_date
                 needs_fetch = True
             else:
                 # Calculate missing days
                 start_date = (datetime.strptime(latest, '%Y-%m-%d') + timedelta(days=1)).strftime('%Y-%m-%d')
-                trading_days = get_trading_days_between(start_date, today)
+                trading_days = get_trading_days_between(start_date, end_date)
                 missing_days = [d for d in trading_days if d not in existing['dates']]
                 
                 if missing_days:
-                    print(f"📥 {symbol}: Fetching {len(missing_days)} missing days ({start_date} to {today})")
+                    print(f"📥 {symbol}: Fetching {len(missing_days)} missing days ({start_date} to {end_date})")
                     needs_fetch = True
                 else:
                     print(f"✅ {symbol}: Up to date (latest: {latest})")

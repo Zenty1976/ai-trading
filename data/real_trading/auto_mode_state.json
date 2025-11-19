@@ -3,12 +3,12 @@
   "agent": "gpt-4o",
   "frequency": "1min",
   "time": "16:00",
-  "next_execution": "2025-11-19T12:48:00+01:00",
-  "last_execution": "2025-11-19T12:47:07.072823+01:00",
+  "next_execution": "2025-11-19T12:58:00+01:00",
+  "last_execution": "2025-11-19T12:57:00.067255+01:00",
   "last_result": {
     "success": false,
     "error": "No price data available",
-    "timestamp": "2025-11-19T12:47:17.839213+01:00"
+    "timestamp": "2025-11-19T12:57:11.741073+01:00"
   },
   "is_running": false,
   "override_market_check": true,
