@@ -172,6 +172,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
     
+    // Track previous execution state for detecting completion
+    let previouslyRunning = false;
+    
     // Update countdown display
     async function updateCountdown() {
         try {
@@ -197,6 +200,15 @@ document.addEventListener('DOMContentLoaded', async function() {
                     autoProgressTracker.style.display = 'none';
                 }
                 
+                // Detect when execution just finished (was running, now not running)
+                if (previouslyRunning && !status.is_running) {
+                    console.log('Auto execution completed, refreshing history...');
+                    loadRecommendationHistory();
+                }
+                
+                // Update tracking state
+                previouslyRunning = status.is_running;
+                
                 // Show last result if available
                 if (status.last_result) {
                     autoLastResult.style.display = 'block';
@@ -213,6 +225,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 }
             } else {
                 countdownDisplay.style.display = 'none';
+                // Reset tracking when disabled
+                previouslyRunning = false;
             }
         } catch (error) {
             console.error('Error updating countdown:', error);
@@ -303,8 +317,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                         countdownInterval = null;
                     }
                     
-                    // Hide countdown display
+                    // Hide countdown display and last result
                     document.getElementById('autoCountdownDisplay').style.display = 'none';
+                    document.getElementById('autoLastResult').style.display = 'none';
                     
                     // Show status message
                     statusMsg.textContent = '⏸️ Auto mode disabled';
