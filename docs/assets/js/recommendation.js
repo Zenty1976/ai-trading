@@ -1088,4 +1088,232 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         recommendationStatus.style.display = 'block';
     }
+    
+    // ============================================
+    // AI Recommendation History
+    // ============================================
+    
+    async function loadRecommendationHistory() {
+        const historyLoading = document.getElementById('historyLoading');
+        const historyEmpty = document.getElementById('historyEmpty');
+        const historyList = document.getElementById('historyList');
+        
+        try {
+            const response = await fetch('/api/real-trading/ai-recommendation-history');
+            if (!response.ok) {
+                throw new Error('Failed to fetch recommendation history');
+            }
+            
+            const history = await response.json();
+            
+            historyLoading.style.display = 'none';
+            
+            if (!history || history.length === 0) {
+                historyEmpty.style.display = 'block';
+                return;
+            }
+            
+            historyEmpty.style.display = 'none';
+            
+            // Render history entries
+            historyList.innerHTML = '';
+            history.forEach((entry, index) => {
+                const entryElement = createHistoryEntry(entry, index);
+                historyList.appendChild(entryElement);
+            });
+            
+        } catch (error) {
+            console.error('Error loading recommendation history:', error);
+            historyLoading.innerHTML = '<span style="color: var(--error-color);">Failed to load history</span>';
+        }
+    }
+    
+    function createHistoryEntry(entry, index) {
+        const container = document.createElement('div');
+        container.style.cssText = `
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        `;
+        
+        // Parse timestamp
+        const timestamp = new Date(entry.timestamp);
+        const dateStr = timestamp.toLocaleDateString('en-US');
+        const timeStr = timestamp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        
+        // Create header (always visible, clickable)
+        const header = document.createElement('div');
+        header.style.cssText = `
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.1);
+            transition: background 0.2s;
+        `;
+        
+        header.addEventListener('mouseenter', () => {
+            header.style.background = 'rgba(0, 0, 0, 0.3)';
+        });
+        
+        header.addEventListener('mouseleave', () => {
+            header.style.background = 'rgba(0, 0, 0, 0.1)';
+        });
+        
+        // Left side: Date & Time
+        const leftSide = document.createElement('div');
+        leftSide.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span id="expandIcon${index}" style="color: var(--text-secondary); font-size: 0.9rem;">▶</span>
+                <div>
+                    <div style="color: var(--text-primary); font-weight: 600;">${dateStr} ${timeStr}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">${entry.agent}</div>
+                </div>
+            </div>
+        `;
+        
+        // Right side: Stats and Type
+        const rightSide = document.createElement('div');
+        rightSide.style.cssText = 'display: flex; align-items: center; gap: 1.5rem;';
+        
+        const stats = document.createElement('div');
+        stats.style.cssText = 'display: flex; gap: 1rem; font-size: 0.9rem;';
+        stats.innerHTML = `
+            <span style="color: var(--success-color);">📈 Buy: ${entry.buy_count || 0}</span>
+            <span style="color: var(--accent-cyan);">✋ Hold: ${entry.hold_count || 0}</span>
+            <span style="color: var(--error-color);">📉 Sell: ${entry.sell_count || 0}</span>
+        `;
+        
+        const typeBadge = document.createElement('span');
+        typeBadge.style.cssText = `
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            ${entry.type === 'Manual' 
+                ? 'background: rgba(0, 212, 255, 0.2); color: var(--accent-cyan);' 
+                : 'background: rgba(124, 58, 237, 0.2); color: #a78bfa;'}
+        `;
+        typeBadge.textContent = entry.type;
+        
+        rightSide.appendChild(stats);
+        rightSide.appendChild(typeBadge);
+        
+        header.appendChild(leftSide);
+        header.appendChild(rightSide);
+        
+        // Create expandable content
+        const content = document.createElement('div');
+        content.id = `historyContent${index}`;
+        content.style.cssText = 'display: none; padding: 1.5rem; border-top: 1px solid var(--border-color);';
+        
+        // Request section
+        const requestSection = document.createElement('div');
+        requestSection.style.marginBottom = '1.5rem';
+        
+        const requestHeader = document.createElement('div');
+        requestHeader.style.cssText = `
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 0.75rem;
+        `;
+        requestHeader.innerHTML = `
+            <span id="requestIcon${index}" style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">▶</span>
+            <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Request</h4>
+        `;
+        
+        const requestContent = document.createElement('div');
+        requestContent.id = `requestContent${index}`;
+        requestContent.style.cssText = `
+            display: none;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+        `;
+        requestContent.innerHTML = `<pre style="margin: 0; white-space: pre-wrap; font-size: 0.85rem; color: var(--text-secondary); font-family: 'Courier New', monospace;">${entry.request || 'No request data'}</pre>`;
+        
+        requestHeader.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isVisible = requestContent.style.display !== 'none';
+            requestContent.style.display = isVisible ? 'none' : 'block';
+            requestHeader.querySelector(`#requestIcon${index}`).textContent = isVisible ? '▶' : '▼';
+        });
+        
+        requestSection.appendChild(requestHeader);
+        requestSection.appendChild(requestContent);
+        
+        // Recommendation section
+        const recommendationSection = document.createElement('div');
+        
+        const recommendationHeader = document.createElement('div');
+        recommendationHeader.style.cssText = `
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 0.75rem;
+        `;
+        recommendationHeader.innerHTML = `
+            <span id="recommendationIcon${index}" style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">▶</span>
+            <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Recommendation</h4>
+        `;
+        
+        const recommendationContent = document.createElement('div');
+        recommendationContent.id = `recommendationContent${index}`;
+        recommendationContent.style.cssText = `
+            display: none;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            max-height: 500px;
+            overflow-y: auto;
+        `;
+        recommendationContent.innerHTML = `<div style="white-space: pre-wrap; line-height: 1.6; color: var(--text-primary); font-family: 'Courier New', monospace;">${entry.response || 'No recommendation data'}</div>`;
+        
+        recommendationHeader.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isVisible = recommendationContent.style.display !== 'none';
+            recommendationContent.style.display = isVisible ? 'none' : 'block';
+            recommendationHeader.querySelector(`#recommendationIcon${index}`).textContent = isVisible ? '▶' : '▼';
+        });
+        
+        recommendationSection.appendChild(recommendationHeader);
+        recommendationSection.appendChild(recommendationContent);
+        
+        content.appendChild(requestSection);
+        content.appendChild(recommendationSection);
+        
+        // Toggle main expansion
+        header.addEventListener('click', () => {
+            const isVisible = content.style.display !== 'none';
+            content.style.display = isVisible ? 'none' : 'block';
+            header.querySelector(`#expandIcon${index}`).textContent = isVisible ? '▶' : '▼';
+        });
+        
+        container.appendChild(header);
+        container.appendChild(content);
+        
+        return container;
+    }
+    
+    // Load history on page load
+    loadRecommendationHistory();
+    
+    // Reload history after getting new recommendation
+    const originalGetRecommendation = getRecommendationBtn.onclick;
+    getRecommendationBtn.addEventListener('click', async function() {
+        // Wait a bit after recommendation completes to reload history
+        setTimeout(() => {
+            loadRecommendationHistory();
+        }, 1000);
+    });
 });
