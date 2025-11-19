@@ -331,9 +331,16 @@ class AutoScheduler:
             now_danish = datetime.now(danish)
             
             agent = self.state['agent']
-            date = now_danish.strftime("%Y-%m-%d")
             
-            print(f"📅 Auto-execution for {agent} on {date}")
+            # CRITICAL: Use latest available trading day, not today's calendar date
+            # When market is closed, merged.jsonl only has last trading day's data
+            today_str = now_danish.strftime("%Y-%m-%d")
+            date = get_latest_available_date(today_str)
+            
+            if date != today_str:
+                print(f"📅 Auto-execution for {agent} - using last trading day: {date} (today: {today_str})")
+            else:
+                print(f"📅 Auto-execution for {agent} on {date}")
             
             # Step 1: Fetch latest stock prices (including QQQ benchmark)
             print("📈 Fetching latest stock prices...")
