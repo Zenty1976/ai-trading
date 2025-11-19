@@ -440,6 +440,45 @@ class AutoScheduler:
             print("📊 Fetching 20-day OHLCV data...")
             ohlcv_data = get_ohlcv_last_n_days(all_nasdaq_100_symbols, n_days=20)
             
+            # Helper functions for trend indicators
+            def calculate_ma(prices, period):
+                """Calculate Moving Average for given period"""
+                if len(prices) < period:
+                    return None
+                return sum(prices[-period:]) / period
+            
+            def calculate_rsi(prices, period=14):
+                """Calculate Relative Strength Index"""
+                if len(prices) < period + 1:
+                    return None
+                
+                # Calculate price changes
+                deltas = [prices[i] - prices[i-1] for i in range(1, len(prices))]
+                
+                # Separate gains and losses
+                gains = [d if d > 0 else 0 for d in deltas[-period:]]
+                losses = [-d if d < 0 else 0 for d in deltas[-period:]]
+                
+                avg_gain = sum(gains) / period
+                avg_loss = sum(losses) / period
+                
+                if avg_loss == 0:
+                    return 100
+                
+                rs = avg_gain / avg_loss
+                rsi = 100 - (100 / (1 + rs))
+                return rsi
+            
+            def calculate_percent_change(prices, days=5):
+                """Calculate percent change over last N days"""
+                if len(prices) < days + 1:
+                    return None
+                old_price = prices[-days-1]
+                new_price = prices[-1]
+                if old_price == 0:
+                    return None
+                return ((new_price - old_price) / old_price) * 100
+            
             # Format market data
             stock_info_lines = []
             for symbol, price in list(prices.items())[:20]:
@@ -453,6 +492,27 @@ class AutoScheduler:
                     latest_bar = ohlcv_history[-1]
                     today_ohlv = f"Open: ${latest_bar['open']:.2f} | High: ${latest_bar['high']:.2f} | Low: ${latest_bar['low']:.2f} | Volume: {latest_bar['volume']:,}"
                     
+                    # Calculate trend indicators from close prices
+                    close_prices = [bar['close'] for bar in ohlcv_history]
+                    ma5 = calculate_ma(close_prices, 5)
+                    ma20 = calculate_ma(close_prices, 20)
+                    rsi = calculate_rsi(close_prices, 14)
+                    pct_change_5d = calculate_percent_change(close_prices, 5)
+                    
+                    # Format trend indicators line
+                    trend_parts = []
+                    if ma5 is not None:
+                        trend_parts.append(f"MA5=${ma5:.2f}")
+                    if ma20 is not None:
+                        trend_parts.append(f"MA20=${ma20:.2f}")
+                    if rsi is not None:
+                        trend_parts.append(f"RSI={rsi:.1f}")
+                    if pct_change_5d is not None:
+                        sign = "+" if pct_change_5d >= 0 else ""
+                        trend_parts.append(f"{sign}{pct_change_5d:.1f}% last 5 days")
+                    
+                    trend_indicators = ", ".join(trend_parts) if trend_parts else "N/A"
+                    
                     history_lines = [
                         f"    {bar['date']}: Open ${bar['open']:.2f} | High ${bar['high']:.2f} | Low ${bar['low']:.2f} | Close ${bar['close']:.2f} | Volume {bar['volume']:,}"
                         for bar in ohlcv_history
@@ -460,8 +520,8 @@ class AutoScheduler:
                     history_str = "\n".join(history_lines)
                     
                     stock_info_lines.append(
-                        f"{symbol_clean}:\n"
-                        f"  Current Price: ${price:.2f}\n"
+                        f"{symbol_clean}: Current ${price:.2f}\n"
+                        f"  Trend Indicators: {trend_indicators}\n"
                         f"  Today's Data: {today_ohlv}\n"
                         f"  20-Day OHLCV History:\n{history_str}"
                     )
@@ -487,9 +547,10 @@ class AutoScheduler:
 **Previous Real Trading Decisions:**
 {reasoning_context}
 
-**Current Market Data (Top 20 NASDAQ-100 stocks with 20-Day OHLCV History):**
+**Current Market Data (Top 20 NASDAQ-100 stocks with Trend Indicators & 20-Day OHLCV History):**
 Each stock includes:
 - Current Price: Most recent closing price
+- Trend Indicators: MA5 (5-day moving average), MA20 (20-day moving average), RSI (Relative Strength Index), and % change over last 5 days
 - Today's Data: Open, High, Low, Volume for latest trading day
 - 20-Day OHLCV History: Complete daily data (Open, High, Low, Close, Volume) for past 20 trading days
 
@@ -501,12 +562,13 @@ Each stock includes:
 **Available Cash:** ${cash_available:.2f}
 
 **ANALYSIS GUIDELINES:**
-Use the 20-day OHLCV history to identify:
-- Price trends (uptrend, downtrend, sideways)
-- Volatility (high/low range variations)
-- Volume patterns (increasing/decreasing interest)
-- Support and resistance levels
-- Momentum indicators
+Use the trend indicators and 20-day OHLCV history to identify:
+- Price trends: Compare current price to MA5 and MA20 (price above MA = uptrend, below = downtrend)
+- Momentum: RSI above 70 = overbought, below 30 = oversold, 40-60 = neutral
+- Recent performance: % change last 5 days shows short-term momentum
+- Volatility: High/low range variations from OHLCV data
+- Volume patterns: Increasing/decreasing interest
+- Support and resistance levels from price history
 
 **CRITICAL RULES:**
 1. Look at your CURRENT Real Trading Portfolio - those are the ONLY stocks you own
