@@ -68,7 +68,14 @@ class AutoScheduler:
         eastern = pytz.timezone('US/Eastern')
         now = datetime.now(eastern)
         
-        # Start with tomorrow
+        # Check if market opens later today (9:30 AM ET)
+        today_open = now.replace(hour=9, minute=30, second=0, microsecond=0)
+        
+        # If it's before market open today and it's a weekday, return today's open
+        if now < today_open and now.weekday() < 5:
+            return today_open
+        
+        # Otherwise, find next business day's market open
         next_day = now + timedelta(days=1)
         next_day = next_day.replace(hour=9, minute=30, second=0, microsecond=0)
         
