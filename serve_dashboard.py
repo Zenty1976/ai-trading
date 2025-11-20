@@ -938,13 +938,13 @@ Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reason
 - Limit: ≤25% of cash per new buy, keep ≥10% cash.
 
 IMPORTANT: All your outputs must be concise for machine re-use.
-- Limit "market_overview" to 2 sentences (max 50 words).
+- Limit "market_overview" to max 15 words (e.g., "Tech steady, semis up, energy weak").
 - Limit each "reasoning" to 1 sentence (max 20 words).
 - Avoid redundant language. Use numeric indicators where possible.
 
 **Return JSON in this format:**
 {{
-  "market_overview": "Brief 2-3 sentence market analysis based on recent trends",
+  "market_overview": "Provide a compact, data-efficient market overview (max 15 words). Mention only key sectors and direction (e.g., 'Tech steady, semis up, energy weak').",
   "recommendations": [
     {{
       "company": "Company Name",
