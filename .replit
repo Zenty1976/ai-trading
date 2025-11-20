@@ -109,3 +109,7 @@ externalPort = 3000
 [[ports]]
 localPort = 46809
 externalPort = 8099
+
+[deployment]
+deploymentTarget = "vm"
+run = ["python", "serve_dashboard.py"]

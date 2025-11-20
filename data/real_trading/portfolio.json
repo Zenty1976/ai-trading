@@ -1,12 +1,9 @@
 {
-  "cash": 49964.469999999994,
+  "cash": 61911.69,
   "positions": {
     "AAPL": 94,
-    "AZN": 278
+    "ARM": 90
   },
-  "portfolio_value": 99821.03,
-  "equity": 99821.03,
-  "buying_power": 199642.06,
-  "last_sync": "2025-11-20 16:52:18",
-  "last_updated": "2025-11-20 16:52:24"
+  "last_updated": "2025-11-20 17:03:15",
+  "synced_from_alpaca": true
 }
