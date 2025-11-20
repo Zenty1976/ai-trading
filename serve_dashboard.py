@@ -719,8 +719,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 from tools.reasoning_storage import get_real_trading_reasoning, save_real_trading_reasoning
                 real_trading_history = get_real_trading_reasoning(agent.lower().replace(' ', '-'))
                 
-                # Filter to only include dates before current date
-                reasoning_data = [r for r in real_trading_history if r['date'] < date]
+                # Filter to include dates up to and including current date
+                reasoning_data = [r for r in real_trading_history if r['date'] <= date]
                 
                 import openai
                 openai_client = openai.OpenAI()

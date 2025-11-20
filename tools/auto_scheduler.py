@@ -430,7 +430,7 @@ class AutoScheduler:
             
             # Step 5: Get reasoning history
             real_trading_history = get_real_trading_reasoning(agent.lower().replace(' ', '-'))
-            reasoning_data = [r for r in real_trading_history if r['date'] < date]
+            reasoning_data = [r for r in real_trading_history if r['date'] <= date]
             
             # Format reasoning context - compact summary
             if reasoning_data:
