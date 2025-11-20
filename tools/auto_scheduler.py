@@ -746,7 +746,7 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                             is_valid, validation_error = real_trading_ledger.validate_trade(action.lower(), symbol, quantity, price)
                             
                             if is_valid:
-                                # Execute trade
+                                # Execute trade LOCALLY first
                                 trade_result = real_trading_ledger.execute_trade(
                                     action.lower(),
                                     symbol,
@@ -755,6 +755,23 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                                     date,
                                     agent="auto_" + agent.lower().replace(' ', '-')
                                 )
+                                
+                                # Submit order to Alpaca Paper Trading
+                                alpaca_order_success = False
+                                if action == 'BUY':
+                                    alpaca_result = alpaca_sync.submit_buy_order(symbol, quantity, price)
+                                    alpaca_order_success = alpaca_result.get('success', False)
+                                    if alpaca_order_success:
+                                        print(f"   📤 Alpaca BUY order submitted: {symbol} x{quantity}")
+                                    else:
+                                        print(f"   ⚠️  Alpaca BUY order failed: {alpaca_result.get('message', 'Unknown error')}")
+                                elif action == 'SELL':
+                                    alpaca_result = alpaca_sync.submit_sell_order(symbol, quantity, price)
+                                    alpaca_order_success = alpaca_result.get('success', False)
+                                    if alpaca_order_success:
+                                        print(f"   📤 Alpaca SELL order submitted: {symbol} x{quantity}")
+                                    else:
+                                        print(f"   ⚠️  Alpaca SELL order failed: {alpaca_result.get('message', 'Unknown error')}")
                                 
                                 executed_trades += 1
                                 print(f"   ✅ Executed {action}: {quantity} x {symbol} @ ${price:.2f}")
