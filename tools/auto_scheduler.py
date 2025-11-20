@@ -305,9 +305,9 @@ class AutoScheduler:
         self.state['execution_progress'] = {
             "steps": [
                 {"name": "Fetching stock data", "status": "pending"},
+                {"name": "Syncing with Alpaca", "status": "pending"},
                 {"name": "Asking AI agent", "status": "pending"},
-                {"name": "Executing trades", "status": "pending"},
-                {"name": "Syncing with Alpaca", "status": "pending"}
+                {"name": "Executing trades", "status": "pending"}
             ],
             "current_step": -1
         }

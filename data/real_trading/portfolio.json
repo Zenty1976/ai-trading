@@ -1,12 +1,12 @@
 {
-  "cash": 86064.64,
+  "cash": 49964.469999999994,
   "positions": {
-    "ASML": 1,
-    "AZN": 50,
-    "BIIB": 50
+    "AAPL": 94,
+    "AZN": 278
   },
-  "portfolio_value": 99990.61,
-  "equity": 99990.61,
-  "buying_power": 136561.3,
-  "last_sync": "2025-11-20 14:38:23"
+  "portfolio_value": 99821.03,
+  "equity": 99821.03,
+  "buying_power": 199642.06,
+  "last_sync": "2025-11-20 16:52:18",
+  "last_updated": "2025-11-20 16:52:24"
 }
