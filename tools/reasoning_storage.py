@@ -253,6 +253,14 @@ def save_real_trading_reasoning(
         print(f"❌ Invalid agent name for real trading reasoning: {e}")
         return
     
+    # SAFETY CHECK: Prevent Training mode data (2024) from being saved to Real Trading
+    if trade_date and trade_date.startswith('2024'):
+        print(f"🚨 CRITICAL: Attempted to save Training mode data (date={trade_date}) to Real Trading reasoning - BLOCKED!")
+        print(f"   Training data belongs in: data/agent_data/{agent_name}/reasoning/reasoning.jsonl")
+        print(f"   Real Trading data belongs in: data/agent_data/{agent_name}/real_trading_reasoning/reasoning.jsonl")
+        print(f"   These two datasets must NEVER mix!")
+        return
+    
     base_dir = Path(__file__).resolve().parents[1]
     reasoning_dir = base_dir / "data" / "agent_data" / agent_name / "real_trading_reasoning"
     reasoning_file = reasoning_dir / "reasoning.jsonl"
