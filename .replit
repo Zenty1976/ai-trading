@@ -111,4 +111,5 @@ localPort = 46809
 externalPort = 8099
 
 [deployment]
-deploymentTarget = "cloudrun"
+deploymentTarget = "vm"
+run = ["bash", "start_production.sh"]
