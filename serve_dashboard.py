@@ -727,8 +727,9 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 # Format reasoning context (Real Trading decisions only) - compact summary
                 if reasoning_data:
-                    # Get latest market context (most recent market_overview)
-                    latest = reasoning_data[-1]
+                    # Get latest market context based on CREATED_AT (not date field)
+                    # This ensures we always use the most recently generated recommendation
+                    latest = max(reasoning_data, key=lambda x: x.get('created_at', ''))
                     latest_date = latest['date']
                     latest_market_context = latest.get('reasoning_summary', 'No market context available')
                     
