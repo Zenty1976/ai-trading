@@ -385,7 +385,31 @@ class AutoScheduler:
             self.state['execution_progress']['steps'][0]['status'] = 'completed'
             self._update_progress(0)
             
-            # Step 4: Get portfolio and positions
+            # Step 1: Sync with Alpaca FIRST (before AI analysis)
+            print("🔄 Syncing with Alpaca Paper Trading...")
+            self.state['execution_progress']['steps'][1]['status'] = 'in_progress'
+            self._update_progress(1)
+            
+            market_actually_open = self._is_market_open()
+            
+            if market_actually_open:
+                try:
+                    sync_result = alpaca_sync.sync_from_alpaca()
+                    if sync_result.get('success'):
+                        portfolio_value = sync_result['account'].get('portfolio_value', 0)
+                        print(f"   ✅ Alpaca sync completed - Portfolio: ${portfolio_value:,.2f}")
+                    else:
+                        print(f"   ⚠️ Alpaca sync failed: {sync_result.get('error', 'Unknown error')}")
+                except Exception as sync_error:
+                    print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
+            else:
+                print("   ⏸️  Market is closed - Alpaca sync skipped")
+            
+            # Mark step 1 complete
+            self.state['execution_progress']['steps'][1]['status'] = 'completed'
+            self._update_progress(1)
+            
+            # Step 2: Get portfolio and positions (now reflects Alpaca sync)
             real_trading_ledger = RealTradingLedger()
             portfolio = real_trading_ledger.get_portfolio()
             trades = real_trading_ledger.get_trades()
@@ -645,10 +669,10 @@ IMPORTANT: All your outputs must be concise for machine re-use.
   ]
 }}"""
             
-            # Step 8: Call AI
+            # Step 2: Call AI (with fresh Alpaca data)
             print(f"🤖 Calling AI agent: {agent}...")
-            self.state['execution_progress']['steps'][1]['status'] = 'in_progress'
-            self._update_progress(1)
+            self.state['execution_progress']['steps'][2]['status'] = 'in_progress'
+            self._update_progress(2)
             
             openai_client = openai.OpenAI()
             response_text = openai_client.chat.completions.create(
@@ -718,14 +742,14 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             
             print(f"✅ AI recommendation generated: {buy_count} BUY, {hold_count} HOLD, {sell_count} SELL")
             
-            # Mark step 1 complete
-            self.state['execution_progress']['steps'][1]['status'] = 'completed'
-            self._update_progress(1)
-            
-            # Step 9: Execute ALL trades automatically (only if market is open)
-            print("💼 Executing trades...")
-            self.state['execution_progress']['steps'][2]['status'] = 'in_progress'
+            # Mark step 2 complete
+            self.state['execution_progress']['steps'][2]['status'] = 'completed'
             self._update_progress(2)
+            
+            # Step 3: Execute ALL trades automatically (only if market is open)
+            print("💼 Executing trades...")
+            self.state['execution_progress']['steps'][3]['status'] = 'in_progress'
+            self._update_progress(3)
             
             executed_trades = 0
             failed_trades = 0
@@ -787,31 +811,6 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             else:
                 print("   ⏸️  Trade execution disabled - market is closed")
                 print("   💡 AI recommendations generated but not executed (no trades or Alpaca orders)")
-            
-            # Mark step 2 complete
-            self.state['execution_progress']['steps'][2]['status'] = 'completed'
-            self._update_progress(2)
-            
-            # Step 10: Sync with Alpaca (only if market is actually open)
-            print("🔄 Syncing with Alpaca Paper Trading...")
-            self.state['execution_progress']['steps'][3]['status'] = 'in_progress'
-            self._update_progress(3)
-            
-            # Check if market is actually open before syncing
-            market_actually_open = self._is_market_open()
-            
-            if market_actually_open:
-                try:
-                    sync_result = alpaca_sync.sync_from_alpaca()
-                    if sync_result.get('success'):
-                        portfolio_value = sync_result['account'].get('portfolio_value', 0)
-                        print(f"   ✅ Alpaca sync completed - Portfolio: ${portfolio_value:,.2f}")
-                    else:
-                        print(f"   ⚠️ Alpaca sync failed: {sync_result.get('error', 'Unknown error')}")
-                except Exception as sync_error:
-                    print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
-            else:
-                print("   ⏸️  Market is closed - Alpaca sync skipped (no orders will be sent)")
             
             # Mark step 3 complete
             self.state['execution_progress']['steps'][3]['status'] = 'completed'
