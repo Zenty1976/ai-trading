@@ -1,0 +1,12 @@
+{
+  "cash": 34555.16,
+  "positions": {
+    "ASML": 1,
+    "AMD": 100,
+    "AMZN": 100,
+    "AAPL": 50,
+    "AZN": 50
+  },
+  "last_updated": "2025-11-19 14:49:41",
+  "synced_from_alpaca": true
+}

@@ -1,12 +1,10 @@
 {
-  "cash": 34555.16,
+  "cash": 98994.14,
   "positions": {
-    "ASML": 1,
-    "AMD": 100,
-    "AMZN": 100,
-    "AAPL": 50,
-    "AZN": 50
+    "ASML": 1
   },
-  "last_updated": "2025-11-19 14:49:41",
-  "synced_from_alpaca": true
+  "portfolio_value": 100037.13,
+  "equity": 100037.13,
+  "buying_power": 199031.27,
+  "last_sync": "2025-11-20 14:29:51"
 }

@@ -785,8 +785,12 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             
             if market_actually_open:
                 try:
-                    alpaca_sync()
-                    print("   ✅ Alpaca sync completed")
+                    sync_result = alpaca_sync.sync_from_alpaca()
+                    if sync_result.get('success'):
+                        portfolio_value = sync_result['account'].get('portfolio_value', 0)
+                        print(f"   ✅ Alpaca sync completed - Portfolio: ${portfolio_value:,.2f}")
+                    else:
+                        print(f"   ⚠️ Alpaca sync failed: {sync_result.get('error', 'Unknown error')}")
                 except Exception as sync_error:
                     print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
             else:

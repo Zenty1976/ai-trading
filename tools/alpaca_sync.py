@@ -244,10 +244,23 @@ class AlpacaPaperTradingSync:
             portfolio_data = {
                 "cash": account_info["cash"],
                 "positions": positions_dict,
-                "total_value": account_info["portfolio_value"],
-                "starting_capital": 100000.0,
-                "history": []
+                "portfolio_value": account_info["portfolio_value"],
+                "equity": account_info["equity"],
+                "buying_power": account_info["buying_power"],
+                "last_sync": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
+            
+            # Save portfolio data to file
+            from pathlib import Path
+            portfolio_file = Path(__file__).resolve().parents[1] / "data" / "real_trading" / "portfolio.json"
+            portfolio_file.parent.mkdir(parents=True, exist_ok=True)
+            
+            try:
+                with open(portfolio_file, 'w', encoding='utf-8') as f:
+                    json.dump(portfolio_data, f, indent=2)
+                print(f"{self.log_prefix} 💾 Portfolio data saved to portfolio.json")
+            except Exception as save_err:
+                print(f"{self.log_prefix} ⚠️  Failed to save portfolio.json: {save_err}")
             
             print(f"{self.log_prefix} ✅ Sync complete:")
             print(f"{self.log_prefix}    Account: ${account_info['portfolio_value']:.2f} total, ${account_info['cash']:.2f} cash")
