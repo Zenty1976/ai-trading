@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "QQQ",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -3317,6 +3317,13 @@
             "3. low": "591.34",
             "4. close": "596.31",
             "5. volume": "83327279"
+        },
+        "2025-11-19": {
+            "1. open": "597.07",
+            "2. high": "606.16",
+            "3. low": "594.59",
+            "4. close": "599.87",
+            "5. volume": "73111487"
         }
     }
 }

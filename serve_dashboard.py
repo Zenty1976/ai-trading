@@ -875,7 +875,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 cash_available = current_positions.get('CASH', 10000)
                 
                 # Build the actual request message to send to OpenAI
-                request_message = f"""Analyze the market and provide trading recommendations in JSON format.
+                request_message = f"""You are an AI market analyst specializing in short-term NASDAQ-100 trading (1–5 days).
+Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reasoning and confidence.
 
 **Previous Real Trading Decisions:**
 {reasoning_context}
@@ -890,28 +891,15 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 **Available Cash:** ${cash_available:.2f}
 
-**ANALYSIS GUIDELINES:**
-Use the trend indicators and 20-day OHLCV history to identify:
-- Price trends: Compare current price to MA5 and MA20 (price above MA = uptrend, below = downtrend)
-- Momentum: RSI above 70 = overbought, below 30 = oversold, 40-60 = neutral
-- Recent performance: % change last 5 days shows short-term momentum
-- Volatility: High/low range variations from OHLCV data
-- Volume patterns: Increasing/decreasing interest
-- Support and resistance levels from price history
+**Analysis Guidelines:**
+- Compare current price vs MA5/MA20 for trend (up = above MA20, down = below).
+- RSI <30 = oversold (potential rebound), RSI >70 = overbought (potential pullback).
+- Δ5d = short-term momentum (% change last 5 days).
+- Favor setups with increasing volume confirming trend direction.
+- Only SELL or HOLD existing positions.
+- Limit: ≤25% of cash per new buy, keep ≥10% cash.
 
-**DECISION HORIZON:**
-Decisions are for a short-term horizon (1-5 days). Avoid long-term speculation.
-
-**CRITICAL RULES:**
-1. Look at your CURRENT Real Trading Portfolio - those are the ONLY stocks you own
-2. You can ONLY recommend SELL or HOLD for stocks in your current portfolio
-3. You can BUY any NASDAQ-100 stock if you have sufficient cash
-4. Recommend 3-5 stocks total
-5. Use the 20-day price history to make informed decisions about trends and momentum
-6. Never allocate more than 25% of available cash to a single position
-7. Maintain at least 10% cash reserve after all trades
-
-Return a JSON object with this structure:
+**Return JSON in this format:**
 {{
   "market_overview": "Brief 2-3 sentence market analysis based on recent trends",
   "recommendations": [
