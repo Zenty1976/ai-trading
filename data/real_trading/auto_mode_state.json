@@ -3,7 +3,7 @@
   "agent": "gpt-4o",
   "frequency": "1min",
   "time": "16:00",
-  "next_execution": "2025-11-20T15:34:00+01:00",
+  "next_execution": "2025-11-20T15:36:00+01:00",
   "last_execution": "2025-11-20T15:33:08.717916+01:00",
   "last_result": {
     "success": true,
