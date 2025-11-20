@@ -244,8 +244,8 @@ def save_real_trading_reasoning(
     Args:
         agent_name: Name of the agent (e.g., 'gpt-4o')
         trade_date: Trading date (YYYY-MM-DD)
-        recommendation: Full AI recommendation text
-        reasoning_summary: Optional summary (defaults to recommendation)
+        recommendation: Full AI recommendation text (JSON or text)
+        reasoning_summary: Optional market overview summary
     """
     try:
         agent_name = _sanitize_agent_name(agent_name)
@@ -259,10 +259,26 @@ def save_real_trading_reasoning(
     
     reasoning_dir.mkdir(parents=True, exist_ok=True)
     
+    # Try to parse recommendation as JSON to extract stock recommendations
+    stock_recommendations = []
+    try:
+        rec_json = json.loads(recommendation)
+        stock_recs = rec_json.get('recommendations', [])
+        for stock in stock_recs[:5]:  # Save top 5 stock recommendations
+            stock_recommendations.append({
+                'symbol': stock.get('symbol', ''),
+                'action': stock.get('action', ''),
+                'reasoning': stock.get('reasoning', '')
+            })
+    except:
+        # If not JSON, skip stock recommendations
+        pass
+    
     record = {
         'date': trade_date,
         'reasoning_summary': reasoning_summary or recommendation,
         'recommendation': recommendation,
+        'stock_recommendations': stock_recommendations,
         'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     }
     
@@ -341,6 +357,7 @@ def get_real_trading_reasoning(agent_name: str) -> List[Dict]:
                         'date': record.get('date', ''),
                         'reasoning_summary': record.get('reasoning_summary', ''),
                         'recommendation': record.get('recommendation', ''),
+                        'stock_recommendations': record.get('stock_recommendations', []),
                         'created_at': record.get('created_at', '')
                     })
                 except json.JSONDecodeError as e:

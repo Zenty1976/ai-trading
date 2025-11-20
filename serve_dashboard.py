@@ -729,17 +729,30 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if reasoning_data:
                     # Get latest market context (most recent market_overview)
                     latest = reasoning_data[-1]
+                    latest_date = latest['date']
                     latest_market_context = latest.get('reasoning_summary', 'No market context available')
                     
-                    # Build summary of previous decisions (excluding the most recent one)
+                    # Build summary of previous decisions - show stock recommendations
                     previous_summaries = []
                     for r in reasoning_data[-5:-1]:  # Last 4 days (excluding most recent)
-                        date_only = r['date']  # Just the date, no timestamp
-                        summary = r.get('reasoning_summary', 'No reasoning available')
-                        previous_summaries.append(f"• {date_only}: {summary}")
+                        date_only = r['date']
+                        stock_recs = r.get('stock_recommendations', [])
+                        
+                        if stock_recs:
+                            # Show stock recommendations with reasoning
+                            stock_lines = []
+                            for stock in stock_recs[:3]:  # Top 3 stocks
+                                symbol = stock.get('symbol', '?')
+                                action = stock.get('action', '?')
+                                reasoning = stock.get('reasoning', 'No reasoning')
+                                # Shorten reasoning to max 80 chars
+                                reasoning_short = reasoning[:80] + ('...' if len(reasoning) > 80 else '')
+                                stock_lines.append(f"  - {symbol} ({action}): {reasoning_short}")
+                            
+                            previous_summaries.append(f"• {date_only}:\n" + "\n".join(stock_lines))
                     
                     # Build complete context
-                    context_parts = [f"**Market Context:**\n{latest_market_context}"]
+                    context_parts = [f"**Market Context ({latest_date}):**\n{latest_market_context}"]
                     if previous_summaries:
                         context_parts.append(f"\n**Summary of Previous Real Trading Decisions:**\n" + "\n".join(previous_summaries))
                     
@@ -962,10 +975,11 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 if recommendation:
                     # Extract just market_overview for compact summary
                     market_overview = recommendation_json.get('market_overview', recommendation[:200])
+                    # Save JSON (for parsing stock recs) instead of markdown
                     save_real_trading_reasoning(
                         agent.lower().replace(' ', '-'),
                         date,
-                        recommendation,
+                        json.dumps(recommendation_json),  # Save JSON, not markdown
                         reasoning_summary=market_overview  # Save only market overview as summary
                     )
                 
