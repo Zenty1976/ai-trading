@@ -727,17 +727,32 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 # Format reasoning context (Real Trading decisions only) - compact summary
                 if reasoning_data:
-                    # Get latest market context based on CREATED_AT (not date field)
-                    # This ensures we always use the most recently generated recommendation
-                    latest = max(reasoning_data, key=lambda x: x.get('created_at', ''))
-                    latest_date = latest['date']
-                    latest_market_context = latest.get('reasoning_summary', 'No market context available')
+                    # Group by date and get latest entry per date (based on created_at)
+                    from collections import defaultdict
+                    entries_by_date = defaultdict(list)
+                    for entry in reasoning_data:
+                        entries_by_date[entry['date']].append(entry)
+                    
+                    # Get latest entry for each date
+                    latest_per_date = {}
+                    for date_key, entries in entries_by_date.items():
+                        latest_per_date[date_key] = max(entries, key=lambda x: x.get('created_at', ''))
+                    
+                    # Sort dates descending and get last 3 days
+                    sorted_dates = sorted(latest_per_date.keys(), reverse=True)[:3]
+                    
+                    # Build Recent Market Context (last 3 days)
+                    market_context_lines = []
+                    for date_key in reversed(sorted_dates):  # Show oldest to newest
+                        entry = latest_per_date[date_key]
+                        summary = entry.get('reasoning_summary', 'No context')
+                        market_context_lines.append(f"{date_key}: {summary}")
                     
                     # Build summary of previous decisions - show stock recommendations
                     previous_summaries = []
-                    for r in reasoning_data[-5:-1]:  # Last 4 days (excluding most recent)
-                        date_only = r['date']
-                        stock_recs = r.get('stock_recommendations', [])
+                    for date_key in sorted(latest_per_date.keys())[-5:-1]:  # Last 4 days (excluding most recent)
+                        entry = latest_per_date[date_key]
+                        stock_recs = entry.get('stock_recommendations', [])
                         
                         if stock_recs:
                             # Show stock recommendations with reasoning
@@ -750,10 +765,10 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                                 reasoning_short = reasoning[:80] + ('...' if len(reasoning) > 80 else '')
                                 stock_lines.append(f"  - {symbol} ({action}): {reasoning_short}")
                             
-                            previous_summaries.append(f"• {date_only}:\n" + "\n".join(stock_lines))
+                            previous_summaries.append(f"• {date_key}:\n" + "\n".join(stock_lines))
                     
                     # Build complete context
-                    context_parts = [f"**Market Context ({latest_date}):**\n{latest_market_context}"]
+                    context_parts = [f"**Recent Market Context:**\n" + "\n".join(market_context_lines)]
                     if previous_summaries:
                         context_parts.append(f"\n**Summary of Previous Real Trading Decisions:**\n" + "\n".join(previous_summaries))
                     
