@@ -863,13 +863,14 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 
                 stock_info = "\n".join(stock_info_lines)
                 
-                # Build enhanced position info with purchase details including timestamp
+                # Build compact position info
                 position_info_lines = [f"Cash: ${portfolio['cash']:.2f}"]
-                for symbol, details in position_details.items():
-                    timestamp = details.get('purchase_timestamp', details['purchase_date'])
-                    position_info_lines.append(
-                        f"{symbol}: {details['quantity']} shares (bought @ ${details['avg_price']:.2f} at {timestamp} UTC)"
-                    )
+                if position_details:
+                    position_info_lines.append("Holdings:")
+                    for symbol, details in position_details.items():
+                        position_info_lines.append(
+                            f"- {symbol}: {details['quantity']} @ ${details['avg_price']:.2f}"
+                        )
                 position_info = "\n".join(position_info_lines)
                 
                 cash_available = current_positions.get('CASH', 10000)
@@ -886,10 +887,8 @@ Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reason
 
 {stock_info}
 
-**Your CURRENT Real Trading Portfolio:**
+**Current Portfolio:**
 {position_info}
-
-**Available Cash:** ${cash_available:.2f}
 
 **Analysis Guidelines:**
 - Compare current price vs MA5/MA20 for trend (up = above MA20, down = below).
