@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "AVGO",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "335.51",
             "4. close": "340.5",
             "5. volume": "21726806"
+        },
+        "2025-11-19": {
+            "1. open": "340.705",
+            "2. high": "359.69",
+            "3. low": "337.8",
+            "4. close": "354.42",
+            "5. volume": "21851875"
         }
     }
 }

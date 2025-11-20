@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "GOOG",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "279.01",
             "4. close": "284.96",
             "5. volume": "29702228"
+        },
+        "2025-11-19": {
+            "1. open": "287.685",
+            "2. high": "304.25",
+            "3. low": "287.67",
+            "4. close": "292.99",
+            "5. volume": "43123599"
         }
     }
 }

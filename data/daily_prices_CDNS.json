@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CDNS",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "302.14",
             "4. close": "303.21",
             "5. volume": "2026049"
+        },
+        "2025-11-19": {
+            "1. open": "304.21",
+            "2. high": "310.12",
+            "3. low": "302.4301",
+            "4. close": "306.76",
+            "5. volume": "1435035"
         }
     }
 }

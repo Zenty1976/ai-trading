@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CEG",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "333.75",
             "4. close": "339.35",
             "5. volume": "3209878"
+        },
+        "2025-11-19": {
+            "1. open": "344.275",
+            "2. high": "362.715",
+            "3. low": "342.93",
+            "4. close": "357.48",
+            "5. volume": "3337706"
         }
     }
 }

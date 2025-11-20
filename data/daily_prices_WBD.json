@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "WBD",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "22.58",
             "4. close": "23.69",
             "5. volume": "60510126"
+        },
+        "2025-11-19": {
+            "1. open": "23.65",
+            "2. high": "24.01",
+            "3. low": "22.785",
+            "4. close": "23.09",
+            "5. volume": "47882187"
         }
     }
 }

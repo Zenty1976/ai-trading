@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ABNB",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "115.39",
             "4. close": "115.42",
             "5. volume": "5547169"
+        },
+        "2025-11-19": {
+            "1. open": "115.5",
+            "2. high": "115.91",
+            "3. low": "114.075",
+            "4. close": "114.44",
+            "5. volume": "4516081"
         }
     }
 }

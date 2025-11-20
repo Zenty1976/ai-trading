@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "FANG",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "144.44",
             "4. close": "149.58",
             "5. volume": "1853536"
+        },
+        "2025-11-19": {
+            "1. open": "145.7",
+            "2. high": "149.105",
+            "3. low": "144.52",
+            "4. close": "148.69",
+            "5. volume": "1365550"
         }
     }
 }

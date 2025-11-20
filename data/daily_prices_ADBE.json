@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ADBE",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "320.8",
             "4. close": "324.47",
             "5. volume": "3286395"
+        },
+        "2025-11-19": {
+            "1. open": "323.175",
+            "2. high": "323.36",
+            "3. low": "315.175",
+            "4. close": "318.11",
+            "5. volume": "3738436"
         }
     }
 }

@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "GILD",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "123.32",
             "4. close": "127.18",
             "5. volume": "8179017"
+        },
+        "2025-11-19": {
+            "1. open": "127.09",
+            "2. high": "128.1",
+            "3. low": "125.86",
+            "4. close": "128.07",
+            "5. volume": "6881858"
         }
     }
 }

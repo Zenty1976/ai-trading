@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ADI",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "227.72",
             "4. close": "230.13",
             "5. volume": "3953373"
+        },
+        "2025-11-19": {
+            "1. open": "229.54",
+            "2. high": "234.3999",
+            "3. low": "229.325",
+            "4. close": "232.2",
+            "5. volume": "2790492"
         }
     }
 }

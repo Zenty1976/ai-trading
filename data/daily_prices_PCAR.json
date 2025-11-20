@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "PCAR",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "94.0",
             "4. close": "97.0",
             "5. volume": "5004693"
+        },
+        "2025-11-19": {
+            "1. open": "97.03",
+            "2. high": "97.875",
+            "3. low": "96.2",
+            "4. close": "96.49",
+            "5. volume": "2869550"
         }
     }
 }

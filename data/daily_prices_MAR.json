@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MAR",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "281.3",
             "4. close": "282.9",
             "5. volume": "1553459"
+        },
+        "2025-11-19": {
+            "1. open": "282.88",
+            "2. high": "285.4594",
+            "3. low": "281.5267",
+            "4. close": "284.2",
+            "5. volume": "1040779"
         }
     }
 }

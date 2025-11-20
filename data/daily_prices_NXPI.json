@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "NXPI",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "187.74",
             "4. close": "188.59",
             "5. volume": "2777217"
+        },
+        "2025-11-19": {
+            "1. open": "189.44",
+            "2. high": "191.37",
+            "3. low": "188.3601",
+            "4. close": "190.06",
+            "5. volume": "2969245"
         }
     }
 }

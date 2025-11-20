@@ -486,8 +486,33 @@ class AutoScheduler:
                     return None
                 return ((new_price - old_price) / old_price) * 100
             
-            # Format market data
-            stock_info_lines = []
+            def determine_trend(price, ma5, ma20, rsi, delta_5d):
+                """Determine market trend based on multiple indicators"""
+                if price is None or ma5 is None or ma20 is None or rsi is None or delta_5d is None:
+                    return "unknown"
+                
+                if price > ma5 > ma20 and rsi > 60 and delta_5d > 0:
+                    return "uptrend"
+                elif price < ma5 < ma20 and rsi < 40 and delta_5d < 0:
+                    return "downtrend"
+                elif abs(ma5 - ma20) / ma20 < 0.01:
+                    return "sideways"
+                else:
+                    # Nuance classification
+                    if rsi > 70:
+                        return "overbought"
+                    elif rsi < 30:
+                        return "oversold"
+                    elif delta_5d > 2:
+                        return "mild uptrend"
+                    elif delta_5d < -2:
+                        return "mild downtrend"
+                    else:
+                        return "neutral"
+            
+            # Format market data as compact table
+            stock_info_lines = ["Format: SYMBOL | Price | MA5 | MA20 | RSI | Δ5d | Vol(M) | Trend"]
+            
             for symbol, price in list(prices.items())[:20]:
                 if price is None:
                     continue
@@ -496,44 +521,33 @@ class AutoScheduler:
                 ohlcv_history = ohlcv_data.get(symbol_clean, [])
                 
                 if ohlcv_history:
-                    latest_bar = ohlcv_history[-1]
-                    today_ohlv = f"Open: ${latest_bar['open']:.2f} | High: ${latest_bar['high']:.2f} | Low: ${latest_bar['low']:.2f} | Volume: {latest_bar['volume']:,}"
-                    
                     # Calculate trend indicators from close prices
                     close_prices = [bar['close'] for bar in ohlcv_history]
+                    latest_bar = ohlcv_history[-1]
+                    
                     ma5 = calculate_ma(close_prices, 5)
                     ma20 = calculate_ma(close_prices, 20)
                     rsi = calculate_rsi(close_prices, 14)
                     pct_change_5d = calculate_percent_change(close_prices, 5)
                     
-                    # Format trend indicators line
-                    trend_parts = []
-                    if ma5 is not None:
-                        trend_parts.append(f"MA5=${ma5:.2f}")
-                    if ma20 is not None:
-                        trend_parts.append(f"MA20=${ma20:.2f}")
-                    if rsi is not None:
-                        trend_parts.append(f"RSI={rsi:.1f}")
-                    if pct_change_5d is not None:
-                        sign = "+" if pct_change_5d >= 0 else ""
-                        trend_parts.append(f"{sign}{pct_change_5d:.1f}% last 5 days")
+                    # Volume in millions
+                    vol_millions = latest_bar['volume'] / 1_000_000
                     
-                    trend_indicators = ", ".join(trend_parts) if trend_parts else "N/A"
+                    # Determine trend
+                    trend = determine_trend(price, ma5, ma20, rsi, pct_change_5d)
                     
-                    history_lines = [
-                        f"    {bar['date']}: Open ${bar['open']:.2f} | High ${bar['high']:.2f} | Low ${bar['low']:.2f} | Close ${bar['close']:.2f} | Volume {bar['volume']:,}"
-                        for bar in ohlcv_history
-                    ]
-                    history_str = "\n".join(history_lines)
+                    # Format compact line
+                    ma5_str = f"{ma5:.1f}" if ma5 is not None else "N/A"
+                    ma20_str = f"{ma20:.1f}" if ma20 is not None else "N/A"
+                    rsi_str = f"{rsi:.1f}" if rsi is not None else "N/A"
+                    delta_str = f"{pct_change_5d:+.1f}%" if pct_change_5d is not None else "N/A"
                     
                     stock_info_lines.append(
-                        f"{symbol_clean}: Current ${price:.2f}\n"
-                        f"  Trend Indicators: {trend_indicators}\n"
-                        f"  Today's Data: {today_ohlv}\n"
-                        f"  20-Day OHLCV History:\n{history_str}"
+                        f"{symbol_clean} | {price:.2f} | {ma5_str} | {ma20_str} | {rsi_str} | {delta_str} | {vol_millions:.1f} | {trend}"
                     )
                 else:
-                    stock_info_lines.append(f"{symbol_clean}: Current ${price:.2f}")
+                    # Fallback if no OHLCV data available
+                    stock_info_lines.append(f"{symbol_clean} | {price:.2f} | N/A | N/A | N/A | N/A | N/A | unknown")
             
             stock_info = "\n".join(stock_info_lines)
             
@@ -554,12 +568,7 @@ class AutoScheduler:
 **Previous Real Trading Decisions:**
 {reasoning_context}
 
-**Current Market Data (Top 20 NASDAQ-100 stocks with Trend Indicators & 20-Day OHLCV History):**
-Each stock includes:
-- Current Price: Most recent closing price
-- Trend Indicators: MA5 (5-day moving average), MA20 (20-day moving average), RSI (Relative Strength Index), and % change over last 5 days
-- Today's Data: Open, High, Low, Volume for latest trading day
-- 20-Day OHLCV History: Complete daily data (Open, High, Low, Close, Volume) for past 20 trading days
+**Market Snapshot (Top 20 NASDAQ-100 Stocks)**
 
 {stock_info}
 

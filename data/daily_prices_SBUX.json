@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "SBUX",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "82.34",
             "4. close": "83.33",
             "5. volume": "7189392"
+        },
+        "2025-11-19": {
+            "1. open": "83.26",
+            "2. high": "84.39",
+            "3. low": "83.03",
+            "4. close": "83.68",
+            "5. volume": "6195147"
         }
     }
 }

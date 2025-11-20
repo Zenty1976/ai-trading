@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "TEAM",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "145.2",
             "4. close": "148.75",
             "5. volume": "2561485"
+        },
+        "2025-11-19": {
+            "1. open": "148.23",
+            "2. high": "150.1",
+            "3. low": "146.22",
+            "4. close": "146.51",
+            "5. volume": "2065228"
         }
     }
 }

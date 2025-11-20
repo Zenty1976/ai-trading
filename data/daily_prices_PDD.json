@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "PDD",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "118.87",
             "4. close": "119.58",
             "5. volume": "20642314"
+        },
+        "2025-11-19": {
+            "1. open": "119.55",
+            "2. high": "119.69",
+            "3. low": "116.09",
+            "4. close": "118.02",
+            "5. volume": "12380534"
         }
     }
 }

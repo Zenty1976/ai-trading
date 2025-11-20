@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "XEL",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "80.95",
             "4. close": "81.0",
             "5. volume": "3754091"
+        },
+        "2025-11-19": {
+            "1. open": "80.89",
+            "2. high": "81.15",
+            "3. low": "79.48",
+            "4. close": "79.67",
+            "5. volume": "2879576"
         }
     }
 }

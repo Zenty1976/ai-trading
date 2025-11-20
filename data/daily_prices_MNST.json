@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MNST",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "71.71",
             "4. close": "72.9",
             "5. volume": "4469261"
+        },
+        "2025-11-19": {
+            "1. open": "72.55",
+            "2. high": "73.01",
+            "3. low": "72.21",
+            "4. close": "72.3",
+            "5. volume": "5599208"
         }
     }
 }

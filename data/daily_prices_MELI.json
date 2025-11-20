@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MELI",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "2035.61",
             "4. close": "2058.81",
             "5. volume": "380027"
+        },
+        "2025-11-19": {
+            "1. open": "2065.0",
+            "2. high": "2095.67",
+            "3. low": "2054.17",
+            "4. close": "2077.18",
+            "5. volume": "428859"
         }
     }
 }

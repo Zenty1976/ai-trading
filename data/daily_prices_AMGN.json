@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "AMGN",
-        "3. Last Refreshed": "2025-11-19",
+        "3. Last Refreshed": "2025-11-20",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1245,6 +1245,13 @@
             "3. low": "339.3",
             "4. close": "343.99",
             "5. volume": "2966636"
+        },
+        "2025-11-19": {
+            "1. open": "343.47",
+            "2. high": "345.29",
+            "3. low": "340.02",
+            "4. close": "342.4",
+            "5. volume": "2129822"
         }
     }
 }
