@@ -3,18 +3,18 @@
   "agent": "gpt-4o",
   "frequency": "1min",
   "time": "16:00",
-  "next_execution": "2025-11-20T13:29:00+01:00",
-  "last_execution": "2025-11-20T13:28:07.143184+01:00",
+  "next_execution": "2025-11-20T13:39:00+01:00",
+  "last_execution": "2025-11-20T13:38:08.924526+01:00",
   "last_result": {
     "success": true,
-    "timestamp": "2025-11-20T13:28:07.143857+01:00",
+    "timestamp": "2025-11-20T13:38:08.925266+01:00",
     "agent": "gpt-4o",
     "buy_count": 1,
-    "hold_count": 4,
+    "hold_count": 5,
     "sell_count": 0,
     "executed_trades": 0,
     "failed_trades": 0,
-    "message": "Executed 0 trades (1 BUY, 0 SELL, 4 HOLD)"
+    "message": "Executed 0 trades (1 BUY, 0 SELL, 5 HOLD)"
   },
   "is_running": false,
   "override_market_check": true,

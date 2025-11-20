@@ -434,12 +434,23 @@ class AutoScheduler:
             
             # Format reasoning context - compact summary
             if reasoning_data:
-                summary_lines = []
-                for r in reasoning_data[-5:]:  # Last 5 days only
-                    timestamp = r.get('created_at', r['date'])
+                # Get latest market context (most recent market_overview)
+                latest = reasoning_data[-1]
+                latest_market_context = latest.get('reasoning_summary', 'No market context available')
+                
+                # Build summary of previous decisions (excluding the most recent one)
+                previous_summaries = []
+                for r in reasoning_data[-5:-1]:  # Last 4 days (excluding most recent)
+                    date_only = r['date']  # Just the date, no timestamp
                     summary = r.get('reasoning_summary', 'No reasoning available')
-                    summary_lines.append(f"• {timestamp}: {summary}")
-                reasoning_context = "\n".join(summary_lines)
+                    previous_summaries.append(f"• {date_only}: {summary}")
+                
+                # Build complete context
+                context_parts = [f"**Market Context:**\n{latest_market_context}"]
+                if previous_summaries:
+                    context_parts.append(f"\n**Summary of Previous Real Trading Decisions:**\n" + "\n".join(previous_summaries))
+                
+                reasoning_context = "\n".join(context_parts)
             else:
                 reasoning_context = "No previous real trading decisions yet."
             
@@ -567,7 +578,6 @@ class AutoScheduler:
             request_message = f"""You are an AI market analyst specializing in short-term NASDAQ-100 trading (1–5 days).
 Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reasoning and confidence.
 
-**Previous Real Trading Decisions:**
 {reasoning_context}
 
 **Market Snapshot (Top 20 NASDAQ-100 Stocks)**
