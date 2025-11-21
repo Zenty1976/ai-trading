@@ -290,6 +290,17 @@ class RealTradingLedger:
         
         # Atomic updates
         try:
+            # Preserve Alpaca sync data if it exists
+            current_portfolio = self.get_portfolio()
+            if 'portfolio_value' in current_portfolio:
+                portfolio['portfolio_value'] = current_portfolio['portfolio_value']
+            if 'equity' in current_portfolio:
+                portfolio['equity'] = current_portfolio['equity']
+            if 'buying_power' in current_portfolio:
+                portfolio['buying_power'] = current_portfolio['buying_power']
+            if 'last_sync' in current_portfolio:
+                portfolio['last_sync'] = current_portfolio['last_sync']
+            
             self._write_portfolio(portfolio)
             self._append_trade(trade)
             print(f"✅ Executed {action.upper()} {quantity} {symbol} @ ${price:.2f} (Total: ${total_amount:.2f})")
