@@ -500,10 +500,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     
     async function updatePortfolioStats(portfolio) {
         const cash = portfolio.cash || 0;
-        let portfolioValue = cash;
+        let portfolioValue = portfolio.portfolio_value || cash;
         
-        // Calculate holdings value using latest prices
-        if (portfolio.positions && Object.keys(portfolio.positions).length > 0) {
+        // Calculate holdings value using latest prices if not provided
+        if (!portfolio.portfolio_value && portfolio.positions && Object.keys(portfolio.positions).length > 0) {
             for (const [symbol, quantity] of Object.entries(portfolio.positions)) {
                 const price = await getLatestPrice(symbol);
                 if (price) {
@@ -512,8 +512,17 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
         
+        // Format portfolio value with daily change
+        let portfolioText = '$' + portfolioValue.toFixed(2);
+        const pctChange = portfolio.pct_change;
+        if (pctChange !== null && pctChange !== undefined) {
+            const changeColor = pctChange >= 0 ? '#4caf50' : '#ff5252'; // Green or Red
+            const changeSymbol = pctChange >= 0 ? '+' : '';
+            portfolioText += ` <span style="color: ${changeColor}; font-weight: 600;">${changeSymbol}${pctChange.toFixed(2)}%</span>`;
+        }
+        
         document.getElementById('cash-available').textContent = '$' + cash.toFixed(2);
-        document.getElementById('portfolio-value').textContent = '$' + portfolioValue.toFixed(2);
+        document.getElementById('portfolio-value').innerHTML = portfolioText;
     }
     
     async function getLatestPrice(symbol) {

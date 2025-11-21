@@ -113,6 +113,32 @@ class AlpacaPaperTradingSync:
                 "qty": quantity
             }
     
+    def get_yesterday_portfolio_value(self) -> float:
+        """Get yesterday's portfolio value from portfolio_history.jsonl"""
+        try:
+            from pathlib import Path
+            from datetime import datetime, timedelta
+            
+            history_file = Path(__file__).resolve().parents[1] / "data" / "real_trading" / "portfolio_history.jsonl"
+            if not history_file.exists():
+                return None
+            
+            today = datetime.now().strftime('%Y-%m-%d')
+            yesterday = (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d')
+            
+            with open(history_file, 'r', encoding='utf-8') as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    entry = json.loads(line)
+                    if entry.get('date') == yesterday:
+                        return entry.get('portfolio_value')
+            
+            return None
+        except Exception as e:
+            print(f"{self.log_prefix} ⚠️  Could not get yesterday's portfolio value: {e}")
+            return None
+    
     def get_account_info(self) -> dict:
         try:
             account = self.trading_client.get_account()
@@ -241,12 +267,22 @@ class AlpacaPaperTradingSync:
             
             trades.sort(key=lambda x: x["timestamp"])
             
+            # Calculate daily change percentage
+            current_value = account_info["portfolio_value"]
+            yesterday_value = self.get_yesterday_portfolio_value()
+            pct_change = None
+            
+            if yesterday_value and yesterday_value > 0:
+                pct_change = ((current_value - yesterday_value) / yesterday_value) * 100
+            
             portfolio_data = {
                 "cash": account_info["cash"],
                 "positions": positions_dict,
                 "portfolio_value": account_info["portfolio_value"],
                 "equity": account_info["equity"],
                 "buying_power": account_info["buying_power"],
+                "pct_change": pct_change,
+                "yesterday_value": yesterday_value,
                 "last_sync": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
             
