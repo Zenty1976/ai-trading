@@ -219,7 +219,14 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Content-type', 'application/json')
             self.end_headers()
             try:
-                portfolio = real_trading_ledger.get_portfolio()
+                # Read portfolio.json directly - it's synced from Alpaca with correct values
+                portfolio_file = Path("data/real_trading/portfolio.json")
+                if portfolio_file.exists():
+                    with open(portfolio_file, 'r', encoding='utf-8') as f:
+                        portfolio = json.load(f)
+                else:
+                    # Fallback if file doesn't exist
+                    portfolio = real_trading_ledger.get_portfolio()
                 self.wfile.write(json.dumps(portfolio).encode())
             except Exception as e:
                 error_response = {"error": str(e)}
