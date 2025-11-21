@@ -257,23 +257,30 @@ async function loadRealTradingData() {
     const currentCash = portfolio.cash;
     const currentHoldings = portfolio.positions || {};
     
-    // Calculate current holdings value using latest prices
-    let currentHoldingsValue = 0;
-    for (const [symbol, quantity] of Object.entries(currentHoldings)) {
-        const prices = priceCache[symbol];
-        if (prices) {
-            const dates = Object.keys(prices).sort();
-            if (dates.length > 0) {
-                const latestDate = dates[dates.length - 1];
-                const price = prices[latestDate]?.close || prices[latestDate]?.open;
-                if (price) {
-                    currentHoldingsValue += price * quantity;
+    // Use Alpaca synced portfolio_value if available, otherwise calculate
+    let currentValue;
+    if (portfolio.portfolio_value && portfolio.portfolio_value > 0) {
+        // Use Alpaca synced value (most accurate)
+        currentValue = portfolio.portfolio_value;
+    } else {
+        // Calculate current holdings value using latest prices (fallback)
+        let currentHoldingsValue = 0;
+        for (const [symbol, quantity] of Object.entries(currentHoldings)) {
+            const prices = priceCache[symbol];
+            if (prices) {
+                const dates = Object.keys(prices).sort();
+                if (dates.length > 0) {
+                    const latestDate = dates[dates.length - 1];
+                    const price = prices[latestDate]?.close || prices[latestDate]?.open;
+                    if (price) {
+                        currentHoldingsValue += price * quantity;
+                    }
                 }
             }
         }
+        currentValue = currentCash + currentHoldingsValue;
     }
     
-    const currentValue = currentCash + currentHoldingsValue;
     const returnPercent = ((currentValue - startingCapital) / startingCapital) * 100;
     
     return {
