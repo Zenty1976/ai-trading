@@ -227,14 +227,16 @@ class AutoScheduler:
             "market_open": self._is_market_open()
         }
     
-    def enable(self, agent, frequency='daily', time='16:00', override_market_check=False):
+    def enable(self, agent, frequency='daily', time='16:00', override_market_check=False, dry_run=False):
         """Enable auto-mode with specified settings"""
         self.state['enabled'] = True
         self.state['agent'] = agent
         self.state['frequency'] = frequency
         self.state['time'] = time
         self.state['override_market_check'] = override_market_check
-        self.state['next_execution'] = self._calculate_next_execution()
+        self.state['dry_run'] = dry_run
+        # IMPORTANT: Set next_execution to NOW so script runs immediately, then wait for interval
+        self.state['next_execution'] = datetime.now(pytz.timezone('Europe/Copenhagen')).isoformat()
         self._save_state()
         
         # Start scheduler thread if not running

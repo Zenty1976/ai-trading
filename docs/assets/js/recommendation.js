@@ -51,7 +51,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             agent: settings.agent || '',
             frequency: settings.frequency || 'daily',
             time: settings.time || '16:00',
-            override_market_check: settings.override_market_check || false
+            override_market_check: settings.override_market_check || false,
+            dry_run: settings.dry_run || false
         };
     }
     
@@ -115,6 +116,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     const overrideCheckbox = document.getElementById('overrideMarketCheckbox');
     if (overrideCheckbox) {
         overrideCheckbox.checked = autoSettings.override_market_check || false;
+    }
+    const dryRunCheckbox = document.getElementById('dryRunCheckbox');
+    if (dryRunCheckbox) {
+        dryRunCheckbox.checked = autoSettings.dry_run || false;
     }
     updateAutoIndicators(autoSettings.enabled);
     
@@ -280,6 +285,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const time = autoTime.value;
                 const overrideCheckbox = document.getElementById('overrideMarketCheckbox');
                 const override_market_check = overrideCheckbox ? overrideCheckbox.checked : false;
+                const dryRunCheckboxEl = document.getElementById('dryRunCheckbox');
+                const dry_run = dryRunCheckboxEl ? dryRunCheckboxEl.checked : false;
                 
                 if (!agent) {
                     alert('Please select an agent');
@@ -291,7 +298,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 const response = await fetch('/api/auto-mode/enable', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ agent, frequency, time, override_market_check })
+                    body: JSON.stringify({ agent, frequency, time, override_market_check, dry_run })
                 });
                 
                 const result = await response.json();
@@ -302,6 +309,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     autoSettings.frequency = frequency;
                     autoSettings.time = time;
                     autoSettings.override_market_check = override_market_check;
+                    autoSettings.dry_run = dry_run;
                     saveAutoSettings(autoSettings);
                     
                     // Start countdown updates
