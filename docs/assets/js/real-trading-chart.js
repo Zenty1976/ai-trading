@@ -1,4 +1,4 @@
-// Real Trading Performance Chart - Uses ONLY Alpaca data, NO calculations
+// Real Trading Performance Chart - Uses ONLY Alpaca data, with daily history
 let chartInstance = null;
 let isLogScale = false;
 let fullHistory = []; // Store complete daily history
@@ -10,7 +10,7 @@ async function init() {
     showLoading();
 
     try {
-        // Load Real Trading data (ONLY from Alpaca, NO calculations)
+        // Load Real Trading data (with historical daily values from Alpaca)
         const portfolioData = await loadRealTradingData();
         
         // Store full history globally
@@ -45,46 +45,64 @@ async function init() {
     }
 }
 
-// Load Real Trading portfolio - USE ONLY Alpaca values, NO calculations
+// Load Real Trading portfolio - USE ONLY Alpaca values with daily history
 async function loadRealTradingData() {
-    const portfolio = await fetch('/api/real-trading/portfolio').then(r => r.json());
-    const trades = await fetch('/api/real-trading/trades').then(r => r.json());
+    const [portfolio, trades, historyResponse] = await Promise.all([
+        fetch('/api/real-trading/portfolio').then(r => r.json()),
+        fetch('/api/real-trading/trades').then(r => r.json()),
+        fetch('/data/real_trading/portfolio_history.jsonl').then(r => r.ok ? r.text() : '')
+    ]);
     
-    // Get Alpaca values directly - NO calculations
-    const currentCash = portfolio.cash || 0;
-    const currentHoldings = portfolio.positions || {};
-    const currentValue = portfolio.portfolio_value || currentCash; // Use Alpaca's portfolio_value
-    const startingCapital = portfolio.portfolio_value ? 100000 : (currentCash || 100000); // Assume $100k starting (Alpaca Paper Trading default)
-    
-    // Build simple history from today and backwards
-    const history = [];
-    
-    // Add today's data point
-    const today = new Date().toISOString().split('T')[0];
-    history.push({
-        date: today,
-        value: currentValue,
-        cash: currentCash
-    });
-    
-    // If there are trades, add first trade date
-    if (trades && trades.length > 0) {
-        const firstTrade = trades[0];
-        const firstTradeDate = firstTrade.date || firstTrade.timestamp.split(' ')[0];
-        if (firstTradeDate !== today && !history.some(h => h.date === firstTradeDate)) {
-            // Add first trade date (assume portfolio value = starting capital at that point)
-            history.push({
-                date: firstTradeDate,
-                value: startingCapital,
-                cash: startingCapital
-            });
+    // Parse portfolio history (one entry per day)
+    const historyEntries = [];
+    if (historyResponse) {
+        const lines = historyResponse.trim().split('\n').filter(l => l);
+        for (const line of lines) {
+            try {
+                const entry = JSON.parse(line);
+                historyEntries.push(entry);
+            } catch (e) {
+                console.warn('Failed to parse history entry:', e);
+            }
         }
     }
     
-    // Sort by date
-    history.sort((a, b) => new Date(a.date) - new Date(b.date));
+    // Sort history by date
+    historyEntries.sort((a, b) => new Date(a.date) - new Date(b.date));
     
-    // Calculate return based on Alpaca values
+    // Get Alpaca values directly
+    const currentCash = portfolio.cash || 0;
+    const currentHoldings = portfolio.positions || {};
+    const currentValue = portfolio.portfolio_value || currentCash;
+    
+    // Determine starting capital
+    let startingCapital = 100000; // Alpaca Paper Trading default
+    if (historyEntries.length > 0) {
+        // Use first historical value as starting point
+        startingCapital = historyEntries[0].portfolio_value || 100000;
+    }
+    
+    // Build history array from portfolio_history.jsonl
+    const history = [];
+    if (historyEntries.length > 0) {
+        for (const entry of historyEntries) {
+            history.push({
+                date: entry.date,
+                value: entry.portfolio_value,
+                cash: entry.cash
+            });
+        }
+    } else {
+        // No history - show today only
+        const today = new Date().toISOString().split('T')[0];
+        history.push({
+            date: today,
+            value: currentValue,
+            cash: currentCash
+        });
+    }
+    
+    // Calculate return based on first day vs today
     const returnPercent = startingCapital > 0 ? ((currentValue - startingCapital) / startingCapital) * 100 : 0;
     
     return {

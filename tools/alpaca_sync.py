@@ -262,6 +262,39 @@ class AlpacaPaperTradingSync:
             except Exception as save_err:
                 print(f"{self.log_prefix} ⚠️  Failed to save portfolio.json: {save_err}")
             
+            # Save daily portfolio value to history (one per day)
+            try:
+                today = datetime.now().strftime('%Y-%m-%d')
+                history_file = Path(__file__).resolve().parents[1] / "data" / "real_trading" / "portfolio_history.jsonl"
+                
+                # Read existing history
+                history_entries = {}
+                if history_file.exists():
+                    with open(history_file, 'r', encoding='utf-8') as f:
+                        for line in f:
+                            if line.strip():
+                                entry = json.loads(line)
+                                history_entries[entry['date']] = entry
+                
+                # Update today's entry (only keep latest sync for today)
+                history_entries[today] = {
+                    'date': today,
+                    'portfolio_value': account_info['portfolio_value'],
+                    'cash': account_info['cash'],
+                    'equity': account_info['equity'],
+                    'buying_power': account_info['buying_power'],
+                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                }
+                
+                # Write all entries back
+                with open(history_file, 'w', encoding='utf-8') as f:
+                    for date in sorted(history_entries.keys()):
+                        f.write(json.dumps(history_entries[date]) + '\n')
+                
+                print(f"{self.log_prefix} 📊 Portfolio history updated for {today}")
+            except Exception as history_err:
+                print(f"{self.log_prefix} ⚠️  Failed to save portfolio history: {history_err}")
+            
             print(f"{self.log_prefix} ✅ Sync complete:")
             print(f"{self.log_prefix}    Account: ${account_info['portfolio_value']:.2f} total, ${account_info['cash']:.2f} cash")
             print(f"{self.log_prefix}    Positions: {len(positions_dict)} open positions")
