@@ -40,11 +40,14 @@ async function init() {
         
     } catch (error) {
         console.error('Error initializing performance chart:', error);
-        document.getElementById('performanceChart').parentElement.innerHTML = 
-            '<div style="text-align: center; padding: 60px; color: #6c757d;">' +
-            '<p style="font-size: 18px; margin-bottom: 10px;">⚠️ Error loading data</p>' +
-            '<p>' + error.message + '</p>' +
-            '</div>';
+        const chartContainer = document.getElementById('performanceChart');
+        if (chartContainer && chartContainer.parentElement) {
+            chartContainer.parentElement.innerHTML = 
+                '<div style="text-align: center; padding: 60px; color: #6c757d;">' +
+                '<p style="font-size: 18px; margin-bottom: 10px;">⚠️ Error loading data</p>' +
+                '<p>' + error.message + '</p>' +
+                '</div>';
+        }
     } finally {
         hideLoading();
     }
@@ -208,133 +211,166 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
 // Update statistics cards - ONLY Alpaca values
 function updateStats(portfolioData) {
     console.log('Updating stats with:', portfolioData);
-    document.getElementById('portfolio-value').textContent = 
-        '$' + portfolioData.currentValue.toFixed(2);
+    const valueEl = document.getElementById('portfolio-value');
+    if (valueEl) valueEl.textContent = '$' + portfolioData.currentValue.toFixed(2);
     
     const returnEl = document.getElementById('total-return');
-    returnEl.textContent = portfolioData.return.toFixed(2) + '%';
-    returnEl.style.color = portfolioData.return >= 0 ? 'var(--success-color)' : 'var(--error-color)';
+    if (returnEl) {
+        returnEl.textContent = portfolioData.return.toFixed(2) + '%';
+        returnEl.style.color = portfolioData.return >= 0 ? 'var(--success-color)' : 'var(--error-color)';
+    }
     
-    document.getElementById('total-trades').textContent = portfolioData.totalTrades;
-    document.getElementById('cash-available').textContent = '$' + portfolioData.cash.toFixed(2);
+    const tradesEl = document.getElementById('total-trades');
+    if (tradesEl) tradesEl.textContent = portfolioData.totalTrades;
+    
+    const cashEl = document.getElementById('cash-available');
+    if (cashEl) cashEl.textContent = '$' + portfolioData.cash.toFixed(2);
 }
 
 // Create the performance chart
 function createChart(historyData, qqqData) {
     console.log('Creating chart with history:', historyData);
-    const ctx = document.getElementById('performanceChart').getContext('2d');
+    const canvas = document.getElementById('performanceChart');
+    
+    if (!canvas) {
+        console.error('Chart canvas not found');
+        return;
+    }
     
     // Destroy existing chart if it exists
     if (chartInstance) {
         chartInstance.destroy();
     }
     
+    const ctx = canvas.getContext('2d');
+    
+    // Convert history array to proper format for Chart.js
+    const portfolioChartData = Array.isArray(historyData) ? historyData : [];
+    const qqqChartData = Array.isArray(qqqData) ? qqqData : [];
+    
+    console.log('Portfolio chart data:', portfolioChartData);
+    console.log('QQQ chart data:', qqqChartData);
+    
     // Prepare datasets
     const datasets = [];
     
     // Real Trading Portfolio
-    datasets.push({
-        label: 'Portfolio',
-        data: historyData.map(h => ({ x: h.date, y: h.value })),
-        borderColor: '#00ffcc',
-        backgroundColor: 'rgba(0, 255, 204, 0.1)',
-        borderWidth: 3,
-        pointRadius: 0,
-        pointHoverRadius: 6,
-        tension: 0.1,
-        fill: true
-    });
+    if (portfolioChartData.length > 0) {
+        datasets.push({
+            label: 'Portfolio',
+            data: portfolioChartData.map(h => ({ x: new Date(h.date), y: h.value })),
+            borderColor: '#00ffcc',
+            backgroundColor: 'rgba(0, 255, 204, 0.1)',
+            borderWidth: 3,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#00ffcc',
+            tension: 0.1,
+            fill: true
+        });
+    }
     
     // QQQ Benchmark (if available)
-    if (qqqData && qqqData.length > 0) {
+    if (qqqChartData && qqqChartData.length > 0) {
         datasets.push({
             label: 'QQQ (Market Benchmark)',
-            data: qqqData.map(h => ({ x: h.date, y: h.value })),
+            data: qqqChartData.map(h => ({ x: new Date(h.date), y: h.value })),
             borderColor: '#ff9500',
             backgroundColor: 'rgba(255, 149, 0, 0.05)',
             borderWidth: 2,
-            pointRadius: 0,
+            pointRadius: 3,
             pointHoverRadius: 6,
+            pointBackgroundColor: '#ff9500',
             tension: 0.1,
             fill: false,
             borderDash: [5, 5]
         });
     }
     
-    chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-            datasets: datasets
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            interaction: {
-                mode: 'index',
-                intersect: false,
+    if (datasets.length === 0) {
+        console.warn('No data to display');
+        return;
+    }
+    
+    try {
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                datasets: datasets
             },
-            plugins: {
-                legend: {
-                    display: true,
-                    position: 'top',
-                    labels: {
-                        color: '#ccc',
-                        padding: 20,
-                        font: {
-                            size: 14,
-                            weight: 'bold'
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: '#ccc',
+                            padding: 20,
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#ccc',
+                        borderColor: '#00ffcc',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 13 },
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': $' + context.parsed.y.toFixed(2);
+                            }
                         }
                     }
                 },
-                tooltip: {
-                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                    titleColor: '#fff',
-                    bodyColor: '#ccc',
-                    borderColor: '#00ffcc',
-                    borderWidth: 1,
-                    padding: 12,
-                    titleFont: { size: 14, weight: 'bold' },
-                    bodyFont: { size: 13 },
-                    callbacks: {
-                        label: function(context) {
-                            return context.dataset.label + ': $' + context.parsed.y.toFixed(2);
-                        }
-                    }
-                }
-            },
-            scales: {
-                x: {
-                    type: 'time',
-                    time: {
-                        unit: 'day',
-                        displayFormats: {
-                            day: 'MMM d'
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: {
+                            unit: 'day',
+                            displayFormats: {
+                                day: 'MMM d'
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#999'
                         }
                     },
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.05)',
-                        drawBorder: false
-                    },
-                    ticks: {
-                        color: '#999'
-                    }
-                },
-                y: {
-                    type: isLogScale ? 'logarithmic' : 'linear',
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.05)',
-                        drawBorder: false
-                    },
-                    ticks: {
-                        color: '#999',
-                        callback: function(value) {
-                            return '$' + value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+                    y: {
+                        type: isLogScale ? 'logarithmic' : 'linear',
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#999',
+                            callback: function(value) {
+                                return '$' + value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+                            }
                         }
                     }
                 }
             }
-        }
-    });
+        });
+        console.log('Chart created successfully');
+    } catch (error) {
+        console.error('Error creating chart:', error);
+    }
 }
 
 // Apply time range filter
