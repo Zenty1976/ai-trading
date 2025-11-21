@@ -98,12 +98,29 @@ class RealTradingLedger:
             New portfolio state
         """
         try:
+            # Get current portfolio to preserve Alpaca data if it exists
+            try:
+                current = self.get_portfolio()
+                preserve_alpaca = {
+                    'portfolio_value': current.get('portfolio_value'),
+                    'equity': current.get('equity'),
+                    'buying_power': current.get('buying_power'),
+                    'last_sync': current.get('last_sync')
+                }
+            except:
+                preserve_alpaca = {}
+            
             # Create new portfolio
             new_portfolio = {
                 "cash": starting_cash,
                 "positions": {},
                 "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
+            
+            # Add Alpaca fields if they existed
+            for key, value in preserve_alpaca.items():
+                if value is not None:
+                    new_portfolio[key] = value
             
             # Write new portfolio
             self._write_portfolio(new_portfolio)
@@ -136,10 +153,14 @@ class RealTradingLedger:
             Updated portfolio state
         """
         try:
-            # Update portfolio
+            # Update portfolio with ALL Alpaca data
             updated_portfolio = {
                 "cash": portfolio.get("cash", 0.0),
                 "positions": portfolio.get("positions", {}),
+                "portfolio_value": portfolio.get("portfolio_value", 0.0),
+                "equity": portfolio.get("equity", 0.0),
+                "buying_power": portfolio.get("buying_power", 0.0),
+                "last_sync": portfolio.get("last_sync", datetime.now().strftime('%Y-%m-%d %H:%M:%S')),
                 "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                 "synced_from_alpaca": True
             }
