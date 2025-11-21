@@ -276,11 +276,14 @@ class AutoScheduler:
                         
                         # Check if it's time to execute (allow override for testing)
                         override_enabled = self.state.get('override_market_check', False)
+                        dry_run_enabled = self.state.get('dry_run', False)
                         if now >= next_exec and not self.state.get('is_running'):
                             if override_enabled or self._is_market_open():
                                 print(f"⏰ Auto-execution triggered at {now.isoformat()}")
                                 if override_enabled and not self._is_market_open():
                                     print("⚠️  Override enabled: Running in test mode (no Alpaca orders)")
+                                if dry_run_enabled:
+                                    print("🧪 Dry-run mode: Will generate recommendations without executing trades")
                                 self._execute_auto_trading()
                             else:
                                 print(f"⏸️  Execution skipped - market is closed")
@@ -749,7 +752,13 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             self._update_progress(2)
             
             # Step 3: Execute ALL trades automatically (only if market is open)
-            print("💼 Executing trades...")
+            dry_run_enabled = self.state.get('dry_run', False)
+            
+            if dry_run_enabled:
+                print("🧪 DRY-RUN MODE: Recommendations generated (no trades will be executed)")
+            else:
+                print("💼 Executing trades...")
+            
             self.state['execution_progress']['steps'][3]['status'] = 'in_progress'
             self._update_progress(3)
             
@@ -759,7 +768,8 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             # Check if market is actually open before executing trades
             market_actually_open = self._is_market_open()
             
-            if market_actually_open:
+            # SKIP execution if dry_run is enabled
+            if market_actually_open and not dry_run_enabled:
                 for rec in recommendation_json.get('recommendations', []):
                     action = rec.get('action', '').upper()
                     symbol = rec.get('symbol', '')
@@ -810,7 +820,9 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                             print(f"   ❌ Failed to execute {action} {symbol}: {str(trade_error)}")
                 
                 print(f"📊 Auto-execution complete: {executed_trades} executed, {failed_trades} failed")
-            else:
+            elif dry_run_enabled:
+                print("   🧪 Dry-run mode: Skipping local trades and Alpaca orders (recommendations displayed only)")
+            elif not market_actually_open:
                 print("   ⏸️  Trade execution disabled - market is closed")
                 print("   💡 AI recommendations generated but not executed (no trades or Alpaca orders)")
             

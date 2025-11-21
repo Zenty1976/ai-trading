@@ -1212,8 +1212,9 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 frequency = request_data.get('frequency', 'daily')
                 time = request_data.get('time', '16:00')
                 override_market_check = request_data.get('override_market_check', False)
+                dry_run = request_data.get('dry_run', False)
                 
-                print(f"📋 Auto-mode enable request: agent={agent}, frequency={frequency}, time={time}, override_market_check={override_market_check}")
+                print(f"📋 Auto-mode enable request: agent={agent}, frequency={frequency}, time={time}, override_market_check={override_market_check}, dry_run={dry_run}")
                 
                 if not agent:
                     self.send_response(400)
@@ -1224,13 +1225,13 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                     return
                 
                 scheduler = get_scheduler()
-                status = scheduler.enable(agent, frequency, time, override_market_check)
+                status = scheduler.enable(agent, frequency, time, override_market_check, dry_run)
                 
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps(status).encode())
-                print(f"✅ Auto-mode enabled: {agent}, {frequency}, override={override_market_check}")
+                print(f"✅ Auto-mode enabled: {agent}, {frequency}, override={override_market_check}, dry_run={dry_run}")
                 
             except Exception as e:
                 self.send_response(500)
