@@ -4,8 +4,6 @@
     "AAPL": 94,
     "ARM": 90
   },
-  "portfolio_value": 98394.15,
-  "equity": 98394.15,
-  "buying_power": 351120.6,
-  "last_sync": "2025-11-21 10:07:33"
+  "last_updated": "2025-11-21 10:07:53",
+  "synced_from_alpaca": true
 }
