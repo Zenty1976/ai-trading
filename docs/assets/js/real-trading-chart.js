@@ -4,6 +4,7 @@ let isLogScale = false;
 let fullHistory = []; // Store complete daily history
 let fullQQQHistory = null; // Store complete QQQ history
 let currentRange = 'all'; // Current time range filter
+let portfolioStats = {}; // Store portfolio stats globally
 
 // Initialize the page
 async function init() {
@@ -15,12 +16,16 @@ async function init() {
         
         // Store full history globally
         fullHistory = portfolioData.history;
+        portfolioStats = portfolioData;
+        
+        console.log('Loaded portfolio data:', portfolioData);
+        console.log('History entries:', fullHistory.length);
         
         // Store starting capital globally for QQQ normalization
         window.portfolioStartingCapital = portfolioData.startingCapital;
         
         // Load QQQ benchmark data starting from SAME date as portfolio history
-        const portfolioStartDate = portfolioData.history[0].date;
+        const portfolioStartDate = portfolioData.history.length > 0 ? portfolioData.history[0].date : new Date().toISOString().split('T')[0];
         const portfolioEndDate = new Date().toISOString().split('T')[0]; // Today
         fullQQQHistory = await loadQQQData(portfolioStartDate, portfolioEndDate);
         
@@ -53,14 +58,19 @@ async function loadRealTradingData() {
         fetch('/data/real_trading/portfolio_history.jsonl').then(r => r.ok ? r.text() : '')
     ]);
     
+    console.log('Portfolio from API:', portfolio);
+    console.log('History response:', historyResponse);
+    
     // Parse portfolio history (one entry per day)
     const historyEntries = [];
     if (historyResponse) {
         const lines = historyResponse.trim().split('\n').filter(l => l);
+        console.log('History lines count:', lines.length);
         for (const line of lines) {
             try {
                 const entry = JSON.parse(line);
                 historyEntries.push(entry);
+                console.log('Parsed history entry:', entry);
             } catch (e) {
                 console.warn('Failed to parse history entry:', e);
             }
@@ -92,6 +102,7 @@ async function loadRealTradingData() {
                 cash: entry.cash
             });
         }
+        console.log('Built history with', history.length, 'entries');
     } else {
         // No history - show today only
         const today = new Date().toISOString().split('T')[0];
@@ -100,12 +111,13 @@ async function loadRealTradingData() {
             value: currentValue,
             cash: currentCash
         });
+        console.log('No history entries, using today only');
     }
     
     // Calculate return based on first day vs today
     const returnPercent = startingCapital > 0 ? ((currentValue - startingCapital) / startingCapital) * 100 : 0;
     
-    return {
+    const result = {
         history: history,
         currentValue: currentValue,
         return: returnPercent,
@@ -115,6 +127,9 @@ async function loadRealTradingData() {
         startingCapital: startingCapital,
         firstTradeDate: trades && trades.length > 0 ? trades[0].date : null
     };
+    
+    console.log('Final portfolio data:', result);
+    return result;
 }
 
 // Load QQQ benchmark data aligned with portfolio timeline
@@ -161,7 +176,6 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
         for (const date of allDates) {
             if (date < portfolioStartDate || date > portfolioEndDate) continue;
             
-            const priceData = timeSeries[date];
             let currentPrice = lastKnownPrice;
             if (timeSeries[date]) {
                 const priceData = timeSeries[date];
@@ -193,6 +207,7 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
 
 // Update statistics cards - ONLY Alpaca values
 function updateStats(portfolioData) {
+    console.log('Updating stats with:', portfolioData);
     document.getElementById('portfolio-value').textContent = 
         '$' + portfolioData.currentValue.toFixed(2);
     
@@ -205,7 +220,8 @@ function updateStats(portfolioData) {
 }
 
 // Create the performance chart
-function createChart(portfolioData, qqqData) {
+function createChart(historyData, qqqData) {
+    console.log('Creating chart with history:', historyData);
     const ctx = document.getElementById('performanceChart').getContext('2d');
     
     // Destroy existing chart if it exists
@@ -219,7 +235,7 @@ function createChart(portfolioData, qqqData) {
     // Real Trading Portfolio
     datasets.push({
         label: 'Portfolio',
-        data: portfolioData.history.map(h => ({ x: h.date, y: h.value })),
+        data: historyData.map(h => ({ x: h.date, y: h.value })),
         borderColor: '#00ffcc',
         backgroundColor: 'rgba(0, 255, 204, 0.1)',
         borderWidth: 3,
@@ -230,10 +246,10 @@ function createChart(portfolioData, qqqData) {
     });
     
     // QQQ Benchmark (if available)
-    if (qqqData) {
+    if (qqqData && qqqData.length > 0) {
         datasets.push({
             label: 'QQQ (Market Benchmark)',
-            data: qqqData.history.map(h => ({ x: h.date, y: h.value })),
+            data: qqqData.map(h => ({ x: h.date, y: h.value })),
             borderColor: '#ff9500',
             backgroundColor: 'rgba(255, 149, 0, 0.05)',
             borderWidth: 2,
@@ -326,6 +342,8 @@ function applyTimeRange(range) {
     currentRange = range;
     let filteredHistory = fullHistory;
     
+    console.log('Applying time range:', range, 'fullHistory length:', fullHistory.length);
+    
     if (range !== 'all') {
         const today = new Date();
         const cutoffDate = new Date();
@@ -336,15 +354,23 @@ function applyTimeRange(range) {
         
         const cutoffStr = cutoffDate.toISOString().split('T')[0];
         filteredHistory = fullHistory.filter(h => h.date >= cutoffStr);
+        console.log('Filtered to:', filteredHistory.length, 'entries');
+    }
+    
+    // Get QQQ data for filtered range
+    let filteredQQQ = [];
+    if (fullQQQHistory && fullQQQHistory.history) {
+        if (range === 'all') {
+            filteredQQQ = fullQQQHistory.history;
+        } else {
+            const minDate = filteredHistory.length > 0 ? filteredHistory[0].date : null;
+            const maxDate = filteredHistory.length > 0 ? filteredHistory[filteredHistory.length - 1].date : null;
+            filteredQQQ = fullQQQHistory.history.filter(h => h.date >= minDate && h.date <= maxDate);
+        }
     }
     
     // Create chart with filtered data
-    const filteredPortfolioData = {
-        ...fullHistory,
-        history: filteredHistory
-    };
-    
-    createChart(filteredPortfolioData, fullQQQHistory);
+    createChart(filteredHistory, filteredQQQ);
 }
 
 // Setup event listeners
@@ -359,20 +385,25 @@ function setupEventListeners() {
     });
     
     // Log scale toggle
-    document.getElementById('toggle-log').addEventListener('click', () => {
-        isLogScale = !isLogScale;
-        document.getElementById('toggle-log').textContent = isLogScale ? 'Linear Scale' : 'Log Scale';
-        applyTimeRange(currentRange);
-    });
+    const toggleBtn = document.getElementById('toggle-log');
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            isLogScale = !isLogScale;
+            toggleBtn.textContent = isLogScale ? 'Linear Scale' : 'Log Scale';
+            applyTimeRange(currentRange);
+        });
+    }
 }
 
 // Show/hide loading overlay
 function showLoading() {
-    document.getElementById('loadingOverlay').style.display = 'flex';
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'flex';
 }
 
 function hideLoading() {
-    document.getElementById('loadingOverlay').style.display = 'none';
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'none';
 }
 
 // Initialize on page load
