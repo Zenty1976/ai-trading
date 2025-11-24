@@ -13,8 +13,16 @@ document.addEventListener('DOMContentLoaded', function() {
                               currentPage === 'recommendation.html' || 
                               currentPage === 'trade-history.html';
     
-    // Default to Real Trading if on a Real Trading page, otherwise Training
-    let activeSection = isRealTradingPage ? 'real-trading' : 'training';
+    // Detect if current page is a Prompt page
+    const isPromptPage = currentPage.startsWith('prompt-');
+    
+    // Determine active section
+    let activeSection = 'training';  // Default
+    if (isRealTradingPage) {
+        activeSection = 'real-trading';
+    } else if (isPromptPage) {
+        activeSection = 'prompt';
+    }
     
     // Set initial active states
     sectionLabels.forEach(label => {
@@ -44,11 +52,13 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const targetSection = this.getAttribute('data-section');
             
-            // Redirect to performance overview page for the selected section
+            // Redirect to default page for the selected section
             if (targetSection === 'training') {
                 window.location.href = 'index.html';
             } else if (targetSection === 'real-trading') {
                 window.location.href = 'real-trading.html';
+            } else if (targetSection === 'prompt') {
+                window.location.href = 'prompt-recommendation.html';
             }
         });
     });
