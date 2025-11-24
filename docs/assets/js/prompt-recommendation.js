@@ -421,10 +421,25 @@ document.addEventListener('DOMContentLoaded', async function() {
             const response = await fetch(`/data/daily_prices_${symbol}.json`);
             if (response.ok) {
                 const data = await response.json();
-                // Get last 14 days
-                const prices = data.slice(-14);
-                priceCache[symbol] = prices;
-                return prices;
+                
+                // Check if data has "Time Series (Daily)" format
+                if (data['Time Series (Daily)']) {
+                    const timeSeries = data['Time Series (Daily)'];
+                    const prices = Object.entries(timeSeries)
+                        .map(([date, values]) => ({
+                            date: date,
+                            close: parseFloat(values['4. close']),
+                            open: parseFloat(values['1. open']),
+                            high: parseFloat(values['2. high']),
+                            low: parseFloat(values['3. low']),
+                            volume: parseInt(values['5. volume'])
+                        }))
+                        .sort((a, b) => new Date(a.date) - new Date(b.date))
+                        .slice(-14); // Get last 14 days
+                    
+                    priceCache[symbol] = prices;
+                    return prices;
+                }
             }
         } catch (error) {
             console.error(`Error loading price data for ${symbol}:`, error);
