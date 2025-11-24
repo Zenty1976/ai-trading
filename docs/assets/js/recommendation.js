@@ -1776,7 +1776,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             buyRecs.forEach((rec, recIdx) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px; cursor: pointer; transition: background 0.2s;';
+                
+                // Add hover event listeners for price chart tooltip
+                li.addEventListener('mouseenter', (e) => {
+                    li.style.background = 'rgba(76, 175, 80, 0.2)';
+                    PriceTooltip.show(rec.symbol, e);
+                });
+                li.addEventListener('mousemove', PriceTooltip.updatePosition);
+                li.addEventListener('mouseleave', () => {
+                    li.style.background = 'rgba(76, 175, 80, 0.1)';
+                    PriceTooltip.hide();
+                });
                 
                 const priceNum = Number(rec.price) || 0;
                 const quantityNum = parseInt(rec.quantity) || 0;
@@ -1814,7 +1825,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             sellRecs.forEach((rec, recIdx) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px; cursor: pointer; transition: background 0.2s;';
+                
+                // Add hover event listeners for price chart tooltip
+                li.addEventListener('mouseenter', (e) => {
+                    li.style.background = 'rgba(255, 68, 68, 0.2)';
+                    PriceTooltip.show(rec.symbol, e);
+                });
+                li.addEventListener('mousemove', PriceTooltip.updatePosition);
+                li.addEventListener('mouseleave', () => {
+                    li.style.background = 'rgba(255, 68, 68, 0.1)';
+                    PriceTooltip.hide();
+                });
                 
                 const priceNum = Number(rec.price) || 0;
                 const quantityNum = parseInt(rec.quantity) || 0;
@@ -1851,7 +1873,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             
             holdRecs.forEach((rec, recIdx) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'padding: 0.5rem; background: rgba(0, 212, 255, 0.1); border-left: 3px solid var(--accent-cyan); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.style.cssText = 'padding: 0.5rem; background: rgba(0, 212, 255, 0.1); border-left: 3px solid var(--accent-cyan); margin-bottom: 0.5rem; border-radius: 4px; cursor: pointer; transition: background 0.2s;';
+                
+                // Add hover event listeners for price chart tooltip
+                li.addEventListener('mouseenter', (e) => {
+                    li.style.background = 'rgba(0, 212, 255, 0.2)';
+                    PriceTooltip.show(rec.symbol, e);
+                });
+                li.addEventListener('mousemove', PriceTooltip.updatePosition);
+                li.addEventListener('mouseleave', () => {
+                    li.style.background = 'rgba(0, 212, 255, 0.1)';
+                    PriceTooltip.hide();
+                });
                 
                 const quantityNum = parseInt(rec.quantity) || 0;
                 const detailsText = `${quantityNum} shares`;
