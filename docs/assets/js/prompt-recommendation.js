@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // State
     let stocks = [];
     let selectedAgent = 'gpt-4o';
+    let recommendations = {}; // Store recommendations by symbol
 
     // Load configuration from server
     async function loadConfiguration() {
@@ -115,25 +116,65 @@ document.addEventListener('DOMContentLoaded', async function() {
             stockItem.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 0.5rem;';
             
             const leftSide = document.createElement('div');
-            leftSide.style.cssText = 'display: flex; align-items: center; gap: 0.75rem;';
+            leftSide.style.cssText = 'display: flex; align-items: center; gap: 0.75rem; flex: 1;';
             
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
             checkbox.checked = stock.enabled;
-            checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
+            checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer; flex-shrink: 0;';
             checkbox.addEventListener('change', function() {
                 stocks[index].enabled = this.checked;
                 updateSummary();
                 saveConfiguration();
             });
             
-            const symbolText = document.createElement('span');
+            // Symbol and recommendation container
+            const symbolContainer = document.createElement('div');
+            symbolContainer.style.cssText = 'flex: 1;';
+            
+            const symbolText = document.createElement('div');
             symbolText.textContent = stock.symbol;
             symbolText.style.cssText = 'color: var(--accent-cyan); font-weight: 600; font-size: 1rem;';
+            symbolContainer.appendChild(symbolText);
+            
+            // Show recommendation if available
+            const rec = recommendations[stock.symbol];
+            if (rec) {
+                const reasoningText = document.createElement('div');
+                reasoningText.textContent = rec.reasoning;
+                reasoningText.style.cssText = 'color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.25rem; line-height: 1.4;';
+                symbolContainer.appendChild(reasoningText);
+            }
+            
+            const rightSide = document.createElement('div');
+            rightSide.style.cssText = 'display: flex; align-items: center; gap: 0.75rem;';
+            
+            // Show action badge if recommendation exists
+            if (rec) {
+                const actionBadge = document.createElement('span');
+                actionBadge.style.cssText = 'padding: 0.25rem 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; white-space: nowrap;';
+                
+                const action = (rec.action || 'HOLD').toUpperCase();
+                if (action === 'BUY') {
+                    actionBadge.style.color = 'var(--success-color)';
+                    actionBadge.style.background = 'rgba(76, 175, 80, 0.1)';
+                    actionBadge.textContent = 'BUY';
+                } else if (action === 'SELL') {
+                    actionBadge.style.color = 'var(--error-color)';
+                    actionBadge.style.background = 'rgba(244, 67, 54, 0.1)';
+                    actionBadge.textContent = 'SELL';
+                } else {
+                    actionBadge.style.color = 'var(--text-primary)';
+                    actionBadge.style.background = 'rgba(255, 255, 255, 0.1)';
+                    actionBadge.textContent = 'HOLD';
+                }
+                
+                rightSide.appendChild(actionBadge);
+            }
             
             const removeBtn = document.createElement('button');
             removeBtn.textContent = '×';
-            removeBtn.style.cssText = 'width: 28px; height: 28px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; line-height: 1; transition: all 0.2s;';
+            removeBtn.style.cssText = 'width: 28px; height: 28px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; line-height: 1; transition: all 0.2s; flex-shrink: 0;';
             removeBtn.addEventListener('click', function() {
                 stocks.splice(index, 1);
                 renderStockList();
@@ -141,10 +182,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 saveConfiguration();
             });
             
+            rightSide.appendChild(removeBtn);
+            
             leftSide.appendChild(checkbox);
-            leftSide.appendChild(symbolText);
+            leftSide.appendChild(symbolContainer);
             stockItem.appendChild(leftSide);
-            stockItem.appendChild(removeBtn);
+            stockItem.appendChild(rightSide);
             stockList.appendChild(stockItem);
         });
     }
@@ -236,7 +279,6 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Display recommendations
     function displayRecommendations(data) {
-        const recommendationsTableBody = document.getElementById('recommendationsTableBody');
         const requestContent = document.getElementById('requestContent');
         const responseContent = document.getElementById('responseContent');
 
@@ -244,47 +286,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         resultsSection.style.display = 'block';
 
         // data.recommendations is now an array of objects (not text to parse)
-        const recommendations = data.recommendations || [];
+        const recs = data.recommendations || [];
 
-        // Clear table
-        recommendationsTableBody.innerHTML = '';
-
-        // Populate table
-        recommendations.forEach(rec => {
-            const row = document.createElement('tr');
-            row.style.cssText = 'border-bottom: 1px solid var(--border-color);';
-            
-            // Symbol column
-            const symbolCell = document.createElement('td');
-            symbolCell.style.cssText = 'padding: 1rem; color: var(--accent-cyan); font-weight: 600; font-size: 1rem;';
-            symbolCell.textContent = rec.symbol;
-            
-            // Action column with color coding
-            const actionCell = document.createElement('td');
-            actionCell.style.cssText = 'padding: 1rem; text-align: center; font-weight: 600; font-size: 0.95rem;';
-            const action = (rec.action || 'HOLD').toUpperCase();
-            
-            if (action === 'BUY') {
-                actionCell.style.color = 'var(--success-color)';
-                actionCell.textContent = '📈 BUY';
-            } else if (action === 'SELL') {
-                actionCell.style.color = 'var(--error-color)';
-                actionCell.textContent = '📉 SELL';
-            } else {
-                actionCell.style.color = 'var(--accent-cyan)';
-                actionCell.textContent = '✋ HOLD';
-            }
-            
-            // Recommendation column
-            const reasoningCell = document.createElement('td');
-            reasoningCell.style.cssText = 'padding: 1rem; color: var(--text-primary); font-size: 0.9rem; line-height: 1.5;';
-            reasoningCell.textContent = rec.reasoning || 'No specific recommendation provided';
-            
-            row.appendChild(symbolCell);
-            row.appendChild(actionCell);
-            row.appendChild(reasoningCell);
-            recommendationsTableBody.appendChild(row);
+        // Convert array to object keyed by symbol
+        recommendations = {};
+        recs.forEach(rec => {
+            recommendations[rec.symbol] = rec;
         });
+
+        // Re-render stock list with recommendations
+        renderStockList();
 
         // Set debug sections - request is the full prompt text, response is JSON
         requestContent.textContent = data.request || '';
@@ -292,7 +303,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Format response as JSON for readability
         const responseObj = {
             market_overview: data.market_overview || '',
-            recommendations: recommendations
+            recommendations: recs
         };
         responseContent.textContent = JSON.stringify(responseObj, null, 2);
 
