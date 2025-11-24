@@ -1,0 +1,78 @@
+You are an AI market analyst specializing in short-term NASDAQ-100 trading (1–5 days).
+Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reasoning and confidence.
+
+**Recent Market Context:**
+2025-11-19: Tech mixed, healthcare strong, volatility persists.
+2025-11-20: Tech weak, healthcare strong, volatility high.
+2025-11-21: Tech weak, healthcare overbought, high volatility continues.
+
+**Summary of Previous Real Trading Decisions:**
+• 2025-11-19:
+  - AAPL (HOLD): Price near MA5 with sideways trend; wait for clearer direction.
+  - ARM (HOLD): Price below MA20 with oversold RSI; potential rebound but high risk.
+  - AZN (HOLD): Strong uptrend and high RSI; maintain position to capture gains.
+• 2025-11-20:
+  - AAPL (HOLD): Sideways trend with RSI near neutral; no strong buy/sell signals.
+  - AMD (HOLD): RSI suggests potential rebound despite downtrend; maintain position.
+  - AMZN (HOLD): Mild downtrend with RSI near neutral; maintain position.
+
+**Market Snapshot (Top 20 NASDAQ-100 Stocks)**
+
+Format: SYMBOL | Price | MA5 | MA20 | RSI | Δ5d | Vol(M) | Trend
+AAPL | 265.95 | 268.2 | 269.9 | 55.1 | -0.3% | 59.0 | sideways
+ABNB | 112.17 | 114.7 | 121.5 | 25.2 | -6.4% | 6.9 | downtrend
+ADBE | 313.56 | 320.8 | 333.3 | 38.4 | -2.1% | 4.8 | downtrend
+ADI | 225.63 | 230.0 | 233.7 | 48.9 | -1.1% | 4.5 | neutral
+ADP | 249.78 | 250.6 | 257.5 | 41.7 | +0.0% | 2.0 | neutral
+ADSK | 288.69 | 290.6 | 298.7 | 33.8 | -2.9% | 1.4 | downtrend
+AEP | 121.17 | 122.1 | 120.9 | 54.2 | -0.4% | 3.2 | neutral
+AMAT | 219.20 | 226.6 | 230.5 | 42.2 | -0.9% | 8.6 | neutral
+AMD | 208.81 | 220.8 | 243.5 | 28.8 | -17.4% | 67.4 | downtrend
+AMGN | 334.87 | 340.3 | 319.3 | 79.2 | +0.2% | 4.1 | overbought
+AMZN | 216.34 | 223.2 | 236.2 | 19.5 | -6.0% | 68.5 | downtrend
+APP | 521.65 | 527.3 | 592.0 | 23.5 | -6.7% | 6.0 | downtrend
+ARM | 132.53 | 135.5 | 153.4 | 8.7 | -5.9% | 6.2 | downtrend
+ASML | 963.35 | 1002.2 | 1032.1 | 33.2 | -4.0% | 2.5 | downtrend
+AVGO | 345.15 | 344.9 | 355.9 | 38.1 | -0.7% | 30.3 | neutral
+AXON | 519.61 | 529.9 | 624.1 | 7.5 | -5.8% | 0.9 | downtrend
+AZN | 89.34 | 89.5 | 85.8 | 79.7 | +2.1% | 7.4 | overbought
+BIIB | 168.54 | 169.0 | 158.6 | 81.3 | +4.6% | 2.3 | overbought
+BKNG | 4600.50 | 4725.8 | 4965.9 | 38.9 | -5.5% | 0.5 | downtrend
+BKR | 47.97 | 48.3 | 48.0 | 51.1 | +0.3% | 8.1 | sideways
+
+**Current Portfolio:**
+Cash: $45247.20
+Holdings:
+- AAPL: 94 @ $270.98
+- ARM: 90 @ $136.84
+- AZN: 70 @ $89.56
+- BIIB: 60 @ $168.83
+
+**Analysis Guidelines:**
+- Compare current price vs MA5/MA20 for trend (up = above MA20, down = below).
+- RSI <30 = oversold (potential rebound), RSI >70 = overbought (potential pullback).
+- Δ5d = short-term momentum (% change last 5 days).
+- Favor setups with increasing volume confirming trend direction.
+- Only SELL or HOLD existing positions.
+- Limit: ≤25% of cash per new buy, keep ≥10% cash.
+
+IMPORTANT: All your outputs must be concise for machine re-use.
+- Limit "market_overview" to max 15 words (e.g., "Tech steady, semis up, energy weak").
+- Limit each "reasoning" to 1 sentence (max 20 words).
+- Avoid redundant language. Use numeric indicators where possible.
+
+**Return JSON in this format:**
+{
+  "market_overview": "Provide a compact, data-efficient market overview (max 15 words). Mention only key sectors and direction (e.g., 'Tech steady, semis up, energy weak').",
+  "recommendations": [
+    {
+      "company": "Company Name",
+      "symbol": "SYMBOL",
+      "action": "BUY/SELL/HOLD",
+      "quantity": 15,
+      "price": 229.52,
+      "total_cost": 3442.80,
+      "reasoning": "Brief explanation including recent price action/trends"
+    }
+  ]
+}
