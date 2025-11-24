@@ -196,25 +196,33 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     market_overview = structured.get('market_overview', 'No context')
                     market_context_lines.append(f"{date_key}: {market_overview}")
                 
-                # Build summary of previous decisions - show stock recommendations
+                # Build summary of previous decisions - ONLY for currently selected stocks
                 previous_summaries = []
+                # Normalize to uppercase for comparison
+                selected_symbols = set(s.upper() for s in stocks)
+                
                 for date_key in sorted(latest_per_date.keys())[-4:]:  # Last 4 days
                     entry = latest_per_date[date_key]
                     structured = entry.get('structured_data', {})
                     recommendations = structured.get('recommendations', [])
                     
                     if recommendations:
-                        # Show recommendations with reasoning
-                        stock_lines = []
-                        for rec in recommendations[:3]:  # Top 3
-                            symbol = rec.get('symbol', '?')
-                            action = rec.get('action', '?')
-                            reasoning = rec.get('reasoning', 'No reasoning')
-                            # Shorten reasoning to max 80 chars
-                            reasoning_short = reasoning[:80] + ('...' if len(reasoning) > 80 else '')
-                            stock_lines.append(f"  - {symbol} ({action}): {reasoning_short}")
+                        # Filter to only show recommendations for currently selected stocks
+                        # Normalize symbol to uppercase for comparison
+                        relevant_recs = [rec for rec in recommendations 
+                                       if rec.get('symbol', '').upper() in selected_symbols]
                         
-                        previous_summaries.append(f"• {date_key}:\n" + "\n".join(stock_lines))
+                        if relevant_recs:  # Only add if there are relevant recommendations
+                            stock_lines = []
+                            for rec in relevant_recs[:3]:  # Top 3
+                                symbol = rec.get('symbol', '?')
+                                action = rec.get('action', '?')
+                                reasoning = rec.get('reasoning', 'No reasoning')
+                                # Shorten reasoning to max 80 chars
+                                reasoning_short = reasoning[:80] + ('...' if len(reasoning) > 80 else '')
+                                stock_lines.append(f"  - {symbol} ({action}): {reasoning_short}")
+                            
+                            previous_summaries.append(f"• {date_key}:\n" + "\n".join(stock_lines))
                 
                 # Build complete context
                 context_parts = []
@@ -348,6 +356,7 @@ Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reason
 {stock_info}
 
 **Analysis Guidelines:**
+- **ONLY provide recommendations for these stocks: {', '.join(stocks)}**
 - Compare current price vs MA5/MA20 for trend (up = above MA20, down = below).
 - RSI <30 = oversold (potential rebound), RSI >70 = overbought (potential pullback).
 - Δ5d = short-term momentum (% change last 5 days).
