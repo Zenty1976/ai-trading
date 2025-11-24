@@ -133,16 +133,24 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         from tools.price_tools import fetch_latest_stock_prices, get_ohlcv_last_n_days, get_latest_available_date
         
         try:
-            # Step 1: Fetch latest stock prices for selected stocks
+            # Step 1: Get latest available date  
+            from tools.price_tools import get_latest_available_date, get_open_prices
+            latest_date = get_latest_available_date()
+            if not latest_date:
+                return {"success": False, "error": "No market data available"}
+            
+            # Step 2: Fetch latest stock prices for selected stocks
             print(f"📊 Fetching market data for: {', '.join(stocks)}")
             fetch_result = fetch_latest_stock_prices(symbols=stocks, include_today=True)
             
-            # Step 2: Get latest available date
-            latest_date = get_latest_available_date()
-            if not latest_date:
-                return {"error": "No market data available"}
+            # Step 3: Get prices from merged.jsonl (same as automode)
+            prices = get_open_prices(latest_date, stocks)
+            if not prices:
+                return {"success": False, "error": f"Failed to load prices for {latest_date}"}
             
-            # Step 3: Get OHLCV data for last 20 days
+            print(f"   ✅ Using price data from: {latest_date}")
+            
+            # Step 4: Get OHLCV data for last 20 days (for technical indicators)
             ohlcv_data = get_ohlcv_last_n_days(symbols=stocks, n_days=20)
             
             # Step 4: Load Prompt's own recommendation history
@@ -207,7 +215,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 if market_context_lines:
                     context_parts.append(f"**Recent Market Context:**\n" + "\n".join(market_context_lines))
                 if previous_summaries:
-                    context_parts.append(f"\n**Summary of Previous Real Trading Decisions:**\n" + "\n".join(previous_summaries))
+                    context_parts.append(f"\n**Summary of Previous Decisions:**\n" + "\n".join(previous_summaries))
                 
                 reasoning_context = "\n".join(context_parts) if context_parts else ""
             else:
@@ -280,13 +288,22 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             stock_info_lines = ["Format: SYMBOL | Price | MA5 | MA20 | RSI | Δ5d | Vol(M) | Trend"]
             
             for symbol in stocks:
+                # Get price from merged.jsonl
+                price_key = f"{symbol}_price"
+                price = prices.get(price_key)
+                
+                if price is None:
+                    # Fallback - no price data available
+                    stock_info_lines.append(f"{symbol} | N/A | N/A | N/A | N/A | N/A | N/A | unknown")
+                    continue
+                
+                # Get OHLCV history for technical indicators
                 ohlcv_history = ohlcv_data.get(symbol, [])
                 
                 if ohlcv_history:
                     # Calculate trend indicators from close prices
                     close_prices = [bar['close'] for bar in ohlcv_history]
                     latest_bar = ohlcv_history[-1]
-                    price = latest_bar['close']
                     
                     ma5 = calculate_ma(close_prices, 5)
                     ma20 = calculate_ma(close_prices, 20)
@@ -309,8 +326,8 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                         f"{symbol} | {price:.2f} | {ma5_str} | {ma20_str} | {rsi_str} | {delta_str} | {vol_millions:.1f} | {trend}"
                     )
                 else:
-                    # Fallback if no OHLCV data available
-                    stock_info_lines.append(f"{symbol} | N/A | N/A | N/A | N/A | N/A | N/A | unknown")
+                    # Have price but no OHLCV history - show price only
+                    stock_info_lines.append(f"{symbol} | {price:.2f} | N/A | N/A | N/A | N/A | N/A | unknown")
             
             stock_info = "\n".join(stock_info_lines)
             
