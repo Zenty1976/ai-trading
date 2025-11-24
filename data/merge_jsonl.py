@@ -27,9 +27,8 @@ output_file = os.path.join(current_dir, 'merged.jsonl')
 with open(output_file, 'w', encoding='utf-8') as fout:
     for fp in files:
         basename = os.path.basename(fp)
-        # Include NASDAQ 100 symbols + QQQ benchmark
-        if not any(symbol in basename for symbol in all_nasdaq_100_symbols + ['QQQ']):
-            continue
+        # Include ALL stock symbols (not limited to NASDAQ 100)
+        # This allows users to add ANY custom stocks they want
         with open(fp, 'r', encoding='utf-8') as f:
             data = json.load(f)
         # 统一重命名："1. open" -> "1. buy price"；"4. close" -> "4. sell price"
