@@ -3,6 +3,22 @@
     {
       "symbol": "AAPL",
       "enabled": true
+    },
+    {
+      "symbol": "SERV",
+      "enabled": true
+    },
+    {
+      "symbol": "TERN",
+      "enabled": true
+    },
+    {
+      "symbol": "FSLR",
+      "enabled": true
+    },
+    {
+      "symbol": "LLY",
+      "enabled": true
     }
   ],
   "config": {
