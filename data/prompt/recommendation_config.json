@@ -1,0 +1,11 @@
+{
+  "stocks": [
+    {
+      "symbol": "APPL",
+      "enabled": true
+    }
+  ],
+  "config": {
+    "agent": "gpt-4o"
+  }
+}

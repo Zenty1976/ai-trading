@@ -1,290 +1,397 @@
-// Prompt Recommendation Page JavaScript
-let stocks = [];
-let config = {
-    agent: 'gpt-4o'
-};
+document.addEventListener('DOMContentLoaded', async function() {
+    const stockSymbolInput = document.getElementById('stockSymbolInput');
+    const addStockBtn = document.getElementById('addStockBtn');
+    const stockError = document.getElementById('stockError');
+    const stockListContainer = document.getElementById('stockListContainer');
+    const stockListEmpty = document.getElementById('stockListEmpty');
+    const stockList = document.getElementById('stockList');
+    const agentSelect = document.getElementById('agentSelect');
+    const generateRecommendationBtn = document.getElementById('generateRecommendationBtn');
+    const generateStatus = document.getElementById('generateStatus');
+    const configSummary = document.getElementById('configSummary');
+    const summaryStockCount = document.getElementById('summaryStockCount');
+    const summaryAgent = document.getElementById('summaryAgent');
+    const resultsSection = document.getElementById('resultsSection');
 
-// Load saved configuration on page load
-async function loadConfig() {
-    try {
-        const response = await fetch('/api/prompt/config');
-        if (response.ok) {
-            const data = await response.json();
-            stocks = data.stocks || [];
-            config = data.config || { agent: 'gpt-4o' };
+    // State
+    let stocks = [];
+    let selectedAgent = 'gpt-4o';
+
+    // Load configuration from server
+    async function loadConfiguration() {
+        try {
+            const response = await fetch('/api/prompt/config');
+            if (response.ok) {
+                const config = await response.json();
+                stocks = config.stocks || [];
+                selectedAgent = config.config?.agent || 'gpt-4o';
+                agentSelect.value = selectedAgent;
+                renderStockList();
+                updateSummary();
+            }
+        } catch (error) {
+            console.error('Error loading configuration:', error);
+        }
+    }
+
+    // Save configuration to server
+    async function saveConfiguration() {
+        try {
+            const config = {
+                stocks: stocks,
+                config: { agent: selectedAgent }
+            };
+            const response = await fetch('/api/prompt/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(config)
+            });
+            if (!response.ok) {
+                console.error('Error saving configuration');
+            }
+        } catch (error) {
+            console.error('Error saving configuration:', error);
+        }
+    }
+
+    // Add stock
+    addStockBtn.addEventListener('click', function() {
+        const symbol = stockSymbolInput.value.trim().toUpperCase();
+        
+        if (!symbol) {
+            showError('Please enter a stock symbol');
+            return;
+        }
+        
+        if (!/^[A-Z]{1,6}$/.test(symbol)) {
+            showError('Invalid stock symbol. Use 1-6 letters only.');
+            return;
+        }
+        
+        if (stocks.some(s => s.symbol === symbol)) {
+            showError('Stock already added');
+            return;
+        }
+        
+        stocks.push({ symbol: symbol, enabled: true });
+        stockSymbolInput.value = '';
+        hideError();
+        renderStockList();
+        updateSummary();
+        saveConfiguration();
+    });
+
+    // Enter key support
+    stockSymbolInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            addStockBtn.click();
+        }
+    });
+
+    // Show/hide error
+    function showError(message) {
+        stockError.textContent = message;
+        stockError.style.display = 'block';
+    }
+
+    function hideError() {
+        stockError.style.display = 'none';
+    }
+
+    // Render stock list
+    function renderStockList() {
+        if (stocks.length === 0) {
+            stockListEmpty.style.display = 'block';
+            stockList.style.display = 'none';
+            return;
+        }
+
+        stockListEmpty.style.display = 'none';
+        stockList.style.display = 'block';
+        stockList.innerHTML = '';
+
+        stocks.forEach((stock, index) => {
+            const stockItem = document.createElement('div');
+            stockItem.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 0.5rem;';
             
-            // Update UI
-            renderStockList();
-            document.getElementById('agentSelect').value = config.agent;
+            const leftSide = document.createElement('div');
+            leftSide.style.cssText = 'display: flex; align-items: center; gap: 0.75rem;';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = stock.enabled;
+            checkbox.style.cssText = 'width: 18px; height: 18px; cursor: pointer;';
+            checkbox.addEventListener('change', function() {
+                stocks[index].enabled = this.checked;
+                updateSummary();
+                saveConfiguration();
+            });
+            
+            const symbolText = document.createElement('span');
+            symbolText.textContent = stock.symbol;
+            symbolText.style.cssText = 'color: var(--accent-cyan); font-weight: 600; font-size: 1rem;';
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.textContent = '×';
+            removeBtn.style.cssText = 'width: 28px; height: 28px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; line-height: 1; transition: all 0.2s;';
+            removeBtn.addEventListener('click', function() {
+                stocks.splice(index, 1);
+                renderStockList();
+                updateSummary();
+                saveConfiguration();
+            });
+            
+            leftSide.appendChild(checkbox);
+            leftSide.appendChild(symbolText);
+            stockItem.appendChild(leftSide);
+            stockItem.appendChild(removeBtn);
+            stockList.appendChild(stockItem);
+        });
+    }
+
+    // Update summary and button state
+    function updateSummary() {
+        const enabledStocks = stocks.filter(s => s.enabled);
+        const count = enabledStocks.length;
+        
+        summaryStockCount.textContent = count;
+        summaryAgent.textContent = getAgentDisplayName(selectedAgent);
+        
+        if (count > 0) {
+            configSummary.style.display = 'block';
+            generateRecommendationBtn.disabled = false;
+            generateRecommendationBtn.style.background = 'linear-gradient(135deg, var(--accent-cyan), var(--accent-blue))';
+            generateRecommendationBtn.style.cursor = 'pointer';
+        } else {
+            configSummary.style.display = 'none';
+            generateRecommendationBtn.disabled = true;
+            generateRecommendationBtn.style.background = 'var(--bg-secondary)';
+            generateRecommendationBtn.style.cursor = 'not-allowed';
+        }
+    }
+
+    // Get agent display name
+    function getAgentDisplayName(agent) {
+        const names = {
+            'gpt-4o': 'GPT-4o',
+            'gpt-4o-mini': 'GPT-4o Mini',
+            'claude-3-5-sonnet-20241022': 'Claude 3.5 Sonnet',
+            'deepseek-chat': 'DeepSeek Chat'
+        };
+        return names[agent] || agent;
+    }
+
+    // Agent selection change
+    agentSelect.addEventListener('change', function() {
+        selectedAgent = this.value;
+        updateSummary();
+        saveConfiguration();
+    });
+
+    // Generate recommendations
+    generateRecommendationBtn.addEventListener('click', async function() {
+        const enabledStocks = stocks.filter(s => s.enabled);
+        
+        if (enabledStocks.length === 0) {
+            generateStatus.textContent = 'Please select at least one stock';
+            generateStatus.style.color = 'var(--error-color)';
+            return;
+        }
+
+        generateRecommendationBtn.disabled = true;
+        generateRecommendationBtn.textContent = 'Generating...';
+        generateStatus.textContent = 'Fetching market data and generating AI recommendations...';
+        generateStatus.style.color = 'var(--accent-cyan)';
+
+        try {
+            const response = await fetch('/api/prompt/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stocks: enabledStocks.map(s => s.symbol),
+                    agent: selectedAgent
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to generate recommendations');
+            }
+
+            displayRecommendations(data);
+            generateStatus.textContent = 'Recommendations generated successfully';
+            generateStatus.style.color = 'var(--success-color)';
+
+        } catch (error) {
+            console.error('Error generating recommendations:', error);
+            generateStatus.textContent = `Error: ${error.message}`;
+            generateStatus.style.color = 'var(--error-color)';
+        } finally {
+            generateRecommendationBtn.disabled = false;
+            generateRecommendationBtn.textContent = 'Generate Recommendations';
             updateSummary();
         }
-    } catch (error) {
-        console.error('Error loading config:', error);
-    }
-}
-
-// Save configuration to server
-async function saveConfig() {
-    try {
-        const response = await fetch('/api/prompt/config', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                stocks: stocks,
-                config: config
-            })
-        });
-        
-        if (!response.ok) {
-            throw new Error('Failed to save configuration');
-        }
-    } catch (error) {
-        console.error('Error saving config:', error);
-        showError('Failed to save configuration');
-    }
-}
-
-// Render the stock list
-function renderStockList() {
-    const stockList = document.getElementById('stockList');
-    const emptyState = document.getElementById('stockListEmpty');
-    
-    if (stocks.length === 0) {
-        stockList.style.display = 'none';
-        emptyState.style.display = 'block';
-        document.getElementById('generateRecommendationBtn').disabled = true;
-        updateSummary();
-        return;
-    }
-    
-    stockList.style.display = 'block';
-    emptyState.style.display = 'none';
-    
-    stockList.innerHTML = stocks.map((stock, index) => `
-        <li style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 0.5rem; background: ${stock.enabled ? '#fff' : '#f9f9f9'};">
-            <div style="display: flex; align-items: center; gap: 1rem; flex: 1;">
-                <input 
-                    type="checkbox" 
-                    ${stock.enabled ? 'checked' : ''} 
-                    onchange="toggleStock(${index})"
-                    style="width: 18px; height: 18px; cursor: pointer;"
-                >
-                <span style="font-weight: 600; font-size: 1.1rem; font-family: monospace; color: ${stock.enabled ? '#333' : '#999'};">
-                    ${stock.symbol}
-                </span>
-            </div>
-            <button 
-                onclick="removeStock(${index})" 
-                class="btn-danger"
-                style="padding: 0.4rem 0.8rem; font-size: 0.9rem;"
-            >
-                Remove
-            </button>
-        </li>
-    `).join('');
-    
-    // Update generate button state
-    const hasEnabledStocks = stocks.some(s => s.enabled);
-    document.getElementById('generateRecommendationBtn').disabled = !hasEnabledStocks;
-    
-    updateSummary();
-}
-
-// Add a stock
-function addStock() {
-    const input = document.getElementById('stockSymbolInput');
-    const symbol = input.value.trim().toUpperCase();
-    
-    // Validate input
-    if (!symbol) {
-        showError('Please enter a stock symbol');
-        return;
-    }
-    
-    if (!/^[A-Z]{1,6}$/.test(symbol)) {
-        showError('Stock symbol must be 1-6 letters (A-Z)');
-        return;
-    }
-    
-    // Check for duplicates
-    if (stocks.some(s => s.symbol === symbol)) {
-        showError(`${symbol} is already in the list`);
-        return;
-    }
-    
-    // Add stock
-    stocks.push({
-        symbol: symbol,
-        enabled: true
     });
-    
-    // Clear input and error
-    input.value = '';
-    hideError();
-    
-    // Update UI and save
-    renderStockList();
-    saveConfig();
-}
 
-// Remove a stock
-function removeStock(index) {
-    stocks.splice(index, 1);
-    renderStockList();
-    saveConfig();
-}
+    // Display recommendations
+    function displayRecommendations(data) {
+        const resultsMetadata = document.getElementById('resultsMetadata');
+        const summaryEmpty = document.getElementById('summaryEmpty');
+        const summaryBuy = document.getElementById('summaryBuy');
+        const summarySell = document.getElementById('summarySell');
+        const summaryHold = document.getElementById('summaryHold');
+        const buyList = document.getElementById('buyList');
+        const sellList = document.getElementById('sellList');
+        const holdList = document.getElementById('holdList');
+        const requestContent = document.getElementById('requestContent');
+        const responseContent = document.getElementById('responseContent');
 
-// Toggle stock enabled state
-function toggleStock(index) {
-    stocks[index].enabled = !stocks[index].enabled;
-    renderStockList();
-    saveConfig();
-}
+        // Show results section
+        resultsSection.style.display = 'block';
 
-// Update agent selection
-function updateAgent() {
-    const agentSelect = document.getElementById('agentSelect');
-    config.agent = agentSelect.value;
-    updateSummary();
-    saveConfig();
-}
-
-// Update summary section
-function updateSummary() {
-    const enabledCount = stocks.filter(s => s.enabled).length;
-    document.getElementById('summaryStockCount').textContent = enabledCount;
-    document.getElementById('summaryAgent').textContent = getAgentDisplayName(config.agent);
-    
-    const summaryDiv = document.getElementById('configSummary');
-    if (stocks.length > 0) {
-        summaryDiv.style.display = 'block';
-    } else {
-        summaryDiv.style.display = 'none';
-    }
-}
-
-// Get human-readable agent name
-function getAgentDisplayName(agentId) {
-    const names = {
-        'gpt-4o': 'GPT-4o (OpenAI)',
-        'gpt-4o-mini': 'GPT-4o Mini (OpenAI)',
-        'claude-3-5-sonnet-20241022': 'Claude 3.5 Sonnet (Anthropic)',
-        'deepseek-chat': 'DeepSeek Chat'
-    };
-    return names[agentId] || agentId;
-}
-
-// Generate recommendations
-async function generateRecommendations() {
-    const enabledStocks = stocks.filter(s => s.enabled);
-    
-    if (enabledStocks.length === 0) {
-        showError('Please select at least one stock');
-        return;
-    }
-    
-    const generateBtn = document.getElementById('generateRecommendationBtn');
-    const statusText = document.getElementById('generateStatus');
-    
-    // Update UI to loading state
-    generateBtn.disabled = true;
-    generateBtn.textContent = 'Generating...';
-    statusText.textContent = 'Calling AI agent... This may take a moment.';
-    statusText.style.color = '#666';
-    
-    try {
-        const response = await fetch('/api/prompt/generate', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                stocks: enabledStocks.map(s => s.symbol),
-                agent: config.agent
-            })
+        // Set metadata
+        const timestamp = new Date(data.timestamp).toLocaleString('da-DK', {
+            timeZone: 'Europe/Copenhagen',
+            hour12: false,
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
         });
-        
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || 'Failed to generate recommendations');
-        }
-        
-        const result = await response.json();
-        
-        // Display recommendations
-        displayRecommendations(result);
-        
-        statusText.textContent = 'Recommendations generated successfully!';
-        statusText.style.color = '#28a745';
-        
-    } catch (error) {
-        console.error('Error generating recommendations:', error);
-        statusText.textContent = `Error: ${error.message}`;
-        statusText.style.color = '#ff4444';
-    } finally {
-        generateBtn.disabled = false;
-        generateBtn.textContent = 'Generate Recommendations';
+        resultsMetadata.innerHTML = `<strong>Agent:</strong> ${getAgentDisplayName(data.agent)} | <strong>Generated:</strong> ${timestamp}`;
+
+        // Parse recommendations
+        const recommendations = parseRecommendations(data.recommendations);
+
+        // Clear lists
+        buyList.innerHTML = '';
+        sellList.innerHTML = '';
+        holdList.innerHTML = '';
+
+        // Populate lists
+        let hasBuy = false, hasSell = false, hasHold = false;
+
+        recommendations.forEach(rec => {
+            const item = document.createElement('li');
+            item.style.cssText = 'padding: 0.5rem 0; color: var(--text-primary); font-size: 0.95rem;';
+            item.innerHTML = `<strong>${rec.symbol}</strong>: ${rec.reasoning}`;
+
+            if (rec.action === 'BUY') {
+                buyList.appendChild(item);
+                hasBuy = true;
+            } else if (rec.action === 'SELL') {
+                sellList.appendChild(item);
+                hasSell = true;
+            } else if (rec.action === 'HOLD') {
+                holdList.appendChild(item);
+                hasHold = true;
+            }
+        });
+
+        // Show/hide sections
+        summaryEmpty.style.display = (!hasBuy && !hasSell && !hasHold) ? 'block' : 'none';
+        summaryBuy.style.display = hasBuy ? 'block' : 'none';
+        summarySell.style.display = hasSell ? 'block' : 'none';
+        summaryHold.style.display = hasHold ? 'block' : 'none';
+
+        // Set debug sections
+        requestContent.textContent = JSON.stringify(data.request || {}, null, 2);
+        responseContent.textContent = data.recommendations;
+
+        // Setup collapsible sections
+        setupCollapsible('requestToggle', 'requestSection');
+        setupCollapsible('responseToggle', 'responseSection');
+
+        // Scroll to results
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-}
 
-// Display recommendations
-function displayRecommendations(result) {
-    const section = document.getElementById('recommendationsSection');
-    const output = document.getElementById('recommendationsOutput');
-    
-    section.style.display = 'block';
-    
-    output.innerHTML = `
-        <div style="margin-bottom: 1rem; padding: 1rem; background: #f0f8ff; border-radius: 8px;">
-            <p style="margin: 0; font-size: 0.9rem; color: #666;">
-                <strong>Agent:</strong> ${getAgentDisplayName(result.agent || config.agent)}
-            </p>
-            <p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; color: #666;">
-                <strong>Generated:</strong> ${new Date(result.timestamp).toLocaleString('da-DK')}
-            </p>
-        </div>
-        <div style="white-space: pre-wrap; font-family: 'Courier New', monospace; font-size: 0.95rem; line-height: 1.6; padding: 1.5rem; background: #f9f9f9; border-radius: 8px; border: 1px solid #ddd;">
-${result.recommendations || 'No recommendations available'}
-        </div>
-    `;
-    
-    // Scroll to recommendations
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+    // Parse recommendations from AI response
+    function parseRecommendations(text) {
+        const recommendations = [];
+        const lines = text.split('\n');
+        
+        let currentStock = null;
+        let currentAction = null;
+        let currentReasoning = [];
 
-// Show error message
-function showError(message) {
-    const errorEl = document.getElementById('stockError');
-    errorEl.textContent = message;
-    errorEl.style.display = 'block';
-}
+        lines.forEach(line => {
+            line = line.trim();
+            
+            // Match stock symbol patterns like "AAPL:" or "**AAPL**:"
+            const stockMatch = line.match(/^\*{0,2}([A-Z]{1,6})\*{0,2}:?/);
+            if (stockMatch) {
+                // Save previous stock if exists
+                if (currentStock) {
+                    recommendations.push({
+                        symbol: currentStock,
+                        action: currentAction || 'HOLD',
+                        reasoning: currentReasoning.join(' ').trim()
+                    });
+                }
+                
+                currentStock = stockMatch[1];
+                currentAction = null;
+                currentReasoning = [];
+                
+                // Check for action in the same line
+                const upperLine = line.toUpperCase();
+                if (upperLine.includes('BUY')) currentAction = 'BUY';
+                else if (upperLine.includes('SELL')) currentAction = 'SELL';
+                else if (upperLine.includes('HOLD')) currentAction = 'HOLD';
+                
+                // Extract reasoning from same line
+                const reasoningText = line.replace(/^\*{0,2}[A-Z]{1,6}\*{0,2}:?\s*/i, '').trim();
+                if (reasoningText) {
+                    currentReasoning.push(reasoningText);
+                }
+            } else if (currentStock && line) {
+                // Check for action keywords
+                const upperLine = line.toUpperCase();
+                if (!currentAction) {
+                    if (upperLine.includes('BUY')) currentAction = 'BUY';
+                    else if (upperLine.includes('SELL')) currentAction = 'SELL';
+                    else if (upperLine.includes('HOLD')) currentAction = 'HOLD';
+                }
+                
+                // Add to reasoning
+                currentReasoning.push(line);
+            }
+        });
 
-// Hide error message
-function hideError() {
-    const errorEl = document.getElementById('stockError');
-    errorEl.style.display = 'none';
-}
-
-// Event listeners
-document.addEventListener('DOMContentLoaded', function() {
-    // Load saved configuration
-    loadConfig();
-    
-    // Add stock button
-    document.getElementById('addStockBtn').addEventListener('click', addStock);
-    
-    // Add stock on Enter key
-    document.getElementById('stockSymbolInput').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            addStock();
+        // Save last stock
+        if (currentStock) {
+            recommendations.push({
+                symbol: currentStock,
+                action: currentAction || 'HOLD',
+                reasoning: currentReasoning.join(' ').trim()
+            });
         }
-    });
-    
-    // Agent selection
-    document.getElementById('agentSelect').addEventListener('change', updateAgent);
-    
-    // Generate recommendations button
-    document.getElementById('generateRecommendationBtn').addEventListener('click', generateRecommendations);
+
+        return recommendations;
+    }
+
+    // Setup collapsible sections
+    function setupCollapsible(toggleId, sectionId) {
+        const toggle = document.getElementById(toggleId);
+        const section = document.getElementById(sectionId);
+        
+        if (toggle && section) {
+            toggle.onclick = function() {
+                const arrow = this.querySelector('span');
+                if (section.style.display === 'none') {
+                    section.style.display = 'block';
+                    arrow.textContent = '▼';
+                } else {
+                    section.style.display = 'none';
+                    arrow.textContent = '▶';
+                }
+            };
+        }
+    }
+
+    // Initialize
+    await loadConfiguration();
 });

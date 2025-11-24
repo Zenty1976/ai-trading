@@ -50,94 +50,142 @@
     <main class="container">
         <header class="page-header">
             <h2 class="page-title">AI Recommendation</h2>
-            <p class="subtitle">Configure stocks and AI agent for recommendations</p>
+            <p class="subtitle">Get AI-powered stock recommendations based on market data</p>
+            <div class="badge-container" style="margin-top: 1rem;">
+                <span class="account-type-badge" style="background: rgba(0, 212, 255, 0.1); color: var(--accent-cyan); padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.9rem; font-weight: 600; border: 1px solid var(--accent-cyan);">
+                    🧪 PAPER TRADING
+                </span>
+            </div>
         </header>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;">
-            <!-- Left Column: Stock List -->
-            <section class="card">
-                <div class="card-header">
-                    <h3>Stock Selection</h3>
-                    <p class="subtitle">Add stocks to get AI recommendations</p>
-                </div>
-                <div class="card-body">
-                    <!-- Add Stock Form -->
-                    <div style="margin-bottom: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input 
-                                type="text" 
-                                id="stockSymbolInput" 
-                                placeholder="Stock symbol (e.g., AAPL)" 
-                                class="input-field"
-                                style="flex: 1; text-transform: uppercase;"
-                                maxlength="6"
-                            >
-                            <button id="addStockBtn" class="btn-primary">Add Stock</button>
-                        </div>
-                        <p id="stockError" class="error-message" style="display: none; margin-top: 0.5rem; color: #ff4444; font-size: 0.9rem;"></p>
-                    </div>
-
-                    <!-- Stock List -->
-                    <div id="stockListContainer">
-                        <div id="stockListEmpty" class="empty-state" style="text-align: center; padding: 2rem; color: #888;">
-                            <p>No stocks added yet</p>
-                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">Add a stock symbol to get started</p>
-                        </div>
-                        <ul id="stockList" style="list-style: none; padding: 0; display: none;">
-                            <!-- Stock items will be added here dynamically -->
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Right Column: Configuration -->
-            <section class="card">
-                <div class="card-header">
-                    <h3>Configuration</h3>
-                    <p class="subtitle">Select AI agent for recommendations</p>
-                </div>
-                <div class="card-body">
-                    <!-- Agent Selection -->
-                    <div style="margin-bottom: 1.5rem;">
-                        <label for="agentSelect" class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">AI Agent</label>
-                        <select id="agentSelect" class="input-field" style="width: 100%;">
-                            <option value="gpt-4o">GPT-4o (OpenAI)</option>
-                            <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
-                            <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet (Anthropic)</option>
-                            <option value="deepseek-chat">DeepSeek Chat</option>
-                        </select>
-                    </div>
-
-                    <!-- Generate Button -->
-                    <div style="margin-top: 2rem;">
-                        <button id="generateRecommendationBtn" class="btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;" disabled>
-                            Generate Recommendations
-                        </button>
-                        <p id="generateStatus" class="info-message" style="margin-top: 1rem; font-size: 0.9rem; color: #888; text-align: center;"></p>
-                    </div>
-
-                    <!-- Summary -->
-                    <div id="configSummary" style="margin-top: 2rem; padding: 1rem; background: #f5f5f5; border-radius: 8px; display: none;">
-                        <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: #666;">Summary</h4>
-                        <p style="margin: 0.25rem 0; font-size: 0.9rem;"><strong>Selected stocks:</strong> <span id="summaryStockCount">0</span></p>
-                        <p style="margin: 0.25rem 0; font-size: 0.9rem;"><strong>AI Agent:</strong> <span id="summaryAgent">-</span></p>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- Recommendations Output -->
-        <section class="card" id="recommendationsSection" style="margin-top: 2rem; display: none;">
+        <!-- Configuration Section -->
+        <div class="card" style="margin-bottom: 2rem;">
             <div class="card-header">
-                <h3>AI Recommendations</h3>
-                <p class="subtitle">Generated recommendations for selected stocks</p>
+                <h3>Configuration</h3>
             </div>
             <div class="card-body">
-                <div id="recommendationsOutput">
-                    <!-- Recommendations will be displayed here -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                    <!-- Left: Stock Selection -->
+                    <div>
+                        <h4 style="color: var(--accent-cyan); margin-bottom: 1rem; font-size: 1rem;">Stock Selection</h4>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Add Stock Symbol</label>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <input 
+                                    type="text" 
+                                    id="stockSymbolInput" 
+                                    placeholder="AAPL" 
+                                    style="flex: 1; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem; text-transform: uppercase;"
+                                    maxlength="6"
+                                >
+                                <button id="addStockBtn" style="padding: 0.75rem 1.5rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); cursor: pointer; transition: all 0.2s;">
+                                    Add
+                                </button>
+                            </div>
+                            <p id="stockError" style="display: none; margin-top: 0.5rem; color: var(--error-color); font-size: 0.9rem;"></p>
+                        </div>
+
+                        <!-- Stock List -->
+                        <div id="stockListContainer" style="margin-top: 1.5rem;">
+                            <div id="stockListEmpty" style="text-align: center; padding: 2rem; color: var(--text-secondary); background: rgba(0, 0, 0, 0.2); border-radius: 8px;">
+                                <p>No stocks added yet</p>
+                                <p style="font-size: 0.9rem; margin-top: 0.5rem;">Add a stock symbol to get started</p>
+                            </div>
+                            <div id="stockList" style="display: none;">
+                                <!-- Stock items will be added here dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: AI Agent & Generate -->
+                    <div>
+                        <h4 style="color: var(--accent-cyan); margin-bottom: 1rem; font-size: 1rem;">AI Agent</h4>
+                        <div style="margin-bottom: 1.5rem;">
+                            <label for="agentSelect" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Select Agent</label>
+                            <select id="agentSelect" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+                                <option value="gpt-4o">GPT-4o (OpenAI)</option>
+                                <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+                                <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet (Anthropic)</option>
+                                <option value="deepseek-chat">DeepSeek Chat</option>
+                            </select>
+                        </div>
+
+                        <!-- Summary -->
+                        <div id="configSummary" style="margin-bottom: 1.5rem; padding: 1rem; background: rgba(0, 212, 255, 0.05); border: 1px solid var(--accent-cyan); border-radius: 8px; display: none;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Selected:</span>
+                                    <strong id="summaryStockCount" style="color: var(--accent-cyan); margin-left: 0.5rem;">0</strong>
+                                    <span style="color: var(--text-secondary); font-size: 0.9rem;"> stocks</span>
+                                </div>
+                                <div>
+                                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Agent:</span>
+                                    <strong id="summaryAgent" style="color: var(--accent-cyan); margin-left: 0.5rem;">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Generate Button -->
+                        <button id="generateRecommendationBtn" style="width: 100%; padding: 1rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1.1rem; cursor: pointer; transition: all 0.2s;" disabled>
+                            Generate Recommendations
+                        </button>
+                        <p id="generateStatus" style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-secondary); text-align: center;"></p>
+                    </div>
                 </div>
             </div>
-        </section>
+        </div>
+
+        <!-- Results Section -->
+        <div class="card" id="resultsSection" style="display: none;">
+            <div class="card-header">
+                <h3>AI Recommendations</h3>
+                <div id="resultsMetadata" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);"></div>
+            </div>
+            <div class="card-body">
+                <!-- Trading Summary -->
+                <div style="margin-bottom: 1.5rem;">
+                    <h4 style="color: var(--accent-blue); margin-bottom: 1rem;">Trading Summary</h4>
+                    <div id="tradingSummary" style="background: rgba(0, 0, 0, 0.2); border-radius: 8px; padding: 1.5rem;">
+                        <div id="summaryEmpty" style="color: var(--text-secondary); text-align: center;">
+                            No specific trading actions identified
+                        </div>
+                        <div id="summaryBuy" style="display: none; margin-bottom: 1rem;">
+                            <h5 style="color: var(--success-color); margin-bottom: 0.5rem; font-size: 1rem;">📈 Buy Recommendations</h5>
+                            <ul id="buyList" style="list-style: none; padding: 0; margin: 0;"></ul>
+                        </div>
+                        <div id="summarySell" style="display: none; margin-bottom: 1rem;">
+                            <h5 style="color: var(--error-color); margin-bottom: 0.5rem; font-size: 1rem;">📉 Sell Recommendations</h5>
+                            <ul id="sellList" style="list-style: none; padding: 0; margin: 0;"></ul>
+                        </div>
+                        <div id="summaryHold" style="display: none;">
+                            <h5 style="color: var(--accent-cyan); margin-bottom: 0.5rem; font-size: 1rem;">✋ Hold Recommendations</h5>
+                            <ul id="holdList" style="list-style: none; padding: 0; margin: 0;"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Request/Response Debug -->
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; cursor: pointer; user-select: none;" id="requestToggle">
+                        <span style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">▶</span>
+                        <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Request (Debug)</h4>
+                    </div>
+                    <div id="requestSection" style="display: none; margin-top: 0.75rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; max-height: 400px; overflow-y: auto;">
+                        <pre id="requestContent" style="margin: 0; color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; align-items: center; cursor: pointer; user-select: none;" id="responseToggle">
+                        <span style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">▶</span>
+                        <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Response (Debug)</h4>
+                    </div>
+                    <div id="responseSection" style="display: none; margin-top: 0.75rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; max-height: 400px; overflow-y: auto;">
+                        <pre id="responseContent" style="margin: 0; color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
 
     <footer class="footer">

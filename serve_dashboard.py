@@ -119,36 +119,179 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             return f"Validation error: {str(e)}"
     
     def generate_ai_recommendations(self, stocks, agent):
-        """Generate AI recommendations for the given stocks"""
+        """Generate AI recommendations for the given stocks using real market data"""
         import openai
+        import sys
+        from pathlib import Path
         
-        # Prepare prompt
-        stocks_list = ", ".join(stocks)
-        prompt = f"""You are a financial analysis AI. Provide brief investment recommendations for the following stocks: {stocks_list}
-
-For each stock, provide:
-1. Current sentiment (Bullish/Neutral/Bearish)
-2. Key factors to consider
-3. Brief recommendation (Buy/Hold/Sell)
-
-Keep the response concise and actionable."""
+        # Import required tools
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from tools.price_tools import fetch_latest_stock_prices, get_ohlcv_last_n_days, get_latest_available_date
         
         try:
-            # Use OpenAI API (you can extend this to support other agents)
-            client = openai.OpenAI()
-            response = client.chat.completions.create(
-                model=agent if agent.startswith('gpt') else 'gpt-4o',
-                messages=[
-                    {"role": "system", "content": "You are a financial analysis expert providing stock recommendations."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.7,
-                max_tokens=1000
-            )
+            # Step 1: Fetch latest stock prices for selected stocks
+            print(f"📊 Fetching market data for: {', '.join(stocks)}")
+            fetch_result = fetch_latest_stock_prices(symbols=stocks, include_today=True)
             
-            return response.choices[0].message.content
+            # Step 2: Get latest available date
+            latest_date = get_latest_available_date()
+            if not latest_date:
+                return "Error generating recommendations: No market data available"
+            
+            # Step 3: Get OHLCV data for last 20 days
+            ohlcv_data = get_ohlcv_last_n_days(symbols=stocks, n_days=20)
+            
+            # Step 4: Build market data context for AI
+            market_data_sections = []
+            for symbol in stocks:
+                ohlcv_list = ohlcv_data.get(symbol, [])
+                if not ohlcv_list:
+                    continue
+                
+                # Get latest price
+                latest = ohlcv_list[-1] if ohlcv_list else None
+                if not latest:
+                    continue
+                
+                # Calculate technical indicators
+                closes = [day['close'] for day in ohlcv_list if day['close'] > 0]
+                
+                # Calculate RMA (Relative Moving Average) - simple moving average
+                rma_20 = sum(closes[-20:]) / 20 if len(closes) >= 20 else sum(closes) / len(closes) if closes else 0
+                rma_10 = sum(closes[-10:]) / 10 if len(closes) >= 10 else sum(closes) / len(closes) if closes else 0
+                rma_5 = sum(closes[-5:]) / 5 if len(closes) >= 5 else sum(closes) / len(closes) if closes else 0
+                
+                # Calculate price change
+                if len(closes) >= 2:
+                    price_change_pct = ((closes[-1] - closes[-2]) / closes[-2]) * 100
+                else:
+                    price_change_pct = 0
+                
+                # Format OHLCV history
+                history_lines = []
+                for day in ohlcv_list[-10:]:  # Last 10 days
+                    history_lines.append(
+                        f"  {day['date']}: O=${day['open']:.2f}, H=${day['high']:.2f}, "
+                        f"L=${day['low']:.2f}, C=${day['close']:.2f}, Vol={day['volume']:,}"
+                    )
+                
+                section = f"""**{symbol}**:
+- Current Price: ${latest['close']:.2f} ({price_change_pct:+.2f}% from previous day)
+- Technical Indicators:
+  * RMA-20: ${rma_20:.2f}
+  * RMA-10: ${rma_10:.2f}
+  * RMA-5: ${rma_5:.2f}
+- Recent 10-Day History:
+{chr(10).join(history_lines)}
+"""
+                market_data_sections.append(section)
+            
+            market_data_context = "\n\n".join(market_data_sections)
+            
+            # Step 5: Build AI prompt (NO portfolio data - just stock recommendations)
+            prompt = f"""You are a professional financial analyst providing stock recommendations based on market data.
+
+**Date:** {latest_date}
+
+**Market Data:**
+{market_data_context}
+
+**Task:**
+Analyze each stock and provide a clear recommendation (BUY, HOLD, or SELL) based on:
+1. Current price trends and momentum
+2. Technical indicators (RMA values show support/resistance levels)
+3. Recent price action and volume patterns
+
+**Important Instructions:**
+- Provide ONE clear recommendation per stock: BUY, HOLD, or SELL
+- Keep reasoning concise (2-3 sentences per stock)
+- Focus on technical analysis based on the provided data
+- Format your response as:
+
+**SYMBOL**: BUY/HOLD/SELL
+Reasoning: [Your 2-3 sentence analysis]
+
+Example:
+**AAPL**: BUY
+Reasoning: Price is trending above all RMA levels with strong volume. Recent breakout suggests continued upward momentum. Technical setup favors accumulation.
+
+Provide recommendations for ALL stocks listed above."""
+            
+            # Step 6: Call AI agent
+            print(f"🤖 Calling {agent} for recommendations...")
+            
+            # Support multiple AI providers
+            if agent.startswith('gpt'):
+                client = openai.OpenAI()
+                response = client.chat.completions.create(
+                    model=agent,
+                    messages=[
+                        {"role": "system", "content": "You are a professional financial analyst with expertise in technical analysis."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.7,
+                    max_tokens=2000
+                )
+                ai_response = response.choices[0].message.content
+            elif agent.startswith('claude'):
+                # Anthropic Claude
+                import anthropic
+                client = anthropic.Anthropic()
+                response = client.messages.create(
+                    model=agent,
+                    max_tokens=2000,
+                    temperature=0.7,
+                    messages=[
+                        {"role": "user", "content": prompt}
+                    ]
+                )
+                ai_response = response.content[0].text
+            elif agent.startswith('deepseek'):
+                # DeepSeek API (OpenAI-compatible)
+                client = openai.OpenAI(
+                    api_key=os.environ.get("DEEPSEEK_API_KEY"),
+                    base_url="https://api.deepseek.com"
+                )
+                response = client.chat.completions.create(
+                    model="deepseek-chat",
+                    messages=[
+                        {"role": "system", "content": "You are a professional financial analyst with expertise in technical analysis."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.7,
+                    max_tokens=2000
+                )
+                ai_response = response.choices[0].message.content
+            else:
+                # Default to GPT-4o
+                client = openai.OpenAI()
+                response = client.chat.completions.create(
+                    model='gpt-4o',
+                    messages=[
+                        {"role": "system", "content": "You are a professional financial analyst with expertise in technical analysis."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.7,
+                    max_tokens=2000
+                )
+                ai_response = response.choices[0].message.content
+            
+            print(f"✅ Recommendations generated successfully")
+            
+            # Return both the AI response and the request data
+            return {
+                "recommendations": ai_response,
+                "request": {
+                    "stocks": stocks,
+                    "date": latest_date,
+                    "prompt": prompt,
+                    "market_data": market_data_context
+                }
+            }
             
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             return f"Error generating recommendations: {str(e)}"
     
     def do_GET(self):
@@ -1408,24 +1551,26 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                     return
                 
                 # Generate recommendations using AI
-                recommendations = self.generate_ai_recommendations(stocks, agent)
+                result = self.generate_ai_recommendations(stocks, agent)
                 
-                # Check if recommendations indicate an error
-                if recommendations.startswith("Error generating recommendations:"):
+                # Check if result is an error string
+                if isinstance(result, str) and result.startswith("Error generating recommendations:"):
                     self.send_response(500)
                     self.send_header('Content-type', 'application/json')
                     self.end_headers()
-                    error_response = {"error": recommendations}
+                    error_response = {"error": result}
                     self.wfile.write(json.dumps(error_response).encode())
-                    print(f"❌ {recommendations}")
+                    print(f"❌ {result}")
                     return
                 
+                # Result is a dict with recommendations and request data
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
                 response = {
                     "success": True,
-                    "recommendations": recommendations,
+                    "recommendations": result.get("recommendations", ""),
+                    "request": result.get("request", {}),
                     "agent": agent,
                     "timestamp": datetime.now().isoformat()
                 }
