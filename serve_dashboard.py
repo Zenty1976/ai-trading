@@ -1410,6 +1410,16 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 # Generate recommendations using AI
                 recommendations = self.generate_ai_recommendations(stocks, agent)
                 
+                # Check if recommendations indicate an error
+                if recommendations.startswith("Error generating recommendations:"):
+                    self.send_response(500)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": recommendations}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    print(f"❌ {recommendations}")
+                    return
+                
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
