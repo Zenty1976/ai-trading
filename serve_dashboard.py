@@ -351,12 +351,12 @@ Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reason
 
 {reasoning_context}
 
-**Market Snapshot (Top 20 NASDAQ-100 Stocks)**
+**Market Snapshot**
 
 {stock_info}
 
 **Analysis Guidelines:**
-- **ONLY provide recommendations for these stocks: {', '.join(stocks)}**
+- ONLY provide recommendations for these stocks: {', '.join(stocks)}
 - Compare current price vs MA5/MA20 for trend (up = above MA20, down = below).
 - RSI <30 = oversold (potential rebound), RSI >70 = overbought (potential pullback).
 - Δ5d = short-term momentum (% change last 5 days).
