@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendation - AI Trader</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-top">
+                <div class="nav-brand">
+                    <img src="figs/brand-logo.png?v=3" alt="AI Trader" class="brand-icon">
+                    <h1>AI Trader</h1>
+                </div>
+                <div class="nav-section-buttons">
+                    <span class="nav-section-label" data-section="training">Training</span>
+                    <span class="nav-section-label" data-section="real-trading">Real Trading</span>
+                    <span class="nav-section-label" data-section="prompt">Prompt</span>
+                </div>
+            </div>
+            <div class="nav-bottom">
+                <ul class="nav-section-links" data-section="training">
+                    <li><a href="index.html" class="nav-link">Overall Performance</a></li>
+                    <li><a href="portfolio.html" class="nav-link">Agent Portfolio</a></li>
+                    <li><a href="training.html" class="nav-link">Training<span id="trainingStatusSpinner" class="training-status-spinner" style="display: none;"></span></a></li>
+                </ul>
+                <div class="nav-section-settings" data-section="training">
+                    <a href="settings.html" class="nav-link">Settings</a>
+                </div>
+                <ul class="nav-section-links" data-section="real-trading">
+                    <li><a href="real-trading.html" class="nav-link">Performance Overview</a></li>
+                    <li><a href="trade-history.html" class="nav-link">Trade History</a></li>
+                    <li><a href="recommendation.html" class="nav-link">AI Trading</a></li>
+                </ul>
+                <div class="nav-section-settings" data-section="real-trading">
+                    <a href="real-trading-settings.html" class="nav-link">Settings</a>
+                </div>
+                <ul class="nav-section-links" data-section="prompt">
+                    <li><a href="prompt-recommendation.html" class="nav-link active">Recommendation</a></li>
+                </ul>
+                <div class="nav-section-settings" data-section="prompt">
+                    <!-- Future settings page -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h2 class="page-title">AI Recommendation</h2>
+            <p class="subtitle">Configure stocks and AI agent for recommendations</p>
+        </header>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;">
+            <!-- Left Column: Stock List -->
+            <section class="card">
+                <div class="card-header">
+                    <h3>Stock Selection</h3>
+                    <p class="subtitle">Add stocks to get AI recommendations</p>
+                </div>
+                <div class="card-body">
+                    <!-- Add Stock Form -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem;">
+                            <input 
+                                type="text" 
+                                id="stockSymbolInput" 
+                                placeholder="Stock symbol (e.g., AAPL)" 
+                                class="input-field"
+                                style="flex: 1; text-transform: uppercase;"
+                                maxlength="6"
+                            >
+                            <button id="addStockBtn" class="btn-primary">Add Stock</button>
+                        </div>
+                        <p id="stockError" class="error-message" style="display: none; margin-top: 0.5rem; color: #ff4444; font-size: 0.9rem;"></p>
+                    </div>
+
+                    <!-- Stock List -->
+                    <div id="stockListContainer">
+                        <div id="stockListEmpty" class="empty-state" style="text-align: center; padding: 2rem; color: #888;">
+                            <p>No stocks added yet</p>
+                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">Add a stock symbol to get started</p>
+                        </div>
+                        <ul id="stockList" style="list-style: none; padding: 0; display: none;">
+                            <!-- Stock items will be added here dynamically -->
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Configuration -->
+            <section class="card">
+                <div class="card-header">
+                    <h3>Configuration</h3>
+                    <p class="subtitle">Select AI agent for recommendations</p>
+                </div>
+                <div class="card-body">
+                    <!-- Agent Selection -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <label for="agentSelect" class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">AI Agent</label>
+                        <select id="agentSelect" class="input-field" style="width: 100%;">
+                            <option value="gpt-4o">GPT-4o (OpenAI)</option>
+                            <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+                            <option value="claude-3-5-sonnet-20241022">Claude 3.5 Sonnet (Anthropic)</option>
+                            <option value="deepseek-chat">DeepSeek Chat</option>
+                        </select>
+                    </div>
+
+                    <!-- Generate Button -->
+                    <div style="margin-top: 2rem;">
+                        <button id="generateRecommendationBtn" class="btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;" disabled>
+                            Generate Recommendations
+                        </button>
+                        <p id="generateStatus" class="info-message" style="margin-top: 1rem; font-size: 0.9rem; color: #888; text-align: center;"></p>
+                    </div>
+
+                    <!-- Summary -->
+                    <div id="configSummary" style="margin-top: 2rem; padding: 1rem; background: #f5f5f5; border-radius: 8px; display: none;">
+                        <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: #666;">Summary</h4>
+                        <p style="margin: 0.25rem 0; font-size: 0.9rem;"><strong>Selected stocks:</strong> <span id="summaryStockCount">0</span></p>
+                        <p style="margin: 0.25rem 0; font-size: 0.9rem;"><strong>AI Agent:</strong> <span id="summaryAgent">-</span></p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Recommendations Output -->
+        <section class="card" id="recommendationsSection" style="margin-top: 2rem; display: none;">
+            <div class="card-header">
+                <h3>AI Recommendations</h3>
+                <p class="subtitle">Generated recommendations for selected stocks</p>
+            </div>
+            <div class="card-body">
+                <div id="recommendationsOutput">
+                    <!-- Recommendations will be displayed here -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>AI Trading Agent - Prompt Mode</p>
+    </footer>
+
+    <script src="assets/js/navigation.js"></script>
+    <script src="assets/js/training-status.js"></script>
+    <script src="assets/js/account-type-badge.js"></script>
+    <script src="assets/js/prompt-recommendation.js"></script>
+</body>
+</html>

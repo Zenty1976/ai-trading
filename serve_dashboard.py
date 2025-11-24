@@ -118,6 +118,39 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         except Exception as e:
             return f"Validation error: {str(e)}"
     
+    def generate_ai_recommendations(self, stocks, agent):
+        """Generate AI recommendations for the given stocks"""
+        import openai
+        
+        # Prepare prompt
+        stocks_list = ", ".join(stocks)
+        prompt = f"""You are a financial analysis AI. Provide brief investment recommendations for the following stocks: {stocks_list}
+
+For each stock, provide:
+1. Current sentiment (Bullish/Neutral/Bearish)
+2. Key factors to consider
+3. Brief recommendation (Buy/Hold/Sell)
+
+Keep the response concise and actionable."""
+        
+        try:
+            # Use OpenAI API (you can extend this to support other agents)
+            client = openai.OpenAI()
+            response = client.chat.completions.create(
+                model=agent if agent.startswith('gpt') else 'gpt-4o',
+                messages=[
+                    {"role": "system", "content": "You are a financial analysis expert providing stock recommendations."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.7,
+                max_tokens=1000
+            )
+            
+            return response.choices[0].message.content
+            
+        except Exception as e:
+            return f"Error generating recommendations: {str(e)}"
+    
     def do_GET(self):
         # Redirect root URL to Real Trading by default (but allow direct access to index.html)
         if self.path == '/':
@@ -295,6 +328,35 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error getting auto-mode status: {e}")
+        
+        elif self.path == '/api/prompt/config':
+            # GET prompt configuration
+            try:
+                config_file = Path("data/prompt/recommendation_config.json")
+                config_file.parent.mkdir(parents=True, exist_ok=True)
+                
+                if config_file.exists():
+                    with open(config_file, 'r') as f:
+                        config_data = json.load(f)
+                else:
+                    # Default configuration
+                    config_data = {
+                        "stocks": [],
+                        "config": {"agent": "gpt-4o"}
+                    }
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(config_data).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error loading prompt config: {e}")
         
         else:
             super().do_GET()
@@ -1299,6 +1361,73 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error syncing with Alpaca: {e}")
+        
+        elif self.path == '/api/prompt/config':
+            # POST/save prompt configuration
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            
+            try:
+                config_data = json.loads(post_data.decode('utf-8'))
+                config_file = Path("data/prompt/recommendation_config.json")
+                config_file.parent.mkdir(parents=True, exist_ok=True)
+                
+                with open(config_file, 'w') as f:
+                    json.dump(config_data, f, indent=2)
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {"success": True, "message": "Configuration saved"}
+                self.wfile.write(json.dumps(response).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error saving prompt config: {e}")
+        
+        elif self.path == '/api/prompt/generate':
+            # Generate AI recommendations
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            
+            try:
+                request_data = json.loads(post_data.decode('utf-8'))
+                stocks = request_data.get('stocks', [])
+                agent = request_data.get('agent', 'gpt-4o')
+                
+                if not stocks:
+                    self.send_response(400)
+                    self.send_header('Content-type', 'application/json')
+                    self.end_headers()
+                    error_response = {"error": "No stocks provided"}
+                    self.wfile.write(json.dumps(error_response).encode())
+                    return
+                
+                # Generate recommendations using AI
+                recommendations = self.generate_ai_recommendations(stocks, agent)
+                
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                response = {
+                    "success": True,
+                    "recommendations": recommendations,
+                    "agent": agent,
+                    "timestamp": datetime.now().isoformat()
+                }
+                self.wfile.write(json.dumps(response).encode())
+                
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.end_headers()
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+                print(f"❌ Error generating recommendations: {e}")
         
         else:
             self.send_response(404)
