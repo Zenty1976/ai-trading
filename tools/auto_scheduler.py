@@ -235,8 +235,29 @@ class AutoScheduler:
         self.state['time'] = time
         self.state['override_market_check'] = override_market_check
         self.state['dry_run'] = dry_run
-        # IMPORTANT: Set next_execution to NOW so script runs immediately, then wait for interval
-        self.state['next_execution'] = datetime.now(pytz.timezone('Europe/Copenhagen')).isoformat()
+        
+        # Determine initial execution time based on market hours setting
+        danish = pytz.timezone('Europe/Copenhagen')
+        now_danish = datetime.now(danish)
+        
+        if override_market_check:
+            # If "ignore market hours" is ON, execute immediately
+            self.state['next_execution'] = now_danish.isoformat()
+            print("🚀 Auto mode starting immediately (ignore market hours enabled)")
+        else:
+            # If "ignore market hours" is OFF, check if market is open
+            if self._is_market_open():
+                # Market is open, execute immediately
+                self.state['next_execution'] = now_danish.isoformat()
+                print("🚀 Auto mode starting immediately (market is open)")
+            else:
+                # Market is closed, wait until market opens
+                eastern = pytz.timezone('US/Eastern')
+                next_market_open_et = self._get_next_market_open()
+                next_market_open_danish = next_market_open_et.astimezone(danish)
+                self.state['next_execution'] = next_market_open_danish.isoformat()
+                print(f"⏸️  Auto mode will start when market opens: {next_market_open_danish.strftime('%Y-%m-%d %H:%M %Z')}")
+        
         self._save_state()
         
         # Start scheduler thread if not running
