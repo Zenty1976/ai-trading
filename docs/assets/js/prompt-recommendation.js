@@ -152,21 +152,21 @@ document.addEventListener('DOMContentLoaded', async function() {
             // Show action badge if recommendation exists
             if (rec) {
                 const actionBadge = document.createElement('span');
-                actionBadge.style.cssText = 'padding: 0.25rem 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; white-space: nowrap;';
+                actionBadge.style.cssText = 'padding: 0.5rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.95rem; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);';
                 
                 const action = (rec.action || 'HOLD').toUpperCase();
                 if (action === 'BUY') {
-                    actionBadge.style.color = 'var(--success-color)';
-                    actionBadge.style.background = 'rgba(76, 175, 80, 0.1)';
-                    actionBadge.textContent = 'BUY';
+                    actionBadge.style.color = '#fff';
+                    actionBadge.style.background = 'linear-gradient(135deg, #4CAF50, #66BB6A)';
+                    actionBadge.textContent = '📈 BUY';
                 } else if (action === 'SELL') {
-                    actionBadge.style.color = 'var(--error-color)';
-                    actionBadge.style.background = 'rgba(244, 67, 54, 0.1)';
-                    actionBadge.textContent = 'SELL';
+                    actionBadge.style.color = '#fff';
+                    actionBadge.style.background = 'linear-gradient(135deg, #F44336, #EF5350)';
+                    actionBadge.textContent = '📉 SELL';
                 } else {
-                    actionBadge.style.color = 'var(--text-primary)';
-                    actionBadge.style.background = 'rgba(255, 255, 255, 0.1)';
-                    actionBadge.textContent = 'HOLD';
+                    actionBadge.style.color = '#fff';
+                    actionBadge.style.background = 'linear-gradient(135deg, #757575, #9E9E9E)';
+                    actionBadge.textContent = '✋ HOLD';
                 }
                 
                 rightSide.appendChild(actionBadge);
