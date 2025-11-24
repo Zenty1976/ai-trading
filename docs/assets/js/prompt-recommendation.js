@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     let stocks = [];
     let selectedAgent = 'gpt-4o';
     let recommendations = {}; // Store recommendations by symbol
+    let priceCache = {}; // Cache for price data
+    let tooltipChart = null; // Chart instance for tooltip
 
     // Load configuration from server
     async function loadConfiguration() {
@@ -113,7 +115,18 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         stocks.forEach((stock, index) => {
             const stockItem = document.createElement('div');
-            stockItem.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 0.5rem;';
+            stockItem.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 0.5rem; transition: background 0.2s;';
+            
+            // Hover events for price tooltip
+            stockItem.addEventListener('mouseenter', function(e) {
+                stockItem.style.background = 'rgba(0, 212, 255, 0.05)';
+                showPriceTooltip(stock.symbol, e);
+            });
+            stockItem.addEventListener('mousemove', updateTooltipPosition);
+            stockItem.addEventListener('mouseleave', function() {
+                stockItem.style.background = 'var(--bg-primary)';
+                hidePriceTooltip();
+            });
             
             const leftSide = document.createElement('div');
             leftSide.style.cssText = 'display: flex; align-items: center; gap: 0.75rem; flex: 1;';
@@ -395,6 +408,151 @@ document.addEventListener('DOMContentLoaded', async function() {
                     arrow.textContent = '▶';
                 }
             };
+        }
+    }
+
+    // Load price data for a symbol
+    async function loadPriceData(symbol) {
+        if (priceCache[symbol]) {
+            return priceCache[symbol];
+        }
+        
+        try {
+            const response = await fetch(`/data/daily_prices_${symbol}.json`);
+            if (response.ok) {
+                const data = await response.json();
+                // Get last 14 days
+                const prices = data.slice(-14);
+                priceCache[symbol] = prices;
+                return prices;
+            }
+        } catch (error) {
+            console.error(`Error loading price data for ${symbol}:`, error);
+        }
+        return null;
+    }
+
+    // Create tooltip element
+    const tooltip = document.createElement('div');
+    tooltip.id = 'priceTooltip';
+    tooltip.style.cssText = 'position: fixed; display: none; background: rgba(20, 30, 48, 0.98); border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; box-shadow: 0 8px 16px rgba(0,0,0,0.3); z-index: 10000; width: 320px; pointer-events: none;';
+    tooltip.innerHTML = `
+        <div style="margin-bottom: 0.5rem; color: var(--accent-cyan); font-weight: 600; font-size: 0.95rem;" id="tooltipSymbol"></div>
+        <canvas id="tooltipChart" width="280" height="120"></canvas>
+        <div style="margin-top: 0.5rem; color: var(--text-secondary); font-size: 0.75rem; text-align: center;" id="tooltipInfo"></div>
+    `;
+    document.body.appendChild(tooltip);
+
+    // Show tooltip with price chart
+    async function showPriceTooltip(symbol, event) {
+        const prices = await loadPriceData(symbol);
+        if (!prices || prices.length === 0) {
+            return;
+        }
+
+        // Update tooltip content
+        document.getElementById('tooltipSymbol').textContent = symbol;
+        document.getElementById('tooltipInfo').textContent = `${prices.length} dages kursudvikling`;
+
+        // Position tooltip
+        const x = event.clientX + 15;
+        const y = event.clientY + 15;
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+        tooltip.style.display = 'block';
+
+        // Create chart
+        const canvas = document.getElementById('tooltipChart');
+        const ctx = canvas.getContext('2d');
+
+        // Destroy previous chart if exists
+        if (tooltipChart) {
+            tooltipChart.destroy();
+        }
+
+        // Prepare data
+        const labels = prices.map(p => {
+            const date = new Date(p.date);
+            return date.toLocaleDateString('da-DK', { day: '2-digit', month: '2-digit' });
+        });
+        const values = prices.map(p => p.close);
+
+        // Create new chart
+        tooltipChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Kurs',
+                    data: values,
+                    borderColor: 'rgb(0, 212, 255)',
+                    backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true,
+                    pointRadius: 2,
+                    pointHoverRadius: 4
+                }]
+            },
+            options: {
+                responsive: false,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.5)',
+                            font: {
+                                size: 9
+                            },
+                            maxRotation: 0
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.5)',
+                            font: {
+                                size: 9
+                            },
+                            callback: function(value) {
+                                return '$' + value.toFixed(0);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Hide tooltip
+    function hidePriceTooltip() {
+        tooltip.style.display = 'none';
+        if (tooltipChart) {
+            tooltipChart.destroy();
+            tooltipChart = null;
+        }
+    }
+
+    // Update tooltip position on mouse move
+    function updateTooltipPosition(event) {
+        if (tooltip.style.display === 'block') {
+            const x = event.clientX + 15;
+            const y = event.clientY + 15;
+            tooltip.style.left = x + 'px';
+            tooltip.style.top = y + 'px';
         }
     }
 
