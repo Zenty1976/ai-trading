@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "APP",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "525.43",
             "4. close": "530.05",
             "5. volume": "4006370"
+        },
+        "2025-11-20": {
+            "1. open": "554.25",
+            "2. high": "562.56",
+            "3. low": "519.2",
+            "4. close": "520.82",
+            "5. volume": "4432570"
+        },
+        "2025-11-21": {
+            "1. open": "521.65",
+            "2. high": "529.98",
+            "3. low": "489.3",
+            "4. close": "520.26",
+            "5. volume": "6031825"
         }
     }
 }

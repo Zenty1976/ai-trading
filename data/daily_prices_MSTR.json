@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MSTR",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "181.73",
             "4. close": "186.5",
             "5. volume": "28025372"
+        },
+        "2025-11-20": {
+            "1. open": "192.44",
+            "2. high": "193.53",
+            "3. low": "171.475",
+            "4. close": "177.13",
+            "5. volume": "27684354"
+        },
+        "2025-11-21": {
+            "1. open": "172.74",
+            "2. high": "181.19",
+            "3. low": "166.31",
+            "4. close": "170.5",
+            "5. volume": "29651281"
         }
     }
 }

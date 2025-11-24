@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CTSH",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "71.72",
             "4. close": "72.29",
             "5. volume": "3802862"
+        },
+        "2025-11-20": {
+            "1. open": "73.04",
+            "2. high": "73.335",
+            "3. low": "71.69",
+            "4. close": "72.35",
+            "5. volume": "4754080"
+        },
+        "2025-11-21": {
+            "1. open": "72.76",
+            "2. high": "76.665",
+            "3. low": "72.66",
+            "4. close": "75.98",
+            "5. volume": "7972971"
         }
     }
 }

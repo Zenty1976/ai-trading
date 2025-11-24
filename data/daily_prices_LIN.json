@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "LIN",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "410.73",
             "4. close": "413.2",
             "5. volume": "2635582"
+        },
+        "2025-11-20": {
+            "1. open": "414.6",
+            "2. high": "415.95",
+            "3. low": "408.21",
+            "4. close": "408.51",
+            "5. volume": "2723627"
+        },
+        "2025-11-21": {
+            "1. open": "407.38",
+            "2. high": "416.42",
+            "3. low": "406.42",
+            "4. close": "412.74",
+            "5. volume": "3100121"
         }
     }
 }

@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MU",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "216.36",
             "4. close": "225.92",
             "5. volume": "35256563"
+        },
+        "2025-11-20": {
+            "1. open": "230.235",
+            "2. high": "230.598",
+            "3. low": "199.6",
+            "4. close": "201.37",
+            "5. volume": "47420728"
+        },
+        "2025-11-21": {
+            "1. open": "204.53",
+            "2. high": "212.0",
+            "3. low": "192.59",
+            "4. close": "207.37",
+            "5. volume": "36679691"
         }
     }
 }

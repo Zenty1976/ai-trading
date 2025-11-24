@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CSX",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "33.915",
             "4. close": "33.96",
             "5. volume": "15198925"
+        },
+        "2025-11-20": {
+            "1. open": "34.23",
+            "2. high": "34.565",
+            "3. low": "33.63",
+            "4. close": "33.68",
+            "5. volume": "14227994"
+        },
+        "2025-11-21": {
+            "1. open": "33.76",
+            "2. high": "34.51",
+            "3. low": "33.74",
+            "4. close": "34.28",
+            "5. volume": "17221015"
         }
     }
 }

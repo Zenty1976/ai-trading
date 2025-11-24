@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "PAYX",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "108.0",
             "4. close": "109.55",
             "5. volume": "2307860"
+        },
+        "2025-11-20": {
+            "1. open": "109.72",
+            "2. high": "109.99",
+            "3. low": "108.12",
+            "4. close": "108.46",
+            "5. volume": "2164427"
+        },
+        "2025-11-21": {
+            "1. open": "108.435",
+            "2. high": "112.95",
+            "3. low": "108.435",
+            "4. close": "111.46",
+            "5. volume": "4236067"
         }
     }
 }

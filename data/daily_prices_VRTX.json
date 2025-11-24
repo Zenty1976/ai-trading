@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "VRTX",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "418.53",
             "4. close": "421.03",
             "5. volume": "1545529"
+        },
+        "2025-11-20": {
+            "1. open": "420.84",
+            "2. high": "431.13",
+            "3. low": "420.0",
+            "4. close": "422.32",
+            "5. volume": "1189330"
+        },
+        "2025-11-21": {
+            "1. open": "423.13",
+            "2. high": "435.85",
+            "3. low": "421.87",
+            "4. close": "426.76",
+            "5. volume": "1917729"
         }
     }
 }

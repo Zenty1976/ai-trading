@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ZS",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "289.43",
             "4. close": "291.81",
             "5. volume": "1409348"
+        },
+        "2025-11-20": {
+            "1. open": "295.0",
+            "2. high": "298.485",
+            "3. low": "278.38",
+            "4. close": "279.73",
+            "5. volume": "1455123"
+        },
+        "2025-11-21": {
+            "1. open": "278.02",
+            "2. high": "280.0",
+            "3. low": "269.09",
+            "4. close": "275.01",
+            "5. volume": "1525115"
         }
     }
 }

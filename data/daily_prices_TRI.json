@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "TRI",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "132.58",
             "4. close": "134.31",
             "5. volume": "1151460"
+        },
+        "2025-11-20": {
+            "1. open": "134.55",
+            "2. high": "134.69",
+            "3. low": "131.41",
+            "4. close": "131.7",
+            "5. volume": "1219922"
+        },
+        "2025-11-21": {
+            "1. open": "131.23",
+            "2. high": "135.86",
+            "3. low": "131.11",
+            "4. close": "135.0",
+            "5. volume": "1195598"
         }
     }
 }

@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "AAPL",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1763,6 +1763,20 @@
             "3. low": "265.5",
             "4. close": "268.56",
             "5. volume": "40424492"
+        },
+        "2025-11-20": {
+            "1. open": "270.83",
+            "2. high": "275.43",
+            "3. low": "265.92",
+            "4. close": "266.25",
+            "5. volume": "45823568"
+        },
+        "2025-11-21": {
+            "1. open": "265.95",
+            "2. high": "273.33",
+            "3. low": "265.67",
+            "4. close": "271.49",
+            "5. volume": "59030832"
         }
     }
 }

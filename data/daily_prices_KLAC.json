@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "KLAC",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "1129.49",
             "4. close": "1167.46",
             "5. volume": "960047"
+        },
+        "2025-11-20": {
+            "1. open": "1187.96",
+            "2. high": "1201.49",
+            "3. low": "1097.58",
+            "4. close": "1102.45",
+            "5. volume": "1171922"
+        },
+        "2025-11-21": {
+            "1. open": "1097.0",
+            "2. high": "1110.83",
+            "3. low": "1071.96",
+            "4. close": "1097.12",
+            "5. volume": "1438656"
         }
     }
 }

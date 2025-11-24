@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CMCSA",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "26.7701",
             "4. close": "26.87",
             "5. volume": "27469301"
+        },
+        "2025-11-20": {
+            "1. open": "26.975",
+            "2. high": "27.1399",
+            "3. low": "26.55",
+            "4. close": "26.63",
+            "5. volume": "24690793"
+        },
+        "2025-11-21": {
+            "1. open": "26.585",
+            "2. high": "27.42",
+            "3. low": "26.585",
+            "4. close": "27.35",
+            "5. volume": "31572771"
         }
     }
 }

@@ -391,24 +391,25 @@ class AutoScheduler:
             self._update_progress(0)
             
             # Step 1: Sync with Alpaca FIRST (before AI analysis)
+            # IMPORTANT: Always sync with Alpaca to get latest portfolio data, regardless of market hours
             print("🔄 Syncing with Alpaca Paper Trading...")
             self.state['execution_progress']['steps'][1]['status'] = 'in_progress'
             self._update_progress(1)
             
             market_actually_open = self._is_market_open()
             
-            if market_actually_open:
-                try:
-                    sync_result = alpaca_sync.sync_from_alpaca()
-                    if sync_result.get('success'):
-                        portfolio_value = sync_result['account'].get('portfolio_value', 0)
-                        print(f"   ✅ Alpaca sync completed - Portfolio: ${portfolio_value:,.2f}")
-                    else:
-                        print(f"   ⚠️ Alpaca sync failed: {sync_result.get('error', 'Unknown error')}")
-                except Exception as sync_error:
-                    print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
-            else:
-                print("   ⏸️  Market is closed - Alpaca sync skipped")
+            # Always sync to get latest portfolio data (cash, positions, portfolio_value)
+            try:
+                sync_result = alpaca_sync.sync_from_alpaca()
+                if sync_result.get('success'):
+                    portfolio_value = sync_result['account'].get('portfolio_value', 0)
+                    print(f"   ✅ Alpaca sync completed - Portfolio: ${portfolio_value:,.2f}")
+                    if not market_actually_open:
+                        print(f"   ℹ️  Market is closed - Portfolio data synced but trading disabled")
+                else:
+                    print(f"   ⚠️ Alpaca sync failed: {sync_result.get('error', 'Unknown error')}")
+            except Exception as sync_error:
+                print(f"   ⚠️ Alpaca sync failed: {str(sync_error)}")
             
             # Mark step 1 complete
             self.state['execution_progress']['steps'][1]['status'] = 'completed'

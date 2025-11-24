@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CHTR",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "193.49",
             "4. close": "194.22",
             "5. volume": "2744145"
+        },
+        "2025-11-20": {
+            "1. open": "195.73",
+            "2. high": "198.99",
+            "3. low": "193.0",
+            "4. close": "194.71",
+            "5. volume": "1669758"
+        },
+        "2025-11-21": {
+            "1. open": "195.01",
+            "2. high": "203.25",
+            "3. low": "194.11",
+            "4. close": "203.0",
+            "5. volume": "2253815"
         }
     }
 }

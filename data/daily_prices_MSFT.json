@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MSFT",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1763,6 +1763,20 @@
             "3. low": "482.83",
             "4. close": "487.12",
             "5. volume": "23245314"
+        },
+        "2025-11-20": {
+            "1. open": "492.71",
+            "2. high": "493.57",
+            "3. low": "475.5",
+            "4. close": "478.43",
+            "5. volume": "26802542"
+        },
+        "2025-11-21": {
+            "1. open": "478.5",
+            "2. high": "478.92",
+            "3. low": "468.27",
+            "4. close": "472.12",
+            "5. volume": "31769248"
         }
     }
 }

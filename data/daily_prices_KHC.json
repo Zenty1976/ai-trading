@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "KHC",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "24.76",
             "4. close": "24.91",
             "5. volume": "9803416"
+        },
+        "2025-11-20": {
+            "1. open": "24.94",
+            "2. high": "25.2199",
+            "3. low": "24.86",
+            "4. close": "24.98",
+            "5. volume": "14973316"
+        },
+        "2025-11-21": {
+            "1. open": "25.07",
+            "2. high": "25.535",
+            "3. low": "24.87",
+            "4. close": "25.29",
+            "5. volume": "11876307"
         }
     }
 }

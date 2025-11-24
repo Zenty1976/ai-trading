@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ROP",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "437.4",
             "4. close": "444.78",
             "5. volume": "1021087"
+        },
+        "2025-11-20": {
+            "1. open": "448.45",
+            "2. high": "448.45",
+            "3. low": "440.15",
+            "4. close": "440.86",
+            "5. volume": "774291"
+        },
+        "2025-11-21": {
+            "1. open": "440.94",
+            "2. high": "449.79",
+            "3. low": "440.94",
+            "4. close": "443.75",
+            "5. volume": "1084973"
         }
     }
 }

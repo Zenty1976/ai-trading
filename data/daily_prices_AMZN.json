@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "AMZN",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "218.52",
             "4. close": "222.69",
             "5. volume": "58335643"
+        },
+        "2025-11-20": {
+            "1. open": "227.05",
+            "2. high": "227.41",
+            "3. low": "216.74",
+            "4. close": "217.14",
+            "5. volume": "50308962"
+        },
+        "2025-11-21": {
+            "1. open": "216.345",
+            "2. high": "222.21",
+            "3. low": "215.18",
+            "4. close": "220.69",
+            "5. volume": "68490464"
         }
     }
 }

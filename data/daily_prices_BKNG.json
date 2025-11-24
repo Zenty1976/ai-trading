@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "BKNG",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "4662.54",
             "4. close": "4690.77",
             "5. volume": "346318"
+        },
+        "2025-11-20": {
+            "1. open": "4673.0",
+            "2. high": "4707.5",
+            "3. low": "4571.12",
+            "4. close": "4583.1",
+            "5. volume": "361805"
+        },
+        "2025-11-21": {
+            "1. open": "4600.5",
+            "2. high": "4799.66",
+            "3. low": "4600.5",
+            "4. close": "4768.0",
+            "5. volume": "476701"
         }
     }
 }

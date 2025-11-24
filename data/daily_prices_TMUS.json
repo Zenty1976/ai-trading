@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "TMUS",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "210.16",
             "4. close": "211.27",
             "5. volume": "3684041"
+        },
+        "2025-11-20": {
+            "1. open": "211.32",
+            "2. high": "212.3225",
+            "3. low": "209.89",
+            "4. close": "210.51",
+            "5. volume": "5259263"
+        },
+        "2025-11-21": {
+            "1. open": "208.035",
+            "2. high": "211.36",
+            "3. low": "206.68",
+            "4. close": "209.48",
+            "5. volume": "6287010"
         }
     }
 }

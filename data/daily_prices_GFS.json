@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "GFS",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "32.54",
             "4. close": "32.94",
             "5. volume": "2060012"
+        },
+        "2025-11-20": {
+            "1. open": "33.16",
+            "2. high": "33.795",
+            "3. low": "32.02",
+            "4. close": "32.24",
+            "5. volume": "2469896"
+        },
+        "2025-11-21": {
+            "1. open": "32.33",
+            "2. high": "34.4",
+            "3. low": "32.205",
+            "4. close": "33.99",
+            "5. volume": "2748959"
         }
     }
 }

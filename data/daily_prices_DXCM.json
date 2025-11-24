@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "DXCM",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "59.16",
             "4. close": "59.73",
             "5. volume": "6353545"
+        },
+        "2025-11-20": {
+            "1. open": "59.72",
+            "2. high": "60.755",
+            "3. low": "58.285",
+            "4. close": "58.42",
+            "5. volume": "4820936"
+        },
+        "2025-11-21": {
+            "1. open": "58.5",
+            "2. high": "61.15",
+            "3. low": "58.355",
+            "4. close": "60.23",
+            "5. volume": "5453686"
         }
     }
 }

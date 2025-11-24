@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "BKR",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "47.18",
             "4. close": "48.48",
             "5. volume": "6303873"
+        },
+        "2025-11-20": {
+            "1. open": "49.1",
+            "2. high": "50.175",
+            "3. low": "47.98",
+            "4. close": "48.07",
+            "5. volume": "7986951"
+        },
+        "2025-11-21": {
+            "1. open": "47.97",
+            "2. high": "49.45",
+            "3. low": "47.77",
+            "4. close": "48.88",
+            "5. volume": "8125893"
         }
     }
 }

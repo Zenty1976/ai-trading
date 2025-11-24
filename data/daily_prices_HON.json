@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "HON",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "189.005",
             "4. close": "190.57",
             "5. volume": "3394115"
+        },
+        "2025-11-20": {
+            "1. open": "192.43",
+            "2. high": "193.245",
+            "3. low": "186.76",
+            "4. close": "188.14",
+            "5. volume": "3673159"
+        },
+        "2025-11-21": {
+            "1. open": "188.27",
+            "2. high": "191.08",
+            "3. low": "187.835",
+            "4. close": "190.02",
+            "5. volume": "4711716"
         }
     }
 }

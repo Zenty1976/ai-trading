@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "IDXX",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "670.21",
             "4. close": "697.1",
             "5. volume": "1010481"
+        },
+        "2025-11-20": {
+            "1. open": "697.82",
+            "2. high": "710.72",
+            "3. low": "688.48",
+            "4. close": "689.35",
+            "5. volume": "767780"
+        },
+        "2025-11-21": {
+            "1. open": "690.1",
+            "2. high": "735.59",
+            "3. low": "688.14",
+            "4. close": "725.91",
+            "5. volume": "972621"
         }
     }
 }

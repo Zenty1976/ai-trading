@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "EXC",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "45.41",
             "4. close": "45.56",
             "5. volume": "7332882"
+        },
+        "2025-11-20": {
+            "1. open": "45.67",
+            "2. high": "45.96",
+            "3. low": "45.275",
+            "4. close": "45.41",
+            "5. volume": "7564146"
+        },
+        "2025-11-21": {
+            "1. open": "45.46",
+            "2. high": "46.095",
+            "3. low": "45.38",
+            "4. close": "45.75",
+            "5. volume": "7010928"
         }
     }
 }

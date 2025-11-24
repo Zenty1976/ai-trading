@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "LRCX",
-        "3. Last Refreshed": "2025-11-20",
+        "3. Last Refreshed": "2025-11-24",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1252,6 +1252,20 @@
             "3. low": "145.51",
             "4. close": "148.8",
             "5. volume": "9818266"
+        },
+        "2025-11-20": {
+            "1. open": "153.46",
+            "2. high": "154.37",
+            "3. low": "138.3",
+            "4. close": "139.59",
+            "5. volume": "13695471"
+        },
+        "2025-11-21": {
+            "1. open": "139.8",
+            "2. high": "144.41",
+            "3. low": "135.5",
+            "4. close": "142.65",
+            "5. volume": "14654566"
         }
     }
 }
