@@ -145,10 +145,16 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             
             # Step 3: Get prices from merged.jsonl (same as automode)
             prices = get_open_prices(latest_date, stocks)
-            if not prices:
-                return {"success": False, "error": f"Failed to load prices for {latest_date}"}
+            
+            # Check if we have at least some valid prices
+            valid_prices = {k: v for k, v in prices.items() if v is not None}
+            if not valid_prices:
+                return {"success": False, "error": f"No price data available for selected stocks on {latest_date}. Please verify ticker symbols are correct (e.g., AAPL not APPL)."}
             
             print(f"   ✅ Using price data from: {latest_date}")
+            if len(valid_prices) < len(stocks):
+                invalid_symbols = [s for s in stocks if f"{s}_price" not in valid_prices]
+                print(f"   ⚠️  No data available for: {', '.join(invalid_symbols)}")
             
             # Step 4: Get OHLCV data for last 20 days (for technical indicators)
             ohlcv_data = get_ohlcv_last_n_days(symbols=stocks, n_days=20)
