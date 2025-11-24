@@ -119,10 +119,14 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             return f"Validation error: {str(e)}"
     
     def generate_ai_recommendations(self, stocks, agent):
-        """Generate AI recommendations for the given stocks using real market data"""
+        """Generate AI recommendations using EXACT automode format (no portfolio data)"""
         import openai
         import sys
+        import json
         from pathlib import Path
+        from datetime import datetime
+        import pytz
+        from collections import defaultdict
         
         # Import required tools
         sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -136,88 +140,219 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             # Step 2: Get latest available date
             latest_date = get_latest_available_date()
             if not latest_date:
-                return "Error generating recommendations: No market data available"
+                return {"error": "No market data available"}
             
             # Step 3: Get OHLCV data for last 20 days
             ohlcv_data = get_ohlcv_last_n_days(symbols=stocks, n_days=20)
             
-            # Step 4: Build market data context for AI
-            market_data_sections = []
-            for symbol in stocks:
-                ohlcv_list = ohlcv_data.get(symbol, [])
-                if not ohlcv_list:
-                    continue
+            # Step 4: Load Prompt's own recommendation history
+            history_file = Path("data/prompt/recommendation_history.jsonl")
+            history_file.parent.mkdir(parents=True, exist_ok=True)
+            
+            # Read existing history
+            history_entries = []
+            if history_file.exists():
+                with open(history_file, 'r') as f:
+                    for line in f:
+                        if line.strip():
+                            history_entries.append(json.loads(line))
+            
+            # Build reasoning context from Prompt's own history
+            if history_entries:
+                # Group by date and get latest entry per date
+                entries_by_date = defaultdict(list)
+                for entry in history_entries:
+                    entry_date = entry.get('date', '')
+                    if entry_date:
+                        entries_by_date[entry_date].append(entry)
                 
-                # Get latest price
-                latest = ohlcv_list[-1] if ohlcv_list else None
-                if not latest:
-                    continue
+                # Get latest entry for each date
+                latest_per_date = {}
+                for date_key, entries in entries_by_date.items():
+                    latest_per_date[date_key] = max(entries, key=lambda x: x.get('timestamp', ''))
                 
-                # Calculate technical indicators
-                closes = [day['close'] for day in ohlcv_list if day['close'] > 0]
+                # Sort dates descending and get last 3 days for context
+                sorted_dates = sorted(latest_per_date.keys(), reverse=True)[:3]
                 
-                # Calculate RMA (Relative Moving Average) - simple moving average
-                rma_20 = sum(closes[-20:]) / 20 if len(closes) >= 20 else sum(closes) / len(closes) if closes else 0
-                rma_10 = sum(closes[-10:]) / 10 if len(closes) >= 10 else sum(closes) / len(closes) if closes else 0
-                rma_5 = sum(closes[-5:]) / 5 if len(closes) >= 5 else sum(closes) / len(closes) if closes else 0
+                # Build Recent Market Context (last 3 days)
+                market_context_lines = []
+                for date_key in reversed(sorted_dates):  # Show oldest to newest
+                    entry = latest_per_date[date_key]
+                    structured = entry.get('structured_data', {})
+                    market_overview = structured.get('market_overview', 'No context')
+                    market_context_lines.append(f"{date_key}: {market_overview}")
                 
-                # Calculate price change
-                if len(closes) >= 2:
-                    price_change_pct = ((closes[-1] - closes[-2]) / closes[-2]) * 100
+                # Build summary of previous decisions - show stock recommendations
+                previous_summaries = []
+                for date_key in sorted(latest_per_date.keys())[-4:]:  # Last 4 days
+                    entry = latest_per_date[date_key]
+                    structured = entry.get('structured_data', {})
+                    recommendations = structured.get('recommendations', [])
+                    
+                    if recommendations:
+                        # Show recommendations with reasoning
+                        stock_lines = []
+                        for rec in recommendations[:3]:  # Top 3
+                            symbol = rec.get('symbol', '?')
+                            action = rec.get('action', '?')
+                            reasoning = rec.get('reasoning', 'No reasoning')
+                            # Shorten reasoning to max 80 chars
+                            reasoning_short = reasoning[:80] + ('...' if len(reasoning) > 80 else '')
+                            stock_lines.append(f"  - {symbol} ({action}): {reasoning_short}")
+                        
+                        previous_summaries.append(f"• {date_key}:\n" + "\n".join(stock_lines))
+                
+                # Build complete context
+                context_parts = []
+                if market_context_lines:
+                    context_parts.append(f"**Recent Market Context:**\n" + "\n".join(market_context_lines))
+                if previous_summaries:
+                    context_parts.append(f"\n**Summary of Previous Real Trading Decisions:**\n" + "\n".join(previous_summaries))
+                
+                reasoning_context = "\n".join(context_parts) if context_parts else ""
+            else:
+                reasoning_context = ""
+            
+            # Step 5: Helper functions (same as automode)
+            def calculate_ma(prices, period):
+                """Calculate Moving Average for given period"""
+                if len(prices) < period:
+                    return None
+                return sum(prices[-period:]) / period
+            
+            def calculate_rsi(prices, period=14):
+                """Calculate Relative Strength Index"""
+                if len(prices) < period + 1:
+                    return None
+                
+                # Calculate price changes
+                deltas = [prices[i] - prices[i-1] for i in range(1, len(prices))]
+                
+                # Separate gains and losses
+                gains = [d if d > 0 else 0 for d in deltas[-period:]]
+                losses = [-d if d < 0 else 0 for d in deltas[-period:]]
+                
+                avg_gain = sum(gains) / period
+                avg_loss = sum(losses) / period
+                
+                if avg_loss == 0:
+                    return 100
+                
+                rs = avg_gain / avg_loss
+                rsi = 100 - (100 / (1 + rs))
+                return rsi
+            
+            def calculate_percent_change(prices, days=5):
+                """Calculate percent change over last N days"""
+                if len(prices) < days + 1:
+                    return None
+                old_price = prices[-days-1]
+                new_price = prices[-1]
+                if old_price == 0:
+                    return None
+                return ((new_price - old_price) / old_price) * 100
+            
+            def determine_trend(price, ma5, ma20, rsi, delta_5d):
+                """Determine market trend based on multiple indicators"""
+                if price is None or ma5 is None or ma20 is None or rsi is None or delta_5d is None:
+                    return "unknown"
+                
+                if price > ma5 > ma20 and rsi > 60 and delta_5d > 0:
+                    return "uptrend"
+                elif price < ma5 < ma20 and rsi < 40 and delta_5d < 0:
+                    return "downtrend"
+                elif abs(ma5 - ma20) / ma20 < 0.01:
+                    return "sideways"
                 else:
-                    price_change_pct = 0
+                    # Nuance classification
+                    if rsi > 70:
+                        return "overbought"
+                    elif rsi < 30:
+                        return "oversold"
+                    elif delta_5d > 2:
+                        return "mild uptrend"
+                    elif delta_5d < -2:
+                        return "mild downtrend"
+                    else:
+                        return "neutral"
+            
+            # Step 6: Format market data as compact table (same as automode)
+            stock_info_lines = ["Format: SYMBOL | Price | MA5 | MA20 | RSI | Δ5d | Vol(M) | Trend"]
+            
+            for symbol in stocks:
+                ohlcv_history = ohlcv_data.get(symbol, [])
                 
-                # Format OHLCV history
-                history_lines = []
-                for day in ohlcv_list[-10:]:  # Last 10 days
-                    history_lines.append(
-                        f"  {day['date']}: O=${day['open']:.2f}, H=${day['high']:.2f}, "
-                        f"L=${day['low']:.2f}, C=${day['close']:.2f}, Vol={day['volume']:,}"
+                if ohlcv_history:
+                    # Calculate trend indicators from close prices
+                    close_prices = [bar['close'] for bar in ohlcv_history]
+                    latest_bar = ohlcv_history[-1]
+                    price = latest_bar['close']
+                    
+                    ma5 = calculate_ma(close_prices, 5)
+                    ma20 = calculate_ma(close_prices, 20)
+                    rsi = calculate_rsi(close_prices, 14)
+                    pct_change_5d = calculate_percent_change(close_prices, 5)
+                    
+                    # Volume in millions
+                    vol_millions = latest_bar['volume'] / 1_000_000
+                    
+                    # Determine trend
+                    trend = determine_trend(price, ma5, ma20, rsi, pct_change_5d)
+                    
+                    # Format compact line
+                    ma5_str = f"{ma5:.1f}" if ma5 is not None else "N/A"
+                    ma20_str = f"{ma20:.1f}" if ma20 is not None else "N/A"
+                    rsi_str = f"{rsi:.1f}" if rsi is not None else "N/A"
+                    delta_str = f"{pct_change_5d:+.1f}%" if pct_change_5d is not None else "N/A"
+                    
+                    stock_info_lines.append(
+                        f"{symbol} | {price:.2f} | {ma5_str} | {ma20_str} | {rsi_str} | {delta_str} | {vol_millions:.1f} | {trend}"
                     )
-                
-                section = f"""**{symbol}**:
-- Current Price: ${latest['close']:.2f} ({price_change_pct:+.2f}% from previous day)
-- Technical Indicators:
-  * RMA-20: ${rma_20:.2f}
-  * RMA-10: ${rma_10:.2f}
-  * RMA-5: ${rma_5:.2f}
-- Recent 10-Day History:
-{chr(10).join(history_lines)}
-"""
-                market_data_sections.append(section)
+                else:
+                    # Fallback if no OHLCV data available
+                    stock_info_lines.append(f"{symbol} | N/A | N/A | N/A | N/A | N/A | N/A | unknown")
             
-            market_data_context = "\n\n".join(market_data_sections)
+            stock_info = "\n".join(stock_info_lines)
             
-            # Step 5: Build AI prompt (NO portfolio data - just stock recommendations)
-            prompt = f"""You are a professional financial analyst providing stock recommendations based on market data.
+            # Step 7: Build AI request (EXACT automode format, NO portfolio)
+            request_message = f"""You are an AI market analyst specializing in short-term trading (1–5 days).
+Analyze the market and return JSON recommendations (BUY, SELL, HOLD) with reasoning and confidence.
 
-**Date:** {latest_date}
+{reasoning_context}
 
-**Market Data:**
-{market_data_context}
+**Market Snapshot (Top 20 NASDAQ-100 Stocks)**
 
-**Task:**
-Analyze each stock and provide a clear recommendation (BUY, HOLD, or SELL) based on:
-1. Current price trends and momentum
-2. Technical indicators (RMA values show support/resistance levels)
-3. Recent price action and volume patterns
+{stock_info}
 
-**Important Instructions:**
-- Provide ONE clear recommendation per stock: BUY, HOLD, or SELL
-- Keep reasoning concise (2-3 sentences per stock)
-- Focus on technical analysis based on the provided data
-- Format your response as:
+**Analysis Guidelines:**
+- Compare current price vs MA5/MA20 for trend (up = above MA20, down = below).
+- RSI <30 = oversold (potential rebound), RSI >70 = overbought (potential pullback).
+- Δ5d = short-term momentum (% change last 5 days).
+- Favor setups with increasing volume confirming trend direction.
+- Only SELL or HOLD existing positions.
 
-**SYMBOL**: BUY/HOLD/SELL
-Reasoning: [Your 2-3 sentence analysis]
+IMPORTANT: All your outputs must be concise for machine re-use.
+- Limit "market_overview" to max 15 words (e.g., "Tech steady, semis up, energy weak").
+- Limit each "reasoning" to 1 sentence (max 20 words).
+- Avoid redundant language. Use numeric indicators where possible.
 
-Example:
-**AAPL**: BUY
-Reasoning: Price is trending above all RMA levels with strong volume. Recent breakout suggests continued upward momentum. Technical setup favors accumulation.
-
-Provide recommendations for ALL stocks listed above."""
+**Return JSON in this format:**
+{{
+  "market_overview": "Provide a compact, data-efficient market overview (max 15 words). Mention only key sectors and direction (e.g., 'Tech steady, semis up, energy weak').",
+  "recommendations": [
+    {{
+      "company": "Company Name",
+      "symbol": "SYMBOL",
+      "action": "BUY/SELL/HOLD",
+      "quantity": 15,
+      "price": 229.52,
+      "total_cost": 3442.80,
+      "reasoning": "Brief explanation including recent price action/trends"
+    }}
+  ]
+}}"""
             
-            # Step 6: Call AI agent
+            # Step 8: Call AI agent
             print(f"🤖 Calling {agent} for recommendations...")
             
             # Support multiple AI providers
@@ -226,11 +361,10 @@ Provide recommendations for ALL stocks listed above."""
                 response = client.chat.completions.create(
                     model=agent,
                     messages=[
-                        {"role": "system", "content": "You are a professional financial analyst with expertise in technical analysis."},
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": request_message}
                     ],
                     temperature=0.7,
-                    max_tokens=2000
+                    response_format={"type": "json_object"}
                 )
                 ai_response = response.choices[0].message.content
             elif agent.startswith('claude'):
@@ -242,7 +376,7 @@ Provide recommendations for ALL stocks listed above."""
                     max_tokens=2000,
                     temperature=0.7,
                     messages=[
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": request_message}
                     ]
                 )
                 ai_response = response.content[0].text
@@ -255,11 +389,10 @@ Provide recommendations for ALL stocks listed above."""
                 response = client.chat.completions.create(
                     model="deepseek-chat",
                     messages=[
-                        {"role": "system", "content": "You are a professional financial analyst with expertise in technical analysis."},
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": request_message}
                     ],
                     temperature=0.7,
-                    max_tokens=2000
+                    response_format={"type": "json_object"}
                 )
                 ai_response = response.choices[0].message.content
             else:
@@ -268,31 +401,49 @@ Provide recommendations for ALL stocks listed above."""
                 response = client.chat.completions.create(
                     model='gpt-4o',
                     messages=[
-                        {"role": "system", "content": "You are a professional financial analyst with expertise in technical analysis."},
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": request_message}
                     ],
                     temperature=0.7,
-                    max_tokens=2000
+                    response_format={"type": "json_object"}
                 )
                 ai_response = response.choices[0].message.content
             
-            print(f"✅ Recommendations generated successfully")
+            # Step 9: Parse JSON response
+            recommendation_json = json.loads(ai_response)
             
-            # Return both the AI response and the request data
+            # Step 10: Save to Prompt's own history (separate from Real Trading)
+            now_danish = datetime.now(pytz.timezone('Europe/Copenhagen'))
+            
+            history_entry = {
+                "timestamp": now_danish.isoformat(),
+                "date": latest_date,
+                "agent": agent,
+                "request": request_message,
+                "response": ai_response,
+                "structured_data": recommendation_json
+            }
+            
+            # Save to Prompt's history file (NOT Real Trading history)
+            with open(history_file, 'a') as f:
+                f.write(json.dumps(history_entry) + '\n')
+            
+            print(f"✅ Recommendations generated and saved to Prompt history")
+            
+            # Step 11: Return structured response for frontend
             return {
-                "recommendations": ai_response,
-                "request": {
-                    "stocks": stocks,
-                    "date": latest_date,
-                    "prompt": prompt,
-                    "market_data": market_data_context
-                }
+                "success": True,
+                "recommendations": recommendation_json.get('recommendations', []),
+                "market_overview": recommendation_json.get('market_overview', ''),
+                "request": request_message,
+                "agent": agent,
+                "timestamp": now_danish.isoformat(),
+                "date": latest_date
             }
             
         except Exception as e:
             import traceback
             traceback.print_exc()
-            return f"Error generating recommendations: {str(e)}"
+            return {"success": False, "error": str(e)}
     
     def do_GET(self):
         # Redirect root URL to Real Trading by default (but allow direct access to index.html)
@@ -1546,41 +1697,33 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                     self.send_response(400)
                     self.send_header('Content-type', 'application/json')
                     self.end_headers()
-                    error_response = {"error": "No stocks provided"}
+                    error_response = {"success": False, "error": "No stocks provided"}
                     self.wfile.write(json.dumps(error_response).encode())
                     return
                 
                 # Generate recommendations using AI
                 result = self.generate_ai_recommendations(stocks, agent)
                 
-                # Check if result is an error string
-                if isinstance(result, str) and result.startswith("Error generating recommendations:"):
+                # Check if result has error
+                if not result.get('success', False):
                     self.send_response(500)
                     self.send_header('Content-type', 'application/json')
                     self.end_headers()
-                    error_response = {"error": result}
-                    self.wfile.write(json.dumps(error_response).encode())
-                    print(f"❌ {result}")
+                    self.wfile.write(json.dumps(result).encode())
+                    print(f"❌ Error: {result.get('error')}")
                     return
                 
-                # Result is a dict with recommendations and request data
+                # Success - return result directly (already formatted correctly)
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
-                response = {
-                    "success": True,
-                    "recommendations": result.get("recommendations", ""),
-                    "request": result.get("request", {}),
-                    "agent": agent,
-                    "timestamp": datetime.now().isoformat()
-                }
-                self.wfile.write(json.dumps(response).encode())
+                self.wfile.write(json.dumps(result).encode())
                 
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
-                error_response = {"error": str(e)}
+                error_response = {"success": False, "error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error generating recommendations: {e}")
         

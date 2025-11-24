@@ -260,10 +260,10 @@ document.addEventListener('DOMContentLoaded', async function() {
             hour: '2-digit',
             minute: '2-digit'
         });
-        resultsMetadata.innerHTML = `<strong>Agent:</strong> ${getAgentDisplayName(data.agent)} | <strong>Generated:</strong> ${timestamp}`;
+        resultsMetadata.innerHTML = `<strong>Agent:</strong> ${getAgentDisplayName(data.agent)} | <strong>Date:</strong> ${data.date} | <strong>Generated:</strong> ${timestamp}`;
 
-        // Parse recommendations
-        const recommendations = parseRecommendations(data.recommendations);
+        // data.recommendations is now an array of objects (not text to parse)
+        const recommendations = data.recommendations || [];
 
         // Clear lists
         buyList.innerHTML = '';
@@ -278,13 +278,14 @@ document.addEventListener('DOMContentLoaded', async function() {
             item.style.cssText = 'padding: 0.5rem 0; color: var(--text-primary); font-size: 0.95rem;';
             item.innerHTML = `<strong>${rec.symbol}</strong>: ${rec.reasoning}`;
 
-            if (rec.action === 'BUY') {
+            const action = (rec.action || '').toUpperCase();
+            if (action === 'BUY') {
                 buyList.appendChild(item);
                 hasBuy = true;
-            } else if (rec.action === 'SELL') {
+            } else if (action === 'SELL') {
                 sellList.appendChild(item);
                 hasSell = true;
-            } else if (rec.action === 'HOLD') {
+            } else if (action === 'HOLD') {
                 holdList.appendChild(item);
                 hasHold = true;
             }
@@ -296,9 +297,15 @@ document.addEventListener('DOMContentLoaded', async function() {
         summarySell.style.display = hasSell ? 'block' : 'none';
         summaryHold.style.display = hasHold ? 'block' : 'none';
 
-        // Set debug sections
-        requestContent.textContent = JSON.stringify(data.request || {}, null, 2);
-        responseContent.textContent = data.recommendations;
+        // Set debug sections - request is the full prompt text, response is JSON
+        requestContent.textContent = data.request || '';
+        
+        // Format response as JSON for readability
+        const responseObj = {
+            market_overview: data.market_overview || '',
+            recommendations: recommendations
+        };
+        responseContent.textContent = JSON.stringify(responseObj, null, 2);
 
         // Setup collapsible sections
         setupCollapsible('requestToggle', 'requestSection');
