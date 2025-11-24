@@ -215,7 +215,18 @@ document.addEventListener('DOMContentLoaded', async function() {
                 
                 // Detect when execution just finished (was running, now not running)
                 if (previouslyRunning && !status.is_running) {
-                    console.log('Auto execution completed, refreshing history...');
+                    console.log('Auto execution completed, refreshing portfolio and history...');
+                    // Reload portfolio stats to show updated values
+                    try {
+                        const portfolioResponse = await fetch('/api/real-trading/portfolio');
+                        if (portfolioResponse.ok) {
+                            const updatedPortfolio = await portfolioResponse.json();
+                            await updatePortfolioStats(updatedPortfolio);
+                        }
+                    } catch (err) {
+                        console.error('Failed to refresh portfolio after auto execution:', err);
+                    }
+                    // Reload recommendation history
                     loadRecommendationHistory();
                 }
                 

@@ -1,14 +1,15 @@
 {
-  "cash": 45512.51,
+  "cash": 45247.2,
   "positions": {
     "AAPL": 94,
     "ARM": 90,
     "AZN": 70,
     "BIIB": 60
   },
-  "portfolio_value": 98895.17,
-  "equity": 98895.17,
-  "buying_power": 351120.6,
-  "last_sync": "2025-11-21 16:13:16",
-  "last_updated": "2025-11-21 16:13:23"
+  "portfolio_value": 99496.56,
+  "equity": 99496.56,
+  "buying_power": 332887.0,
+  "pct_change": null,
+  "yesterday_value": null,
+  "last_sync": "2025-11-24 08:06:03"
 }

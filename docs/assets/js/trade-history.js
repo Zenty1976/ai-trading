@@ -19,6 +19,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     let currentCloseSymbol = null; // Track which symbol we're closing
     let openTradeRemainingShares = new Map(); // Map of trade ID -> remaining shares for open positions
     
+    // Track previous Auto Mode state to detect completion
+    let previouslyRunning = false;
+    
     // Load portfolio and trades
     try {
         const [portfolioResponse, tradesResponse] = await Promise.all([
@@ -376,4 +379,40 @@ document.addEventListener('DOMContentLoaded', async function() {
             closeModal();
         }
     });
+    
+    // Poll Auto Mode status to detect completion and auto-refresh portfolio
+    async function pollAutoModeStatus() {
+        try {
+            const response = await fetch('/api/auto-mode/status');
+            if (!response.ok) return;
+            
+            const status = await response.json();
+            
+            // Detect when execution just finished (was running, now not running)
+            if (previouslyRunning && !status.is_running) {
+                console.log('Auto execution completed, refreshing portfolio data...');
+                // Reload portfolio stats
+                const portfolioResponse = await fetch('/api/real-trading/portfolio');
+                if (portfolioResponse.ok) {
+                    portfolioData = await portfolioResponse.json();
+                    await updatePortfolioStats(portfolioData);
+                }
+                
+                // Reload trades
+                const tradesResponse = await fetch('/api/real-trading/trades');
+                if (tradesResponse.ok) {
+                    allTrades = await tradesResponse.json();
+                    renderTrades(allTrades, positionFilter.value);
+                }
+            }
+            
+            // Update tracking state
+            previouslyRunning = status.is_running;
+        } catch (error) {
+            // Silently fail if auto-mode endpoint unavailable
+        }
+    }
+    
+    // Start polling Auto Mode status every 2 seconds
+    setInterval(pollAutoModeStatus, 2000);
 });

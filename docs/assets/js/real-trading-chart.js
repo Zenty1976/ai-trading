@@ -6,6 +6,9 @@ let fullQQQHistory = null; // Store complete QQQ history
 let currentRange = 'all'; // Current time range filter
 let portfolioStats = {}; // Store portfolio stats globally
 
+// Track previous Auto Mode state to detect completion
+let previouslyRunning = false;
+
 // Initialize the page
 async function init() {
     showLoading();
@@ -441,6 +444,35 @@ function hideLoading() {
     const overlay = document.getElementById('loadingOverlay');
     if (overlay) overlay.style.display = 'none';
 }
+
+// Poll Auto Mode status to detect completion and auto-refresh portfolio
+async function pollAutoModeStatus() {
+    try {
+        const response = await fetch('/api/auto-mode/status');
+        if (!response.ok) return;
+        
+        const status = await response.json();
+        
+        // Detect when execution just finished (was running, now not running)
+        if (previouslyRunning && !status.is_running) {
+            console.log('Auto execution completed, refreshing portfolio data...');
+            // Reload all portfolio data
+            const portfolioData = await loadRealTradingData();
+            fullHistory = portfolioData.history;
+            portfolioStats = portfolioData;
+            updateStats(portfolioData);
+            applyTimeRange(currentRange);
+        }
+        
+        // Update tracking state
+        previouslyRunning = status.is_running;
+    } catch (error) {
+        // Silently fail if auto-mode endpoint unavailable
+    }
+}
+
+// Start polling Auto Mode status every 2 seconds
+setInterval(pollAutoModeStatus, 2000);
 
 // Initialize on page load
 window.addEventListener('DOMContentLoaded', init);
