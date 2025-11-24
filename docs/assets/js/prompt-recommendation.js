@@ -236,66 +236,55 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     // Display recommendations
     function displayRecommendations(data) {
-        const resultsMetadata = document.getElementById('resultsMetadata');
-        const summaryEmpty = document.getElementById('summaryEmpty');
-        const summaryBuy = document.getElementById('summaryBuy');
-        const summarySell = document.getElementById('summarySell');
-        const summaryHold = document.getElementById('summaryHold');
-        const buyList = document.getElementById('buyList');
-        const sellList = document.getElementById('sellList');
-        const holdList = document.getElementById('holdList');
+        const recommendationsTableBody = document.getElementById('recommendationsTableBody');
         const requestContent = document.getElementById('requestContent');
         const responseContent = document.getElementById('responseContent');
 
         // Show results section
         resultsSection.style.display = 'block';
 
-        // Set metadata
-        const timestamp = new Date(data.timestamp).toLocaleString('da-DK', {
-            timeZone: 'Europe/Copenhagen',
-            hour12: false,
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-        resultsMetadata.innerHTML = `<strong>Agent:</strong> ${getAgentDisplayName(data.agent)} | <strong>Date:</strong> ${data.date} | <strong>Generated:</strong> ${timestamp}`;
-
         // data.recommendations is now an array of objects (not text to parse)
         const recommendations = data.recommendations || [];
 
-        // Clear lists
-        buyList.innerHTML = '';
-        sellList.innerHTML = '';
-        holdList.innerHTML = '';
+        // Clear table
+        recommendationsTableBody.innerHTML = '';
 
-        // Populate lists
-        let hasBuy = false, hasSell = false, hasHold = false;
-
+        // Populate table
         recommendations.forEach(rec => {
-            const item = document.createElement('li');
-            item.style.cssText = 'padding: 0.5rem 0; color: var(--text-primary); font-size: 0.95rem;';
-            item.innerHTML = `<strong>${rec.symbol}</strong>: ${rec.reasoning}`;
-
-            const action = (rec.action || '').toUpperCase();
+            const row = document.createElement('tr');
+            row.style.cssText = 'border-bottom: 1px solid var(--border-color);';
+            
+            // Symbol column
+            const symbolCell = document.createElement('td');
+            symbolCell.style.cssText = 'padding: 1rem; color: var(--accent-cyan); font-weight: 600; font-size: 1rem;';
+            symbolCell.textContent = rec.symbol;
+            
+            // Action column with color coding
+            const actionCell = document.createElement('td');
+            actionCell.style.cssText = 'padding: 1rem; text-align: center; font-weight: 600; font-size: 0.95rem;';
+            const action = (rec.action || 'HOLD').toUpperCase();
+            
             if (action === 'BUY') {
-                buyList.appendChild(item);
-                hasBuy = true;
+                actionCell.style.color = 'var(--success-color)';
+                actionCell.textContent = '📈 BUY';
             } else if (action === 'SELL') {
-                sellList.appendChild(item);
-                hasSell = true;
-            } else if (action === 'HOLD') {
-                holdList.appendChild(item);
-                hasHold = true;
+                actionCell.style.color = 'var(--error-color)';
+                actionCell.textContent = '📉 SELL';
+            } else {
+                actionCell.style.color = 'var(--accent-cyan)';
+                actionCell.textContent = '✋ HOLD';
             }
+            
+            // Recommendation column
+            const reasoningCell = document.createElement('td');
+            reasoningCell.style.cssText = 'padding: 1rem; color: var(--text-primary); font-size: 0.9rem; line-height: 1.5;';
+            reasoningCell.textContent = rec.reasoning || 'No specific recommendation provided';
+            
+            row.appendChild(symbolCell);
+            row.appendChild(actionCell);
+            row.appendChild(reasoningCell);
+            recommendationsTableBody.appendChild(row);
         });
-
-        // Show/hide sections
-        summaryEmpty.style.display = (!hasBuy && !hasSell && !hasHold) ? 'block' : 'none';
-        summaryBuy.style.display = hasBuy ? 'block' : 'none';
-        summarySell.style.display = hasSell ? 'block' : 'none';
-        summaryHold.style.display = hasHold ? 'block' : 'none';
 
         // Set debug sections - request is the full prompt text, response is JSON
         requestContent.textContent = data.request || '';
@@ -307,9 +296,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         };
         responseContent.textContent = JSON.stringify(responseObj, null, 2);
 
-        // Setup collapsible sections
-        setupCollapsible('requestToggle', 'requestSection');
-        setupCollapsible('responseToggle', 'responseSection');
+        // Setup collapsible for details section
+        setupCollapsible('detailsToggle', 'detailsSection');
 
         // Scroll to results
         resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });

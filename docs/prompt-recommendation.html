@@ -134,49 +134,42 @@
         <div class="card" id="resultsSection" style="display: none;">
             <div class="card-header">
                 <h3>AI Recommendations</h3>
-                <div id="resultsMetadata" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);"></div>
             </div>
             <div class="card-body">
-                <!-- Trading Summary -->
-                <div style="margin-bottom: 1.5rem;">
-                    <h4 style="color: var(--accent-blue); margin-bottom: 1rem;">Trading Summary</h4>
-                    <div id="tradingSummary" style="background: rgba(0, 0, 0, 0.2); border-radius: 8px; padding: 1.5rem;">
-                        <div id="summaryEmpty" style="color: var(--text-secondary); text-align: center;">
-                            No specific trading actions identified
-                        </div>
-                        <div id="summaryBuy" style="display: none; margin-bottom: 1rem;">
-                            <h5 style="color: var(--success-color); margin-bottom: 0.5rem; font-size: 1rem;">📈 Buy Recommendations</h5>
-                            <ul id="buyList" style="list-style: none; padding: 0; margin: 0;"></ul>
-                        </div>
-                        <div id="summarySell" style="display: none; margin-bottom: 1rem;">
-                            <h5 style="color: var(--error-color); margin-bottom: 0.5rem; font-size: 1rem;">📉 Sell Recommendations</h5>
-                            <ul id="sellList" style="list-style: none; padding: 0; margin: 0;"></ul>
-                        </div>
-                        <div id="summaryHold" style="display: none;">
-                            <h5 style="color: var(--accent-cyan); margin-bottom: 0.5rem; font-size: 1rem;">✋ Hold Recommendations</h5>
-                            <ul id="holdList" style="list-style: none; padding: 0; margin: 0;"></ul>
-                        </div>
-                    </div>
+                <!-- Recommendations Table -->
+                <div id="recommendationsTable" style="margin-bottom: 1.5rem; overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; background: rgba(0, 0, 0, 0.2); border-radius: 8px; overflow: hidden;">
+                        <thead>
+                            <tr style="background: rgba(0, 212, 255, 0.1); border-bottom: 2px solid var(--border-color);">
+                                <th style="padding: 1rem; text-align: left; color: var(--accent-cyan); font-size: 0.9rem; font-weight: 600; width: 100px;">Symbol</th>
+                                <th style="padding: 1rem; text-align: center; color: var(--accent-cyan); font-size: 0.9rem; font-weight: 600; width: 120px;">Action</th>
+                                <th style="padding: 1rem; text-align: left; color: var(--accent-cyan); font-size: 0.9rem; font-weight: 600;">Recommendation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recommendationsTableBody">
+                        </tbody>
+                    </table>
                 </div>
 
-                <!-- Request/Response Debug -->
-                <div style="margin-bottom: 1.5rem;">
-                    <div style="display: flex; align-items: center; cursor: pointer; user-select: none;" id="requestToggle">
-                        <span style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">▶</span>
-                        <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Request (Debug)</h4>
-                    </div>
-                    <div id="requestSection" style="display: none; margin-top: 0.75rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; max-height: 400px; overflow-y: auto;">
-                        <pre id="requestContent" style="margin: 0; color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
-                    </div>
-                </div>
-
+                <!-- Collapsible Details -->
                 <div>
-                    <div style="display: flex; align-items: center; cursor: pointer; user-select: none;" id="responseToggle">
+                    <div style="display: flex; align-items: center; cursor: pointer; user-select: none; margin-bottom: 1rem;" id="detailsToggle">
                         <span style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">▶</span>
-                        <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Response (Debug)</h4>
+                        <h4 style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">Details</h4>
                     </div>
-                    <div id="responseSection" style="display: none; margin-top: 0.75rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; max-height: 400px; overflow-y: auto;">
-                        <pre id="responseContent" style="margin: 0; color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                    <div id="detailsSection" style="display: none;">
+                        <div style="margin-bottom: 1.5rem;">
+                            <h5 style="color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 0.85rem;">Request</h5>
+                            <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; max-height: 400px; overflow-y: auto;">
+                                <pre id="requestContent" style="margin: 0; color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                            </div>
+                        </div>
+                        <div>
+                            <h5 style="color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 0.85rem;">Response</h5>
+                            <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; max-height: 400px; overflow-y: auto;">
+                                <pre id="responseContent" style="margin: 0; color: var(--text-primary); font-size: 0.85rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
