@@ -242,7 +242,19 @@ document.addEventListener('DOMContentLoaded', async function() {
                 background: ${rowBackground};
                 border-left: ${borderLeft};
                 transition: background 0.2s;
+                cursor: pointer;
             `;
+            
+            // Add hover event listeners for price chart tooltip
+            row.addEventListener('mouseenter', (e) => {
+                row.style.background = 'rgba(0, 212, 255, 0.1)';
+                PriceTooltip.show(trade.symbol, e);
+            });
+            row.addEventListener('mousemove', PriceTooltip.updatePosition);
+            row.addEventListener('mouseleave', () => {
+                row.style.background = rowBackground;
+                PriceTooltip.hide();
+            });
             
             // Format agent name: show "alpaca" instead of "alpaca_sync"
             const displayAgent = trade.agent === 'alpaca_sync' ? 'alpaca' : trade.agent;

@@ -1023,8 +1023,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             summaryBuy.style.display = 'block';
             buyRecommendations.forEach((rec, idx) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.style.cssText = 'padding: 0.5rem; background: rgba(76, 175, 80, 0.1); border-left: 3px solid var(--success-color); margin-bottom: 0.5rem; border-radius: 4px; cursor: pointer; transition: background 0.2s;';
                 li.id = `buy-${rec.symbol}-${idx}`;
+                
+                // Add hover event listeners for price chart tooltip
+                li.addEventListener('mouseenter', (e) => {
+                    li.style.background = 'rgba(76, 175, 80, 0.2)';
+                    PriceTooltip.show(rec.symbol, e);
+                });
+                li.addEventListener('mousemove', PriceTooltip.updatePosition);
+                li.addEventListener('mouseleave', () => {
+                    li.style.background = 'rgba(76, 175, 80, 0.1)';
+                    PriceTooltip.hide();
+                });
                 
                 const priceNum = parseFloat(rec.price.replace('$', ''));
                 const total = rec.quantity * priceNum;
@@ -1066,8 +1077,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             summarySell.style.display = 'block';
             sellRecommendations.forEach((rec, idx) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.style.cssText = 'padding: 0.5rem; background: rgba(255, 68, 68, 0.1); border-left: 3px solid var(--error-color); margin-bottom: 0.5rem; border-radius: 4px; cursor: pointer; transition: background 0.2s;';
                 li.id = `sell-${rec.symbol}-${idx}`;
+                
+                // Add hover event listeners for price chart tooltip
+                li.addEventListener('mouseenter', (e) => {
+                    li.style.background = 'rgba(255, 68, 68, 0.2)';
+                    PriceTooltip.show(rec.symbol, e);
+                });
+                li.addEventListener('mousemove', PriceTooltip.updatePosition);
+                li.addEventListener('mouseleave', () => {
+                    li.style.background = 'rgba(255, 68, 68, 0.1)';
+                    PriceTooltip.hide();
+                });
                 
                 const priceNum = parseFloat(rec.price.replace('$', ''));
                 const total = rec.quantity * priceNum;
@@ -1097,8 +1119,19 @@ document.addEventListener('DOMContentLoaded', async function() {
             summaryHold.style.display = 'block';
             holdRecommendations.forEach((rec, idx) => {
                 const li = document.createElement('li');
-                li.style.cssText = 'padding: 0.5rem; background: rgba(66, 153, 225, 0.1); border-left: 3px solid var(--primary-color); margin-bottom: 0.5rem; border-radius: 4px;';
+                li.style.cssText = 'padding: 0.5rem; background: rgba(66, 153, 225, 0.1); border-left: 3px solid var(--primary-color); margin-bottom: 0.5rem; border-radius: 4px; cursor: pointer; transition: background 0.2s;';
                 li.id = `hold-${rec.symbol}-${idx}`;
+                
+                // Add hover event listeners for price chart tooltip
+                li.addEventListener('mouseenter', (e) => {
+                    li.style.background = 'rgba(66, 153, 225, 0.2)';
+                    PriceTooltip.show(rec.symbol, e);
+                });
+                li.addEventListener('mousemove', PriceTooltip.updatePosition);
+                li.addEventListener('mouseleave', () => {
+                    li.style.background = 'rgba(66, 153, 225, 0.1)';
+                    PriceTooltip.hide();
+                });
                 
                 const detailsText = `${rec.quantity} shares`;
                 
