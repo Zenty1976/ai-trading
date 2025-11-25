@@ -123,9 +123,22 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     updateAutoIndicators(autoSettings.enabled);
     
-    // Show/hide time picker based on frequency
+    // Show/hide time picker based on frequency (only show for 'daily' option)
     autoFrequency.addEventListener('change', function() {
+        // Time picker is only needed for 'daily' option
+        // '3xdaily' uses fixed market-based times, other options don't use time
         autoTimeContainer.style.display = this.value === 'daily' ? 'block' : 'none';
+        
+        // Update label for 3xdaily to explain the schedule
+        const timeLabel = autoTimeContainer.querySelector('label');
+        if (timeLabel) {
+            if (this.value === '3xdaily') {
+                // Show info about the 3 times (in case user sees it)
+                timeLabel.textContent = '3x Daily: 10:30, 12:45, 16:30 ET';
+            } else {
+                timeLabel.textContent = 'Daily Time (Danish)';
+            }
+        }
     });
     
     // Initial visibility

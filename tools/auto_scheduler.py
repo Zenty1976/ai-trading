@@ -161,6 +161,43 @@ class AutoScheduler:
             
             return next_exec.isoformat()
         
+        elif frequency == '3xdaily':
+            # Execute 3 times per day based on market hours:
+            # 1. 1 hour after market opens (10:30 ET)
+            # 2. Midday (12:45 ET - midway between 9:30 and 16:00)
+            # 3. 30 minutes after market closes (16:30 ET)
+            
+            # Get the 3 execution times for today (in Eastern time)
+            def get_3x_times_for_date(date_eastern):
+                """Return the 3 execution times for a given date in Eastern time"""
+                # Time 1: 1 hour after market open (9:30 + 1h = 10:30 ET)
+                time1 = date_eastern.replace(hour=10, minute=30, second=0, microsecond=0)
+                # Time 2: Midday (midpoint of 9:30-16:00 = 12:45 ET)
+                time2 = date_eastern.replace(hour=12, minute=45, second=0, microsecond=0)
+                # Time 3: 30 min after market close (16:00 + 30min = 16:30 ET)
+                time3 = date_eastern.replace(hour=16, minute=30, second=0, microsecond=0)
+                return [time1, time2, time3]
+            
+            # Find next execution time
+            today_times = get_3x_times_for_date(now_eastern)
+            
+            # Check if any time today is still upcoming
+            for exec_time in today_times:
+                if exec_time > now_eastern:
+                    # Skip weekends
+                    if exec_time.weekday() < 5:
+                        return exec_time.astimezone(danish).isoformat()
+            
+            # All times today have passed, get tomorrow's first time
+            tomorrow = now_eastern + timedelta(days=1)
+            tomorrow = tomorrow.replace(hour=10, minute=30, second=0, microsecond=0)
+            
+            # Skip to next weekday if weekend
+            while tomorrow.weekday() >= 5:
+                tomorrow += timedelta(days=1)
+            
+            return tomorrow.astimezone(danish).isoformat()
+        
         return None
     
     def _is_market_open_at_time(self, dt):
