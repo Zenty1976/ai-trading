@@ -1,15 +1,16 @@
 {
-  "cash": 45247.2,
+  "cash": 29780.31,
   "positions": {
     "AAPL": 94,
-    "ARM": 90,
-    "AZN": 70,
-    "BIIB": 60
+    "ADBE": 40,
+    "AMD": 50,
+    "AMZN": 50,
+    "ARM": 75
   },
-  "portfolio_value": 99496.56,
-  "equity": 99496.56,
-  "buying_power": 332887.0,
-  "pct_change": null,
-  "yesterday_value": null,
-  "last_sync": "2025-11-24 08:58:03"
+  "portfolio_value": 99651.26,
+  "equity": 99651.26,
+  "buying_power": 317516.44,
+  "pct_change": 0.1554827624191199,
+  "yesterday_value": 99496.56,
+  "last_sync": "2025-11-25 13:18:24"
 }

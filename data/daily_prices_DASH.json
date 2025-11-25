@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "DASH",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "182.04",
             "4. close": "189.63",
             "5. volume": "6709143"
+        },
+        "2025-11-24": {
+            "1. open": "190.48",
+            "2. high": "190.48",
+            "3. low": "184.86",
+            "4. close": "188.08",
+            "5. volume": "8715879"
         }
     }
 }

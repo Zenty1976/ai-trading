@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "DDOG",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "151.955",
             "4. close": "157.55",
             "5. volume": "6127574"
+        },
+        "2025-11-24": {
+            "1. open": "158.14",
+            "2. high": "160.17",
+            "3. low": "155.88",
+            "4. close": "158.44",
+            "5. volume": "6818017"
         }
     }
 }

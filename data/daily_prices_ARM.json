@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ARM",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "125.17",
             "4. close": "131.57",
             "5. volume": "6166756"
+        },
+        "2025-11-24": {
+            "1. open": "132.825",
+            "2. high": "136.015",
+            "3. low": "132.55",
+            "4. close": "134.71",
+            "5. volume": "3417562"
         }
     }
 }

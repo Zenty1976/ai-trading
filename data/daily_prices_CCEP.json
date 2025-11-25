@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CCEP",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "89.63",
             "4. close": "90.93",
             "5. volume": "1416658"
+        },
+        "2025-11-24": {
+            "1. open": "90.54",
+            "2. high": "90.72",
+            "3. low": "88.94",
+            "4. close": "89.78",
+            "5. volume": "6191182"
         }
     }
 }

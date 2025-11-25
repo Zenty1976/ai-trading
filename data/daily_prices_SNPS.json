@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "SNPS",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "376.6922",
             "4. close": "388.36",
             "5. volume": "1796200"
+        },
+        "2025-11-24": {
+            "1. open": "395.0",
+            "2. high": "405.91",
+            "3. low": "391.62",
+            "4. close": "404.63",
+            "5. volume": "2855906"
         }
     }
 }

@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "NVDA",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1777,6 +1777,13 @@
             "3. low": "172.93",
             "4. close": "178.88",
             "5. volume": "346926153"
+        },
+        "2025-11-24": {
+            "1. open": "179.49",
+            "2. high": "183.5",
+            "3. low": "176.48",
+            "4. close": "182.55",
+            "5. volume": "256618335"
         }
     }
 }

@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MCHP",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "48.52",
             "4. close": "50.9",
             "5. volume": "11767251"
+        },
+        "2025-11-24": {
+            "1. open": "50.54",
+            "2. high": "51.51",
+            "3. low": "50.1",
+            "4. close": "51.25",
+            "5. volume": "12016437"
         }
     }
 }

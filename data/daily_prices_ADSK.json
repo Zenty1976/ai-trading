@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ADSK",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "286.32",
             "4. close": "290.8",
             "5. volume": "1359411"
+        },
+        "2025-11-24": {
+            "1. open": "291.35",
+            "2. high": "292.8",
+            "3. low": "288.95",
+            "4. close": "289.85",
+            "5. volume": "3027949"
         }
     }
 }

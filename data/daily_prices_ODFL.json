@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "ODFL",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "126.84",
             "4. close": "134.28",
             "5. volume": "3335907"
+        },
+        "2025-11-24": {
+            "1. open": "133.95",
+            "2. high": "134.045",
+            "3. low": "131.75",
+            "4. close": "132.33",
+            "5. volume": "2663200"
         }
     }
 }

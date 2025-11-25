@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "MDLZ",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "55.45",
             "4. close": "57.0",
             "5. volume": "11209146"
+        },
+        "2025-11-24": {
+            "1. open": "57.0",
+            "2. high": "57.09",
+            "3. low": "55.885",
+            "4. close": "56.19",
+            "5. volume": "10859958"
         }
     }
 }

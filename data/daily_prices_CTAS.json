@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "CTAS",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "183.51",
             "4. close": "185.8",
             "5. volume": "1997181"
+        },
+        "2025-11-24": {
+            "1. open": "184.2",
+            "2. high": "184.695",
+            "3. low": "181.4",
+            "4. close": "182.16",
+            "5. volume": "4125628"
         }
     }
 }

@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "TSLA",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "383.76",
             "4. close": "391.09",
             "5. volume": "100460633"
+        },
+        "2025-11-24": {
+            "1. open": "402.17",
+            "2. high": "421.72",
+            "3. low": "401.09",
+            "4. close": "417.78",
+            "5. volume": "96806374"
         }
     }
 }

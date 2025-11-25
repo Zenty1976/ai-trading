@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "KDP",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "27.3",
             "4. close": "27.74",
             "5. volume": "15256181"
+        },
+        "2025-11-24": {
+            "1. open": "27.63",
+            "2. high": "27.68",
+            "3. low": "27.15",
+            "4. close": "27.36",
+            "5. volume": "19631748"
         }
     }
 }

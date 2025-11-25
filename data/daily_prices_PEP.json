@@ -2,7 +2,7 @@
     "Meta Data": {
         "1. Information": "Daily Prices (Alpaca Markets)",
         "2. Symbol": "PEP",
-        "3. Last Refreshed": "2025-11-24",
+        "3. Last Refreshed": "2025-11-25",
         "4. Output Size": "Compact",
         "5. Time Zone": "US/Eastern"
     },
@@ -1266,6 +1266,13 @@
             "3. low": "145.98",
             "4. close": "146.33",
             "5. volume": "7911761"
+        },
+        "2025-11-24": {
+            "1. open": "145.83",
+            "2. high": "146.34",
+            "3. low": "144.76",
+            "4. close": "145.5",
+            "5. volume": "9391443"
         }
     }
 }
