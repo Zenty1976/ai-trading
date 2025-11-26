@@ -2,22 +2,26 @@
   "stocks": [
     {
       "symbol": "AAPL",
-      "enabled": true
+      "enabled": false
     },
     {
       "symbol": "SERV",
-      "enabled": true
+      "enabled": false
     },
     {
       "symbol": "TERN",
-      "enabled": true
+      "enabled": false
     },
     {
       "symbol": "FSLR",
-      "enabled": true
+      "enabled": false
     },
     {
       "symbol": "LLY",
+      "enabled": false
+    },
+    {
+      "symbol": "XPEV",
       "enabled": true
     }
   ],
