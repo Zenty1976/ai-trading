@@ -567,9 +567,19 @@ async function pollAutoModeStatus() {
             console.log('Auto execution completed, refreshing portfolio data...');
             // Reload all portfolio data
             const portfolioData = await loadRealTradingData();
-            fullHistory = portfolioData.history;
+            realHistoryOnly = [...portfolioData.history]; // Update real data reference
             portfolioStats = portfolioData;
             updateStats(portfolioData);
+            
+            // Re-apply demo mode if active
+            if (isDemoMode) {
+                const demoData = generateDemoHistory(realHistoryOnly);
+                fullHistory = [...demoData, ...realHistoryOnly];
+                console.log('Demo mode: Re-generated demo data after refresh');
+            } else {
+                fullHistory = [...realHistoryOnly];
+            }
+            
             applyTimeRange(currentRange);
         }
         
