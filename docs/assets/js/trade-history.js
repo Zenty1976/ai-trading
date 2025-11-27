@@ -267,9 +267,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                     ${trade.symbol}
                     ${isOpen ? '<span style="margin-left: 0.5rem; font-size: 0.75rem; color: var(--accent-cyan); font-weight: 400;">●</span>' : ''}
                 </td>
-                <td style="padding: 1rem; text-align: right; color: var(--text-primary);">$${trade.price.toFixed(2)}</td>
+                <td style="padding: 1rem; text-align: right; color: var(--text-primary);">${trade.price.toFixed(2)}</td>
                 <td style="padding: 1rem; text-align: right; color: var(--text-primary);">${quantityDisplay}</td>
-                <td style="padding: 1rem; text-align: right; color: var(--text-primary); font-weight: 600;">$${total.toFixed(2)}</td>
+                <td style="padding: 1rem; text-align: right; color: var(--text-primary); font-weight: 600;">${total.toFixed(2)}</td>
                 <td style="padding: 1rem; color: var(--text-secondary);">${trade.date}</td>
                 <td style="padding: 1rem; text-align: center;">
                     ${isOpen ? `<button class="close-position-btn" data-symbol="${trade.symbol}" style="padding: 0.4rem 0.8rem; background: var(--error-color); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;">Close</button>` : ''}
