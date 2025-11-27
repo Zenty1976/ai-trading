@@ -537,7 +537,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         // Format portfolio value with daily change
-        let portfolioText = '$' + portfolioValue.toFixed(2);
+        let portfolioText = portfolioValue.toFixed(2);
         const pctChange = portfolio.pct_change;
         if (pctChange !== null && pctChange !== undefined) {
             const changeColor = pctChange >= 0 ? '#4caf50' : '#ff5252'; // Green or Red
@@ -545,7 +545,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             portfolioText += ` <span style="color: ${changeColor}; font-weight: 600;">${changeSymbol}${pctChange.toFixed(2)}%</span>`;
         }
         
-        document.getElementById('cash-available').textContent = '$' + cash.toFixed(2);
+        document.getElementById('cash-available').textContent = cash.toFixed(2);
         document.getElementById('portfolio-value').innerHTML = portfolioText;
     }
     
@@ -1330,7 +1330,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         const qty = parseInt(buyQuantity.value) || 0;
         const price = parseFloat(buyPrice.value) || 0;
         const total = qty * price;
-        buyTotalCost.textContent = '$' + total.toFixed(2);
+        buyTotalCost.textContent = total.toFixed(2);
     }
     
     async function openSellModal(symbol, recommendedQty, recommendedPrice, btn) {
@@ -1378,21 +1378,21 @@ document.addEventListener('DOMContentLoaded', async function() {
         const qty = parseInt(sellQuantity.value) || 0;
         const price = parseFloat(sellPrice.value) || 0;
         const total = qty * price;
-        sellTotalProceeds.textContent = '$' + total.toFixed(2);
+        sellTotalProceeds.textContent = total.toFixed(2);
     }
     
     function closeBuyModal() {
         buyModal.style.display = 'none';
         buyQuantity.value = '';
         buyPrice.value = '';
-        buyTotalCost.textContent = '$0.00';
+        buyTotalCost.textContent = '0.00';
     }
     
     function closeSellModal() {
         sellModal.style.display = 'none';
         sellQuantity.innerHTML = '';
         sellPrice.value = '';
-        sellTotalProceeds.textContent = '$0.00';
+        sellTotalProceeds.textContent = '0.00';
     }
     
     async function executeBuyFromModal() {
@@ -1524,7 +1524,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 // Update the Cash Available display at top of page
                 const cashElement = document.getElementById('cash-available');
                 if (cashElement) {
-                    cashElement.textContent = '$' + data.trade.cash_after.toFixed(2);
+                    cashElement.textContent = data.trade.cash_after.toFixed(2);
                 }
             }
             

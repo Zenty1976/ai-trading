@@ -322,7 +322,7 @@ async function loadQQQData(portfolioStartDate, portfolioEndDate) {
 function updateStats(portfolioData) {
     console.log('Updating stats with:', portfolioData);
     const valueEl = document.getElementById('portfolio-value');
-    if (valueEl) valueEl.textContent = '$' + portfolioData.currentValue.toFixed(2);
+    if (valueEl) valueEl.textContent = portfolioData.currentValue.toFixed(2);
     
     const returnEl = document.getElementById('total-return');
     if (returnEl) {
@@ -334,7 +334,7 @@ function updateStats(portfolioData) {
     if (tradesEl) tradesEl.textContent = portfolioData.totalTrades;
     
     const cashEl = document.getElementById('cash-available');
-    if (cashEl) cashEl.textContent = '$' + portfolioData.cash.toFixed(2);
+    if (cashEl) cashEl.textContent = portfolioData.cash.toFixed(2);
 }
 
 // Create the performance chart
@@ -439,7 +439,7 @@ function createChart(historyData, qqqData) {
                         bodyFont: { size: 13 },
                         callbacks: {
                             label: function(context) {
-                                return context.dataset.label + ': $' + context.parsed.y.toFixed(2);
+                                return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
                             }
                         }
                     }
@@ -470,7 +470,7 @@ function createChart(historyData, qqqData) {
                         ticks: {
                             color: '#999',
                             callback: function(value) {
-                                return '$' + value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+                                return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
                             }
                         }
                     }

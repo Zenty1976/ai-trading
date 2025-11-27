@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         // Format portfolio value with daily change
-        let portfolioText = '$' + portfolioValue.toFixed(2);
+        let portfolioText = portfolioValue.toFixed(2);
         const pctChange = portfolio.pct_change;
         if (pctChange !== null && pctChange !== undefined) {
             const changeColor = pctChange >= 0 ? '#4caf50' : '#ff5252'; // Green or Red
@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             portfolioText += ` <span style="color: ${changeColor}; font-weight: 600;">${changeSymbol}${pctChange.toFixed(2)}%</span>`;
         }
         
-        document.getElementById('cash-available').textContent = '$' + cash.toFixed(2);
+        document.getElementById('cash-available').textContent = cash.toFixed(2);
         document.getElementById('portfolio-value').innerHTML = portfolioText;
     }
     

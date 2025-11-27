@@ -543,7 +543,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                                 size: 9
                             },
                             callback: function(value) {
-                                return '$' + value.toFixed(0);
+                                return value.toFixed(0);
                             }
                         }
                     }
