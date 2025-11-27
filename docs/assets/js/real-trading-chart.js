@@ -19,21 +19,18 @@ function generateDemoHistory(realHistory) {
         return [];
     }
     
-    // Get the first real data point
+    // Get the first real data point - demo data MUST end at this exact value
     const firstRealEntry = realHistory[0];
     const firstRealDate = new Date(firstRealEntry.date);
-    const firstRealValue = firstRealEntry.value;
+    const targetEndValue = firstRealEntry.value; // Demo must end here exactly
     
-    // Calculate starting value 1 year ago (with ~17% growth to reach current value)
-    // If final value is V and growth is 17%, then start value = V / 1.17
-    const startingValue = firstRealValue / 1.17;
+    // Target ~17% annual growth means starting value = targetEndValue / 1.17
+    const targetStartValue = targetEndValue / 1.17;
     
-    // Generate dates for 1 year before first real date (trading days only - weekdays)
-    const demoHistory = [];
+    // Generate trading days for 1 year before first real date
     const oneYearAgo = new Date(firstRealDate);
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
     
-    // Count trading days
     let tradingDays = [];
     let currentDate = new Date(oneYearAgo);
     while (currentDate < firstRealDate) {
@@ -48,14 +45,6 @@ function generateDemoHistory(realHistory) {
         return [];
     }
     
-    // Calculate daily growth rate needed to go from startingValue to firstRealValue
-    const totalGrowth = firstRealValue / startingValue;
-    const dailyGrowthRate = Math.pow(totalGrowth, 1 / tradingDays.length);
-    
-    // Generate values with realistic random fluctuations
-    let currentValue = startingValue;
-    const volatility = 0.012; // ~1.2% daily volatility (realistic for stock portfolio)
-    
     // Use seeded random for reproducibility
     let seed = 42;
     function seededRandom() {
@@ -63,21 +52,47 @@ function generateDemoHistory(realHistory) {
         return seed / 233280;
     }
     
+    // STEP 1: Generate raw daily return factors with volatility
+    const volatility = 0.012; // ~1.2% daily volatility
+    const rawReturns = [];
+    
+    for (let i = 0; i < tradingDays.length; i++) {
+        // Random daily fluctuation
+        let factor = 1 + (seededRandom() - 0.5) * 2 * volatility;
+        
+        // Occasional bigger moves (5% chance)
+        if (seededRandom() < 0.05) {
+            const bigMove = (seededRandom() - 0.5) * 0.04;
+            factor = factor * (1 + bigMove);
+        }
+        
+        rawReturns.push(factor);
+    }
+    
+    // STEP 2: Calculate actual product of all raw returns
+    let rawProduct = 1;
+    for (const r of rawReturns) {
+        rawProduct *= r;
+    }
+    
+    // STEP 3: Calculate required product to go from targetStartValue to targetEndValue
+    const requiredProduct = targetEndValue / targetStartValue;
+    
+    // STEP 4: Calculate correction factor to apply to each daily return
+    // We need: rawProduct * (correctionFactor ^ numDays) = requiredProduct
+    // So: correctionFactor = (requiredProduct / rawProduct) ^ (1/numDays)
+    const correctionFactor = Math.pow(requiredProduct / rawProduct, 1 / tradingDays.length);
+    
+    // STEP 5: Generate actual values by applying corrected returns
+    const demoHistory = [];
+    let currentValue = targetStartValue;
+    
     for (let i = 0; i < tradingDays.length; i++) {
         const date = tradingDays[i];
         const dateStr = date.toISOString().split('T')[0];
         
-        // Add random daily fluctuation
-        const randomFactor = 1 + (seededRandom() - 0.5) * 2 * volatility;
-        
-        // Apply growth trend + random fluctuation
-        currentValue = currentValue * dailyGrowthRate * randomFactor;
-        
-        // Simulate some market events (occasional bigger moves)
-        if (seededRandom() < 0.05) { // 5% chance of bigger move
-            const bigMove = (seededRandom() - 0.5) * 0.04; // Up to ±2% extra
-            currentValue = currentValue * (1 + bigMove);
-        }
+        // Apply corrected daily return
+        currentValue = currentValue * rawReturns[i] * correctionFactor;
         
         // Calculate cash as roughly 15-30% of portfolio value
         const cashRatio = 0.15 + seededRandom() * 0.15;
@@ -87,8 +102,14 @@ function generateDemoHistory(realHistory) {
             date: dateStr,
             value: Math.round(currentValue * 100) / 100,
             cash: Math.round(cash * 100) / 100,
-            isDemo: true // Mark as demo data
+            isDemo: true
         });
+    }
+    
+    // STEP 6: Force last demo entry to exactly match target (fix any floating point drift)
+    if (demoHistory.length > 0) {
+        demoHistory[demoHistory.length - 1].value = targetEndValue;
+        console.log('Demo data ends at:', targetEndValue, '(matches first real value)');
     }
     
     return demoHistory;
