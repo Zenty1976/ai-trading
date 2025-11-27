@@ -24,8 +24,8 @@ function generateDemoHistory(realHistory) {
     const firstRealDate = new Date(firstRealEntry.date);
     const targetEndValue = firstRealEntry.value; // Demo must end here exactly
     
-    // Target ~17% annual growth means starting value = targetEndValue / 1.17
-    const targetStartValue = targetEndValue / 1.17;
+    // Target ~45% annual growth means starting value = targetEndValue / 1.45
+    const targetStartValue = targetEndValue / 1.45;
     
     // Generate trading days for 1 year before first real date
     const oneYearAgo = new Date(firstRealDate);
