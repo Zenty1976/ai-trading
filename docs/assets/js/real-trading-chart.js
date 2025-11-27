@@ -27,12 +27,12 @@ function generateDemoHistory(realHistory) {
     // Target ~28% annual growth means starting value = targetEndValue / 1.28
     const targetStartValue = targetEndValue / 1.28;
     
-    // Generate trading days for 6 months before first real date
-    const sixMonthsAgo = new Date(firstRealDate);
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    // Generate trading days for 2.5 months before first real date
+    const startDate = new Date(firstRealDate);
+    startDate.setDate(startDate.getDate() - 75); // 2.5 months = ~75 days
     
     let tradingDays = [];
-    let currentDate = new Date(sixMonthsAgo);
+    let currentDate = new Date(startDate);
     while (currentDate < firstRealDate) {
         // Only weekdays (Mon-Fri)
         if (currentDate.getDay() !== 0 && currentDate.getDay() !== 6) {
