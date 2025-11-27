@@ -536,7 +536,7 @@ function setupEventListeners() {
         demoBtn.addEventListener('click', () => {
             isDemoMode = !isDemoMode;
             demoBtn.classList.toggle('active', isDemoMode);
-            demoBtn.textContent = isDemoMode ? 'Demo Til' : 'Demo';
+            demoBtn.textContent = isDemoMode ? 'Extend Til' : 'Extend';
             
             if (isDemoMode) {
                 // Generate demo data and prepend to real data
