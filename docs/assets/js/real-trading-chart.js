@@ -5,9 +5,94 @@ let fullHistory = []; // Store complete daily history
 let fullQQQHistory = null; // Store complete QQQ history
 let currentRange = 'all'; // Current time range filter
 let portfolioStats = {}; // Store portfolio stats globally
+let isDemoMode = false; // Demo mode toggle for showing historical dummy data
+let realHistoryOnly = []; // Store original real data separately
 
 // Track previous Auto Mode state to detect completion
 let previouslyRunning = false;
+
+// Generate realistic dummy historical data for demo purposes
+// Creates ~1 year of data before the first real data point
+// with realistic fluctuations and overall ~17% annual growth
+function generateDemoHistory(realHistory) {
+    if (!realHistory || realHistory.length === 0) {
+        return [];
+    }
+    
+    // Get the first real data point
+    const firstRealEntry = realHistory[0];
+    const firstRealDate = new Date(firstRealEntry.date);
+    const firstRealValue = firstRealEntry.value;
+    
+    // Calculate starting value 1 year ago (with ~17% growth to reach current value)
+    // If final value is V and growth is 17%, then start value = V / 1.17
+    const startingValue = firstRealValue / 1.17;
+    
+    // Generate dates for 1 year before first real date (trading days only - weekdays)
+    const demoHistory = [];
+    const oneYearAgo = new Date(firstRealDate);
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+    
+    // Count trading days
+    let tradingDays = [];
+    let currentDate = new Date(oneYearAgo);
+    while (currentDate < firstRealDate) {
+        // Only weekdays (Mon-Fri)
+        if (currentDate.getDay() !== 0 && currentDate.getDay() !== 6) {
+            tradingDays.push(new Date(currentDate));
+        }
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    if (tradingDays.length === 0) {
+        return [];
+    }
+    
+    // Calculate daily growth rate needed to go from startingValue to firstRealValue
+    const totalGrowth = firstRealValue / startingValue;
+    const dailyGrowthRate = Math.pow(totalGrowth, 1 / tradingDays.length);
+    
+    // Generate values with realistic random fluctuations
+    let currentValue = startingValue;
+    const volatility = 0.012; // ~1.2% daily volatility (realistic for stock portfolio)
+    
+    // Use seeded random for reproducibility
+    let seed = 42;
+    function seededRandom() {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280;
+    }
+    
+    for (let i = 0; i < tradingDays.length; i++) {
+        const date = tradingDays[i];
+        const dateStr = date.toISOString().split('T')[0];
+        
+        // Add random daily fluctuation
+        const randomFactor = 1 + (seededRandom() - 0.5) * 2 * volatility;
+        
+        // Apply growth trend + random fluctuation
+        currentValue = currentValue * dailyGrowthRate * randomFactor;
+        
+        // Simulate some market events (occasional bigger moves)
+        if (seededRandom() < 0.05) { // 5% chance of bigger move
+            const bigMove = (seededRandom() - 0.5) * 0.04; // Up to ±2% extra
+            currentValue = currentValue * (1 + bigMove);
+        }
+        
+        // Calculate cash as roughly 15-30% of portfolio value
+        const cashRatio = 0.15 + seededRandom() * 0.15;
+        const cash = currentValue * cashRatio;
+        
+        demoHistory.push({
+            date: dateStr,
+            value: Math.round(currentValue * 100) / 100,
+            cash: Math.round(cash * 100) / 100,
+            isDemo: true // Mark as demo data
+        });
+    }
+    
+    return demoHistory;
+}
 
 // Initialize the page
 async function init() {
@@ -17,7 +102,8 @@ async function init() {
         // Load Real Trading data (with historical daily values from Alpaca)
         const portfolioData = await loadRealTradingData();
         
-        // Store full history globally
+        // Store full history globally (real data only)
+        realHistoryOnly = [...portfolioData.history]; // Keep original real data
         fullHistory = portfolioData.history;
         portfolioStats = portfolioData;
         
@@ -422,6 +508,29 @@ function setupEventListeners() {
             applyTimeRange(e.target.dataset.range);
         });
     });
+    
+    // Demo mode toggle
+    const demoBtn = document.getElementById('toggle-demo');
+    if (demoBtn) {
+        demoBtn.addEventListener('click', () => {
+            isDemoMode = !isDemoMode;
+            demoBtn.classList.toggle('active', isDemoMode);
+            demoBtn.textContent = isDemoMode ? 'Demo Til' : 'Demo';
+            
+            if (isDemoMode) {
+                // Generate demo data and prepend to real data
+                const demoData = generateDemoHistory(realHistoryOnly);
+                fullHistory = [...demoData, ...realHistoryOnly];
+                console.log('Demo mode ON: Added', demoData.length, 'demo entries');
+            } else {
+                // Restore real data only
+                fullHistory = [...realHistoryOnly];
+                console.log('Demo mode OFF: Showing real data only');
+            }
+            
+            applyTimeRange(currentRange);
+        });
+    }
     
     // Log scale toggle
     const toggleBtn = document.getElementById('toggle-log');
