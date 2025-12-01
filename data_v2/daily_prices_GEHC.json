@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "GEHC",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "72.57",
+            "2. high": "73.0",
+            "3. low": "70.29",
+            "4. close": "70.63",
+            "5. volume": "4806069"
+        }
+    }
+}

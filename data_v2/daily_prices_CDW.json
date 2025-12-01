@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "CDW",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "144.75",
+            "2. high": "144.99",
+            "3. low": "138.8",
+            "4. close": "140.24",
+            "5. volume": "1415931"
+        }
+    }
+}

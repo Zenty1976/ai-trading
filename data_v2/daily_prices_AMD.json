@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "AMD",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "242.745",
+            "2. high": "248.77",
+            "3. low": "237.15",
+            "4. close": "240.52",
+            "5. volume": "37942206"
+        }
+    }
+}

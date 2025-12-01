@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "SHOP",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "143.65",
+            "2. high": "145.3",
+            "3. low": "138.71",
+            "4. close": "139.93",
+            "5. volume": "12531785"
+        }
+    }
+}

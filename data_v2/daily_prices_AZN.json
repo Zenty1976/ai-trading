@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "AZN",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "89.33",
+            "2. high": "90.2667",
+            "3. low": "89.115",
+            "4. close": "89.4",
+            "5. volume": "3814139"
+        }
+    }
+}

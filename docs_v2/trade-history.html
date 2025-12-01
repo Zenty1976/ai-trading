@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trade History - AI Trader</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <style>
+        #positionFilter option {
+            background-color: #1a1d29 !important;
+            color: #e4e7eb !important;
+        }
+        #positionFilter option:hover {
+            background-color: #252938 !important;
+        }
+        #closeQuantity option {
+            background-color: #1a1d29 !important;
+            color: #e4e7eb !important;
+        }
+        #closeQuantity option:hover {
+            background-color: #252938 !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-top">
+                <div class="nav-brand">
+                    <img src="figs/brand-logo.png?v=3" alt="AI Trader" class="brand-icon">
+                    <h1>AI Trader</h1>
+                </div>
+                <div class="nav-section-buttons">
+                    <span class="nav-section-label" data-section="training">Training</span>
+                    <span class="nav-section-label" data-section="real-trading">Real Trading</span>
+                    <span class="nav-section-label" data-section="prompt">Prompt</span>
+                </div>
+            </div>
+            <div class="nav-bottom">
+                <ul class="nav-section-links" data-section="training">
+                    <li><a href="index.html" class="nav-link">Overall Performance</a></li>
+                    <li><a href="portfolio.html" class="nav-link">Agent Portfolio</a></li>
+                    <li><a href="training.html" class="nav-link">Training<span id="trainingStatusSpinner" class="training-status-spinner" style="display: none;"></span></a></li>
+                </ul>
+                <div class="nav-section-settings" data-section="training">
+                    <a href="settings.html" class="nav-link">Settings</a>
+                </div>
+                <ul class="nav-section-links" data-section="real-trading">
+                    <li><a href="real-trading.html" class="nav-link">Performance Overview</a></li>
+                    <li><a href="trade-history.html" class="nav-link active">Trade History</a></li>
+                    <li><a href="recommendation.html" class="nav-link">AI Trading</a></li>
+                </ul>
+                <div class="nav-section-settings" data-section="real-trading">
+                    <a href="real-trading-settings.html" class="nav-link">Settings</a>
+                </div>
+                <ul class="nav-section-links" data-section="prompt">
+                    <li><a href="prompt-recommendation.html" class="nav-link">Recommendation</a></li>
+                </ul>
+                <div class="nav-section-settings" data-section="prompt">
+                    <!-- Future settings page -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <h2 class="page-title">Trade History</h2>
+            <p class="subtitle">History of all bought and sold stocks</p>
+        </header>
+
+        <section class="stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 2rem;">
+            <div class="stat-card">
+                <div class="stat-label">Portfolio Value</div>
+                <div class="stat-value" id="portfolio-value">0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Cash Available</div>
+                <div class="stat-value" id="cash-available">0.00</div>
+            </div>
+        </section>
+
+        <div id="marketStatusContainer"></div>
+
+        <section id="tradeHistorySection">
+            <div class="card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3>Real Trading Transactions</h3>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label for="positionFilter" style="color: var(--text-secondary); font-size: 0.9rem;">Show:</label>
+                        <select id="positionFilter" style="padding: 0.5rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-size: 0.9rem; cursor: pointer;">
+                            <option value="all" style="background: var(--bg-secondary); color: var(--text-primary);">All Trades</option>
+                            <option value="open" selected style="background: var(--bg-secondary); color: var(--text-primary);">Open Positions Only</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="realTradeHistoryLoading" style="text-align: center; padding: 2rem;">
+                        <div class="spinner"></div>
+                        <p>Loading Real Trading history...</p>
+                    </div>
+                    <div id="realTradeHistoryEmpty" style="display: none; text-align: center; padding: 2rem; color: var(--text-secondary);">
+                        <p>🌟 No Real Trading transactions yet</p>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem;">Execute trades from AI Trading to start</p>
+                    </div>
+                    <div id="realTradeHistoryTable" style="display: none;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border-color);">
+                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Timestamp</th>
+                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Agent</th>
+                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Action</th>
+                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Stock</th>
+                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Price</th>
+                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Quantity</th>
+                                    <th style="padding: 1rem; text-align: right; color: var(--accent-cyan);">Total</th>
+                                    <th style="padding: 1rem; text-align: left; color: var(--accent-cyan);">Date</th>
+                                    <th style="padding: 1rem; text-align: center; color: var(--accent-cyan);">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="realTradeHistoryBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Manual Close Position Modal -->
+    <div id="closePositionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: #1a1d29; border: 1px solid var(--border-color); border-radius: 12px; padding: 2rem; max-width: 500px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
+            <h3 style="margin: 0 0 1.5rem 0; color: var(--accent-cyan);">Close Position</h3>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Stock Symbol</label>
+                <div id="closeSymbol" style="font-size: 1.2rem; font-weight: 600; color: var(--text-primary);"></div>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label for="closeQuantity" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Quantity to Sell</label>
+                <select id="closeQuantity" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+                </select>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label for="closePrice" style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">Sell Price ($)</label>
+                <input type="number" id="closePrice" step="0.01" min="0.01" placeholder="Enter sell price" style="width: 100%; padding: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem;">
+            </div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <button id="closeCancelBtn" style="padding: 0.75rem 1.5rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); cursor: pointer; font-size: 0.95rem;">Cancel</button>
+                <button id="closeConfirmBtn" style="padding: 0.75rem 1.5rem; background: var(--error-color); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; cursor: pointer; font-size: 0.95rem; font-weight: 600;">Sell</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>AI Trading Agent - Real Trading Mode</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="assets/js/price-tooltip.js"></script>
+    <script src="assets/js/navigation.js"></script>
+    <script src="assets/js/training-status.js"></script>
+    <script src="assets/js/account-type-badge.js"></script>
+    <script src="assets/js/market-hours.js?v=7"></script>
+    <script src="assets/js/trade-history.js?v=8"></script>
+</body>
+</html>

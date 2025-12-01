@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "INTU",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "662.505",
+            "2. high": "664.0",
+            "3. low": "643.495",
+            "4. close": "645.98",
+            "5. volume": "1441833"
+        }
+    }
+}

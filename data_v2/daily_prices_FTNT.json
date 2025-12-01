@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "FTNT",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "82.1",
+            "2. high": "82.96",
+            "3. low": "81.77",
+            "4. close": "81.94",
+            "5. volume": "4479012"
+        }
+    }
+}

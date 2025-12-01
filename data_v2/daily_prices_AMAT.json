@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "AMAT",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "224.2",
+            "2. high": "231.71",
+            "3. low": "223.255",
+            "4. close": "228.71",
+            "5. volume": "8713644"
+        }
+    }
+}

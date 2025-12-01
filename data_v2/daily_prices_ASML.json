@@ -1,0 +1,18 @@
+{
+    "Meta Data": {
+        "1. Information": "Daily Prices (Alpaca Markets)",
+        "2. Symbol": "ASML",
+        "3. Last Refreshed": "2025-11-27",
+        "4. Output Size": "Compact",
+        "5. Time Zone": "US/Eastern"
+    },
+    "Time Series (Daily)": {
+        "2025-11-17": {
+            "1. open": "1004.72",
+            "2. high": "1025.0",
+            "3. low": "1004.2665",
+            "4. close": "1020.0",
+            "5. volume": "1691487"
+        }
+    }
+}
