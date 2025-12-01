@@ -12,7 +12,7 @@ import pytz
 
 class AutoScheduler:
     def __init__(self):
-        self.state_file = Path("data/real_trading/auto_mode_state.json")
+        self.state_file = Path("data_v2_v2/real_trading/auto_mode_state.json")
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
         
         # Initialize state
@@ -799,7 +799,7 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             history_entry['hold_count'] = hold_count
             
             # Save to history file
-            history_file = Path("data/real_trading/ai_recommendation_history.jsonl")
+            history_file = Path("data_v2_v2/real_trading/ai_recommendation_history.jsonl")
             history_file.parent.mkdir(parents=True, exist_ok=True)
             with open(history_file, 'a') as f:
                 f.write(json.dumps(history_entry) + '\n')
