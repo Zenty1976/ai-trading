@@ -24,7 +24,7 @@ from tools_v2.alpaca_sync import alpaca_sync
 from tools_v2.auto_scheduler import get_scheduler
 
 # Configuration
-PORT = 5001
+PORT = 3001
 DIRECTORY = "docs_v2"
 CONFIG_PATH = "configs_v2/default_config.json"
 
