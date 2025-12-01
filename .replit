@@ -23,10 +23,6 @@ args = "Dashboard"
 task = "workflow.run"
 args = "MCP Services"
 
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Dashboard v2"
-
 [[workflows.workflow]]
 name = "Dashboard"
 author = "agent"
@@ -49,18 +45,6 @@ args = "cd agent_tools && python start_mcp_services.py"
 
 [workflows.workflow.metadata]
 outputType = "console"
-
-[[workflows.workflow]]
-name = "Dashboard v2"
-author = "agent"
-
-[workflows.workflow.metadata]
-outputType = "console"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "python serve_dashboard_v2.py"
-waitForPort = 3001
 
 [[ports]]
 localPort = 5000
