@@ -20,7 +20,7 @@ from tools.reasoning_storage import get_all_reasoning_for_agent
 from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_latest_available_date, get_ohlcv_last_n_days
 from data.get_daily_price import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
-from tools.alpaca_sync import alpaca_sync
+from tools.saxo_sync import saxo_sync
 from tools.auto_scheduler import get_scheduler
 
 # Configuration
@@ -76,7 +76,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     return f"Missing required field: {key}"
             
             # Validate stock_data_provider
-            valid_providers = ['alpaca', 'yfinance', 'finnhub', 'alphavantage']
+            valid_providers = ['saxobank', 'yfinance', 'finnhub', 'alphavantage']
             if config['stock_data_provider'] not in valid_providers:
                 return f"Invalid stock_data_provider. Must be one of: {', '.join(valid_providers)}"
             
@@ -607,10 +607,60 @@ IMPORTANT: All your outputs must be concise for machine re-use.
             self.send_header('Content-type', 'application/json')
             self.end_headers()
             try:
-                account_type_info = alpaca_sync.get_account_type()
+                account_type_info = saxo_sync.get_account_type()
                 self.wfile.write(json.dumps(account_type_info).encode())
             except Exception as e:
                 error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        
+        elif self.path == '/api/auth/saxo/login':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            try:
+                import random
+                import string
+                state = ''.join(random.choices(string.ascii_letters + string.digits, k=16))
+                auth_url = saxo_sync.get_auth_url(state)
+                self.wfile.write(json.dumps({"authUrl": auth_url, "state": state}).encode())
+            except Exception as e:
+                error_response = {"error": str(e)}
+                self.wfile.write(json.dumps(error_response).encode())
+        
+        elif self.path.startswith('/api/auth/callback'):
+            from urllib.parse import urlparse, parse_qs
+            parsed = urlparse(self.path)
+            params = parse_qs(parsed.query)
+            code = params.get('code', [None])[0]
+            
+            if code:
+                result = saxo_sync.exchange_code_for_tokens(code)
+                if result.get('success'):
+                    self.send_response(302)
+                    self.send_header('Location', '/real-trading.html?auth=success')
+                    self.end_headers()
+                else:
+                    self.send_response(302)
+                    self.send_header('Location', f'/real-trading.html?auth=error&message={result.get("error", "Unknown error")}')
+                    self.end_headers()
+            else:
+                self.send_response(302)
+                self.send_header('Location', '/real-trading.html?auth=error&message=No_code_received')
+                self.end_headers()
+        
+        elif self.path == '/api/auth/saxo/status':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            try:
+                is_authenticated = saxo_sync.is_authenticated()
+                self.wfile.write(json.dumps({
+                    "authenticated": is_authenticated,
+                    "broker": "SaxoBank",
+                    "is_demo": saxo_sync.is_demo if hasattr(saxo_sync, 'is_demo') else True
+                }).encode())
+            except Exception as e:
+                error_response = {"authenticated": False, "error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
         
         elif self.path == '/api/real-trading/ai-recommendation-history':
@@ -1488,44 +1538,42 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 
                 print(f"✅ Executed real trade: {action} {quantity} {symbol} @ ${price}")
                 
-                # Sync to Alpaca Paper Trading
-                alpaca_order_successful = False
+                # Sync to SaxoBank
+                saxo_order_successful = False
                 try:
                     if action.lower() == 'buy':
-                        alpaca_result = alpaca_sync.submit_buy_order(symbol, quantity, price)
+                        saxo_result = saxo_sync.submit_buy_order(symbol, quantity, price)
                     elif action.lower() == 'sell':
-                        alpaca_result = alpaca_sync.submit_sell_order(symbol, quantity, price)
+                        saxo_result = saxo_sync.submit_sell_order(symbol, quantity, price)
                     else:
-                        alpaca_result = {"success": False, "error": f"Unknown action: {action}"}
+                        saxo_result = {"success": False, "error": f"Unknown action: {action}"}
                     
-                    if alpaca_result.get('success'):
-                        print(f"   🔄 Synced to Alpaca Paper Trading - Order ID: {alpaca_result.get('order_id')}")
-                        trade_record['alpaca_order_id'] = alpaca_result.get('order_id')
-                        alpaca_order_successful = True
+                    if saxo_result.get('success'):
+                        print(f"   🔄 Synced to SaxoBank - Order placed successfully")
+                        trade_record['saxo_order_id'] = saxo_result.get('data', {}).get('OrderId')
+                        saxo_order_successful = True
                     else:
-                        print(f"   ⚠️  Alpaca sync failed: {alpaca_result.get('error', 'Unknown error')}")
-                        trade_record['alpaca_sync_error'] = alpaca_result.get('error')
+                        print(f"   ⚠️  SaxoBank sync failed: {saxo_result.get('error', 'Unknown error')}")
+                        trade_record['saxo_sync_error'] = saxo_result.get('error')
                 except Exception as e:
-                    print(f"   ⚠️  Alpaca sync exception: {str(e)}")
-                    trade_record['alpaca_sync_error'] = str(e)
+                    print(f"   ⚠️  SaxoBank sync exception: {str(e)}")
+                    trade_record['saxo_sync_error'] = str(e)
                 
-                # Auto-sync back from Alpaca to ensure data consistency
-                # Add delay to let Alpaca fill the order before syncing
-                if alpaca_order_successful:
+                # Auto-sync back from SaxoBank to ensure data consistency
+                if saxo_order_successful:
                     try:
                         import time
-                        print(f"   ⏳ Waiting 4 seconds for Alpaca to fill order...")
-                        time.sleep(4)
-                        print(f"   📥 Auto-syncing data from Alpaca...")
-                        sync_result = alpaca_sync.sync_from_alpaca()
+                        print(f"   ⏳ Waiting 2 seconds for SaxoBank to process order...")
+                        time.sleep(2)
+                        print(f"   📥 Auto-syncing data from SaxoBank...")
+                        sync_result = saxo_sync.sync_from_saxo()
                         if sync_result.get("success"):
-                            real_trading_ledger.import_alpaca_data(
-                                trades=sync_result["trades"],
+                            real_trading_ledger.import_saxo_data(
                                 portfolio=sync_result["portfolio"]
                             )
-                            print(f"   ✅ Data synced with Alpaca - portfolio now matches Alpaca exactly")
+                            print(f"   ✅ Data synced with SaxoBank - portfolio now matches SaxoBank exactly")
                         else:
-                            print(f"   ⚠️  Auto-sync from Alpaca failed: {sync_result.get('error')}")
+                            print(f"   ⚠️  Auto-sync from SaxoBank failed: {sync_result.get('error')}")
                     except Exception as e:
                         print(f"   ⚠️  Auto-sync exception: {str(e)}")
                 
@@ -1648,23 +1696,23 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 self.wfile.write(json.dumps(error_response).encode())
                 print(f"❌ Error disabling auto-mode: {e}")
         
-        elif self.path == '/api/real-trading/sync-alpaca':
+        elif self.path == '/api/real-trading/sync-saxo':
             try:
-                print("🔄 Starting Alpaca sync...")
-                sync_result = alpaca_sync.sync_from_alpaca()
+                print("🔄 Starting SaxoBank sync...")
+                sync_result = saxo_sync.sync_from_saxo()
                 
                 if not sync_result.get("success"):
                     error_msg = sync_result.get("error", "Unknown error")
-                    print(f"❌ Alpaca sync failed: {error_msg}")
+                    needs_auth = sync_result.get("needs_auth", False)
+                    print(f"❌ SaxoBank sync failed: {error_msg}")
                     self.send_response(400)
                     self.send_header('Content-type', 'application/json')
                     self.end_headers()
-                    error_response = {"error": error_msg}
+                    error_response = {"error": error_msg, "needs_auth": needs_auth}
                     self.wfile.write(json.dumps(error_response).encode())
                     return
                 
-                updated_portfolio = real_trading_ledger.import_alpaca_data(
-                    trades=sync_result["trades"],
+                updated_portfolio = real_trading_ledger.import_saxo_data(
                     portfolio=sync_result["portfolio"]
                 )
                 
@@ -1673,10 +1721,9 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 self.end_headers()
                 response = {
                     "success": True,
-                    "message": "Successfully synced with Alpaca Paper Trading",
+                    "message": "Successfully synced with SaxoBank",
                     "portfolio": updated_portfolio,
-                    "trades_imported": len(sync_result["trades"]),
-                    "positions_count": len(sync_result["positions"])
+                    "positions_count": len(sync_result.get("positions", {}))
                 }
                 self.wfile.write(json.dumps(response).encode())
                 
@@ -1686,7 +1733,7 @@ IMPORTANT: All your outputs must be concise for machine re-use.
                 self.end_headers()
                 error_response = {"error": str(e)}
                 self.wfile.write(json.dumps(error_response).encode())
-                print(f"❌ Error syncing with Alpaca: {e}")
+                print(f"❌ Error syncing with SaxoBank: {e}")
         
         elif self.path == '/api/prompt/config':
             # POST/save prompt configuration

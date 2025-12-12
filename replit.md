@@ -50,23 +50,22 @@ The system requires an **OpenAI API key** to run the AI trading agents. Add it t
 2. Add: `OPENAI_API_KEY` with your OpenAI API key
 
 **Required APIs**:
-- `ALPACA_API_KEY` - Your Alpaca Markets API Key ID
-- `ALPACA_SECRET_KEY` - Your Alpaca Markets Secret Key
+- `SAXO_CLIENT_ID` - Your SaxoBank OpenAPI Client ID
+- `SAXO_CLIENT_SECRET` - Your SaxoBank OpenAPI Client Secret
+- `SAXO_REDIRECT_URI` - OAuth2 Redirect URI for SaxoBank
 
 **Optional APIs**:
-- `ALPHAADVANTAGE_API_KEY` - For AlphaVantage stock data (alternative provider)
 - `FINNHUB_API_KEY` - For Finnhub data (limited free tier)
-- `JINA_API_KEY` - For market news and research
+- `OPENAI_API_KEY` - For AI trading recommendations
 
 **Stock Data Provider Configuration**:
-The system uses **Alpaca Markets** for stock data (IEX feed, free tier).
+The system uses **SaxoBank OpenAPI** for real-time trading and positions, with **yfinance** fallback for historical OHLC data.
 
-**Provider Options** (configure in `configs/default_config.json`):
-- `"alpaca"` - **Default** Free IEX data, 5 years history, all 101 NASDAQ symbols ✅
-- `"alphavantage"` - 500 calls/day free, requires separate API key
-- `"finnhub"` - Limited free tier (paid plan needed for US candles)
-
-**Note:** Alpaca free tier requires 15+ days old data. System configured for October 1-18, 2024.
+**SaxoBank Integration**:
+- Demo environment: gateway.saxobank.com/sim/openapi
+- OAuth2 authentication flow
+- Bi-directional sync for positions and trading
+- Danish UI for SaxoBank sync section
 
 After adding secrets, run:
 ```bash

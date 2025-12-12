@@ -4,22 +4,59 @@ document.addEventListener('DOMContentLoaded', function() {
     const resetCancelBtn = document.getElementById('resetCancelBtn');
     const resetConfirmBtn = document.getElementById('resetConfirmBtn');
     const newCashInput = document.getElementById('newCash');
-    const syncAlpacaBtn = document.getElementById('syncAlpacaBtn');
+    const syncSaxoBtn = document.getElementById('syncAlpacaBtn');
     const syncStatus = document.getElementById('syncStatus');
+    const loginSaxoBtn = document.getElementById('loginSaxoBtn');
     
-    // Sync with Alpaca
-    syncAlpacaBtn.addEventListener('click', async () => {
-        syncAlpacaBtn.disabled = true;
-        syncAlpacaBtn.textContent = 'Syncing...';
+    async function checkAuthStatus() {
+        try {
+            const response = await fetch('/api/auth/saxo/status');
+            const data = await response.json();
+            return data.authenticated;
+        } catch (e) {
+            return false;
+        }
+    }
+    
+    async function loginToSaxo() {
+        try {
+            const response = await fetch('/api/auth/saxo/login');
+            const data = await response.json();
+            if (data.authUrl) {
+                window.location.href = data.authUrl;
+            }
+        } catch (e) {
+            console.error('Login error:', e);
+        }
+    }
+    
+    if (loginSaxoBtn) {
+        loginSaxoBtn.addEventListener('click', loginToSaxo);
+    }
+    
+    syncSaxoBtn.addEventListener('click', async () => {
+        const isAuthenticated = await checkAuthStatus();
+        if (!isAuthenticated) {
+            syncStatus.style.display = 'block';
+            syncStatus.style.background = 'rgba(255, 193, 7, 0.1)';
+            syncStatus.style.border = '1px solid rgba(255, 193, 7, 0.5)';
+            syncStatus.style.color = '#ffc107';
+            syncStatus.innerHTML = '⚠️ Du skal logge ind på SaxoBank først. <a href="#" id="loginLink" style="color: var(--accent-cyan); cursor: pointer;">Klik her for at logge ind</a>';
+            document.getElementById('loginLink').addEventListener('click', loginToSaxo);
+            return;
+        }
+        
+        syncSaxoBtn.disabled = true;
+        syncSaxoBtn.textContent = 'Synkroniserer...';
         
         syncStatus.style.display = 'block';
         syncStatus.style.background = 'rgba(59, 130, 246, 0.1)';
         syncStatus.style.border = '1px solid rgba(59, 130, 246, 0.3)';
         syncStatus.style.color = 'var(--text-secondary)';
-        syncStatus.textContent = '🔄 Fetching data from Alpaca Paper Trading...';
+        syncStatus.textContent = '🔄 Henter data fra SaxoBank...';
         
         try {
-            const response = await fetch('/api/real-trading/sync-alpaca', {
+            const response = await fetch('/api/real-trading/sync-saxo', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -28,7 +65,12 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || 'Failed to sync with Alpaca');
+                if (error.needs_auth) {
+                    syncStatus.innerHTML = '⚠️ Session udløbet. <a href="#" id="loginLink" style="color: var(--accent-cyan); cursor: pointer;">Klik her for at logge ind igen</a>';
+                    document.getElementById('loginLink').addEventListener('click', loginToSaxo);
+                    throw new Error('Authentication required');
+                }
+                throw new Error(error.error || 'Failed to sync with SaxoBank');
             }
             
             const result = await response.json();
@@ -36,23 +78,27 @@ document.addEventListener('DOMContentLoaded', function() {
             syncStatus.style.background = 'rgba(16, 185, 129, 0.1)';
             syncStatus.style.border = '1px solid var(--success-color)';
             syncStatus.style.color = 'var(--success-color)';
-            syncStatus.textContent = `✅ Successfully synced! Imported ${result.trades_imported} trades and ${result.positions_count} positions from Alpaca.`;
+            syncStatus.textContent = `✅ Synkroniseret! ${result.positions_count} positioner opdateret fra SaxoBank.`;
             
             setTimeout(() => {
-                syncAlpacaBtn.disabled = false;
-                syncAlpacaBtn.textContent = 'Sync with Alpaca';
+                syncSaxoBtn.disabled = false;
+                syncSaxoBtn.textContent = 'Sync med SaxoBank';
             }, 3000);
             
         } catch (error) {
-            console.error('Error syncing with Alpaca:', error);
+            console.error('Error syncing with SaxoBank:', error);
             syncStatus.style.background = 'rgba(255, 68, 68, 0.1)';
             syncStatus.style.border = '1px solid var(--error-color)';
             syncStatus.style.color = 'var(--error-color)';
-            syncStatus.textContent = `❌ Failed to sync: ${error.message}`;
-            syncAlpacaBtn.disabled = false;
-            syncAlpacaBtn.textContent = 'Sync with Alpaca';
+            if (!syncStatus.innerHTML.includes('loginLink')) {
+                syncStatus.textContent = `❌ Sync fejlede: ${error.message}`;
+            }
+            syncSaxoBtn.disabled = false;
+            syncSaxoBtn.textContent = 'Sync med SaxoBank';
         }
     });
+    
+    syncSaxoBtn.textContent = 'Sync med SaxoBank';
     
     // Open reset modal
     resetBtn.addEventListener('click', () => {

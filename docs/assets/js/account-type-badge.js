@@ -26,18 +26,17 @@ async function displayAccountTypeBadge() {
                 text-align: center;
             `;
             
+            const broker = data.broker || 'SaxoBank';
             if (data.is_paper) {
-                // Paper Trading - Green badge
                 badge.style.background = 'rgba(16, 185, 129, 0.1)';
                 badge.style.border = '1.5px solid rgba(16, 185, 129, 0.4)';
                 badge.style.color = '#10b981';
-                badge.textContent = '🟢 Paper Trading';
+                badge.textContent = `🟢 ${broker} Demo`;
             } else {
-                // Live Trading - Red badge
                 badge.style.background = 'rgba(239, 68, 68, 0.1)';
                 badge.style.border = '1.5px solid rgba(239, 68, 68, 0.4)';
                 badge.style.color = '#ef4444';
-                badge.textContent = '🔴 Live Trading';
+                badge.textContent = `🔴 ${broker} Live`;
             }
             
             // Center the badge

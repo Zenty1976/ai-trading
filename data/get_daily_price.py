@@ -221,6 +221,79 @@ def get_daily_price_alpaca(SYMBOL: str, start_date_str: str = None, end_date_str
         print(f"Error fetching Alpaca data for {SYMBOL}: {e}")
         return None
 
+def get_daily_price_saxobank(SYMBOL: str, start_date_str: str = None, end_date_str: str = None):
+    """
+    Fetch daily prices using SaxoBank API.
+    Note: SaxoBank API requires authentication, so we use yfinance as fallback for price data.
+    SaxoBank integration is primarily used for trading, not historical data.
+    """
+    try:
+        import sys
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+        from tools.saxo_sync import saxo_sync
+        
+        if not saxo_sync.is_authenticated():
+            print(f"  ⚠️  SaxoBank not authenticated - using yfinance as fallback for {SYMBOL}")
+            return get_daily_price_yfinance(SYMBOL)
+        
+        inst_result = saxo_sync.get_instrument_by_symbol(SYMBOL)
+        if not inst_result.get('success'):
+            print(f"  ⚠️  Could not find {SYMBOL} in SaxoBank - using yfinance as fallback")
+            return get_daily_price_yfinance(SYMBOL)
+        
+        instrument = inst_result['instrument']
+        uic = instrument.get('Identifier')
+        asset_type = instrument.get('AssetType', 'Stock')
+        
+        days = 365
+        if start_date_str and end_date_str:
+            start = datetime.strptime(start_date_str, '%Y-%m-%d')
+            end = datetime.strptime(end_date_str, '%Y-%m-%d')
+            days = (end - start).days + 30
+        
+        price_result = saxo_sync.get_historical_prices(uic, asset_type, days)
+        if not price_result.get('success'):
+            print(f"  ⚠️  Could not fetch prices from SaxoBank - using yfinance as fallback")
+            return get_daily_price_yfinance(SYMBOL)
+        
+        data = price_result.get('data', {})
+        chart_data = data.get('Data', [])
+        
+        if not chart_data:
+            print(f"  ⚠️  No chart data from SaxoBank - using yfinance as fallback")
+            return get_daily_price_yfinance(SYMBOL)
+        
+        time_series = {}
+        for bar in chart_data:
+            time_str = bar.get('Time', '')
+            if time_str:
+                date_str = time_str.split('T')[0]
+                time_series[date_str] = {
+                    "1. open": str(bar.get('Open', 0)),
+                    "2. high": str(bar.get('High', 0)),
+                    "3. low": str(bar.get('Low', 0)),
+                    "4. close": str(bar.get('Close', 0)),
+                    "5. volume": str(int(bar.get('Volume', 0)))
+                }
+        
+        formatted_data = {
+            "Meta Data": {
+                "1. Information": "Daily Prices (SaxoBank)",
+                "2. Symbol": SYMBOL,
+                "3. Last Refreshed": datetime.now().strftime('%Y-%m-%d'),
+                "4. Output Size": "Compact",
+                "5. Time Zone": "Europe/Copenhagen"
+            },
+            "Time Series (Daily)": time_series
+        }
+        
+        return formatted_data
+        
+    except Exception as e:
+        print(f"Error fetching SaxoBank data for {SYMBOL}: {e}")
+        print(f"  Falling back to yfinance...")
+        return get_daily_price_yfinance(SYMBOL)
+
 def check_existing_data(symbol: str) -> dict:
     """
     Check what price data already exists for a symbol.
@@ -401,7 +474,9 @@ def smart_fetch_stock_prices(symbols: list = None, force_today: bool = True) -> 
         
         if needs_fetch:
             # Fetch data for the calculated date range
-            if provider == 'alpaca':
+            if provider == 'saxobank':
+                data = get_daily_price_saxobank(symbol, start_date, end_date)
+            elif provider == 'alpaca':
                 data = get_daily_price_alpaca(symbol, start_date, end_date)
             elif provider == 'yfinance':
                 data = get_daily_price_yfinance(symbol)
@@ -458,7 +533,10 @@ def smart_fetch_stock_prices(symbols: list = None, force_today: bool = True) -> 
 def get_daily_price(SYMBOL: str):
     provider = get_stock_data_provider()
     
-    if provider == 'yfinance':
+    if provider == 'saxobank':
+        print(f"Fetching {SYMBOL} data from SaxoBank (with yfinance fallback)...")
+        data = get_daily_price_saxobank(SYMBOL)
+    elif provider == 'yfinance':
         print(f"Fetching {SYMBOL} data from yfinance...")
         data = get_daily_price_yfinance(SYMBOL)
     elif provider == 'finnhub':

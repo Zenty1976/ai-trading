@@ -256,8 +256,8 @@ document.addEventListener('DOMContentLoaded', async function() {
                 PriceTooltip.hide();
             });
             
-            // Format agent name: show "alpaca" instead of "alpaca_sync"
-            const displayAgent = trade.agent === 'alpaca_sync' ? 'alpaca' : trade.agent;
+            // Format agent name: show "saxo" instead of "saxo_sync"
+            const displayAgent = trade.agent === 'saxo_sync' ? 'saxo' : (trade.agent === 'alpaca_sync' ? 'alpaca' : trade.agent);
             
             row.innerHTML = `
                 <td style="padding: 1rem; color: var(--text-secondary);">${new Date(trade.timestamp).toLocaleString('en-US')}</td>

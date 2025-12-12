@@ -184,6 +184,40 @@ class RealTradingLedger:
             print(f"❌ Error importing Alpaca data: {e}")
             raise
     
+    def import_saxo_data(self, portfolio: Dict) -> Dict:
+        """
+        Import data from SaxoBank (updates portfolio only, preserves local trade history)
+        
+        Args:
+            portfolio: Portfolio data from SaxoBank
+        
+        Returns:
+            Updated portfolio state
+        """
+        try:
+            updated_portfolio = {
+                "cash": portfolio.get("cash", 0.0),
+                "positions": portfolio.get("positions", {}),
+                "portfolio_value": portfolio.get("portfolio_value", 0.0),
+                "equity": portfolio.get("equity", 0.0),
+                "buying_power": portfolio.get("buying_power", 0.0),
+                "currency": portfolio.get("currency", "DKK"),
+                "last_sync": portfolio.get("last_sync", datetime.now().strftime('%Y-%m-%d %H:%M:%S')),
+                "last_updated": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                "broker": "saxobank",
+                "is_demo": portfolio.get("is_demo", True),
+                "synced_from_saxo": True
+            }
+            self._write_portfolio(updated_portfolio)
+            
+            print(f"✅ Portfolio synced from SaxoBank: {updated_portfolio['cash']:,.2f} {updated_portfolio['currency']} cash, {len(updated_portfolio['positions'])} positions")
+            
+            return updated_portfolio
+            
+        except Exception as e:
+            print(f"❌ Error importing SaxoBank data: {e}")
+            raise
+    
     def get_trades(self, limit: Optional[int] = None) -> List[Dict]:
         """
         Get trade history
