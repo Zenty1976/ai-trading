@@ -17,10 +17,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const isPromptPage = currentPage.startsWith('prompt-');
     
     // Determine active section
-    let activeSection = 'training';  // Default
-    if (isRealTradingPage) {
-        activeSection = 'real-trading';
-    } else if (isPromptPage) {
+    let activeSection = 'real-trading';  // Default
+    if (isPromptPage) {
         activeSection = 'prompt';
     }
     
@@ -53,9 +51,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const targetSection = this.getAttribute('data-section');
             
             // Redirect to default page for the selected section
-            if (targetSection === 'training') {
-                window.location.href = 'index.html';
-            } else if (targetSection === 'real-trading') {
+            if (targetSection === 'real-trading') {
                 window.location.href = 'real-trading.html';
             } else if (targetSection === 'prompt') {
                 window.location.href = 'prompt-recommendation.html';

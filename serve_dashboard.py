@@ -18,7 +18,7 @@ from datetime import datetime
 sys.path.insert(0, os.getcwd())
 from tools.reasoning_storage import get_all_reasoning_for_agent
 from tools.price_tools import get_open_prices, fetch_latest_stock_prices, get_latest_available_date, get_ohlcv_last_n_days
-from data.merge_jsonl import all_nasdaq_100_symbols
+from data.get_daily_price import all_nasdaq_100_symbols
 from tools.real_trading_ledger import RealTradingLedger
 from tools.alpaca_sync import alpaca_sync
 from tools.auto_scheduler import get_scheduler
@@ -1974,8 +1974,7 @@ def main():
     print(f"🌐 Starting AI Trader Dashboard Server")
     print(f"📂 Serving directory: {DIRECTORY}/")
     print(f"🔗 Server running at: http://0.0.0.0:{PORT}")
-    print(f"📊 Dashboard: http://0.0.0.0:{PORT}/index.html")
-    print(f"📈 Portfolio: http://0.0.0.0:{PORT}/portfolio.html")
+    print(f"📊 Real Trading: http://0.0.0.0:{PORT}/real-trading.html")
     print("Press Ctrl+C to stop the server\n")
     
     # Allow port reuse to avoid "Address already in use" errors
