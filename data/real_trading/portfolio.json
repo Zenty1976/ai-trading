@@ -1,17 +1,9 @@
 {
-  "cash": 1857.93,
-  "positions": {
-    "AAPL": 94,
-    "ABNB": 15,
-    "ADBE": 62,
-    "AMD": 50,
-    "AMZN": 134,
-    "ARM": 75
-  },
+  "cash": 10000.0,
+  "positions": {},
+  "last_updated": "2025-12-12 13:19:53",
   "portfolio_value": 100750.16,
   "equity": 100750.16,
   "buying_power": 284329.96,
-  "last_sync": "2025-11-27 13:10:35",
-  "last_updated": "2025-11-27 13:10:35",
-  "synced_from_alpaca": true
+  "last_sync": "2025-11-27 13:10:35"
 }
